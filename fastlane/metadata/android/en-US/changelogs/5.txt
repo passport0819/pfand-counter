@@ -1,0 +1,6 @@
+• Saving the history or the learned barcodes now also works in cloud folders that refused it.
+• A full crate is announced with its whole amount and the crate sound.
+• The "Black" design stays black on Android 8 to 11.
+• A quick second tap no longer opens a window twice or counts twice.
+• Clearing the name under "Change name" brings back the line's own name.
+• Clearer privacy text about the statistics page.

@@ -9,7 +9,7 @@ Un código de barras no indica el depósito. Por eso la aplicación trae una lis
 <li>Los códigos desconocidos se buscan en Open Food Facts, Open Beauty Facts y Open Products Facts. Lo que claramente no es una bebida, y los siropes, no se cuentan.</li>
 <li>Para las bebidas que no puede decidir, una breve guía pregunta por el envase y recuerda tu respuesta para ese código.</li>
 <li>Cajas: depósito de la caja, cajas llenas con sus botellas con un toque y tus propios tamaños de caja.</li>
-<li>Una página de estadísticas que se queda en el teléfono.</li>
+<li>Una página de estadísticas solo para ti: la app no la envía a ningún servidor.</li>
 <li>Funciona con TalkBack: cada escaneo se anuncia, y «contado», «sin depósito» y «desconocido» vibran de forma distinta (los sonidos se pueden activar en Ajustes).</li>
 <li>«Supermercado cercano» abre tu aplicación de mapas; la aplicación en sí no necesita permiso de ubicación.</li>
 <li>11 idiomas: Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (traducción automática, se agradecen mejoras).</li>

@@ -1,0 +1,6 @@
+• Lưu lịch sử hoặc mã vạch đã học giờ cũng hoạt động trong các thư mục đám mây trước đây từ chối việc này.
+• Két đầy được thông báo với toàn bộ số tiền và âm thanh của két.
+• Giao diện "Đen" vẫn giữ màu đen trên Android 8 đến 11.
+• Chạm lần hai thật nhanh không còn mở cửa sổ hai lần hay đếm hai lần.
+• Xóa tên trong "Đổi tên" sẽ trả lại tên riêng của dòng.
+• Văn bản quyền riêng tư rõ ràng hơn về trang thống kê.

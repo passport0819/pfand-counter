@@ -9,7 +9,7 @@ Ein Barcode verrät das Pfand nicht. Deshalb bringt die App eine Liste mit über
 <li>Unbekannte Barcodes werden bei Open Food Facts, Open Beauty Facts und Open Products Facts nachgeschlagen. Was eindeutig kein Getränk ist, und Sirup, wird nicht gezählt.</li>
 <li>Bei Getränken, die sie nicht entscheiden kann, fragt eine kurze Hilfe nach dem Behälter und merkt sich deine Antwort für diesen Barcode.</li>
 <li>Kästen: Kastenpfand, volle Kästen samt Flaschen mit einem Fingertipp, eigene Kastengrößen.</li>
-<li>Eine Statistik, die auf dem Handy bleibt.</li>
+<li>Eine Statistik nur für dich: Die App schickt sie an keinen Server.</li>
 <li>Mit TalkBack nutzbar: Jeder Scan wird angesagt, und „gezählt“, „kein Pfand“ und „unbekannt“ vibrieren unterschiedlich (Töne lassen sich in den Einstellungen einschalten).</li>
 <li>„Supermarkt in der Nähe“ öffnet deine Karten-App; die App selbst braucht keine Standort-Berechtigung.</li>
 <li>11 Sprachen: Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (maschinell übersetzt, Verbesserungen willkommen).</li>

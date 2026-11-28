@@ -26,6 +26,12 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # Gradle downloads an SDK part the runner lacks only with its licence accepted. `yes` ends by
+      # SIGPIPE (141) once sdkmanager is done; `|| true` keeps that from failing the step under
+      # pipefail, while a failing sdkmanager still does (re-audit 28.11.2026, F-007).
+      - name: Accept the Android SDK licences
+        run: '{ yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null'
+
       - name: Build the release APK and run lint
         run: ./gradlew --no-daemon assembleRelease lintRelease
 

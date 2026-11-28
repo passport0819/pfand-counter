@@ -9,7 +9,7 @@ Barkod depozito tutarını taşımaz. Bu yüzden uygulama, depozitosu bilinen 2.
 <li>Bilinmeyen barkodlar Open Food Facts, Open Beauty Facts ve Open Products Facts'te aranır. Açıkça içecek olmayan ürünler ve şuruplar sayılmaz.</li>
 <li>Karar veremediği içeceklerde kısa bir rehber kabı sorar ve o barkod için cevabını hatırlar.</li>
 <li>Kasalar: kasa depozitosu, tek dokunuşla şişeleriyle dolu kasalar ve kendi kasa boyutların.</li>
-<li>Telefonda kalan bir istatistik sayfası.</li>
+<li>Yalnızca senin için bir istatistik sayfası: uygulama onu hiçbir sunucuya göndermez.</li>
 <li>TalkBack ile çalışır: her tarama sesli bildirilir; "sayıldı", "depozito yok" ve "bilinmiyor" farklı titreşir (sesler Ayarlar'dan açılabilir).</li>
 <li>"Yakındaki süpermarket" harita uygulamanı açar; uygulamanın kendisi konum izni istemez.</li>
 <li>11 dil: Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (makine çevirisi, iyileştirmeler memnuniyetle karşılanır).</li>

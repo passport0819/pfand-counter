@@ -1,6 +1,7 @@
 // Builds the app with the Android Gradle Plugin from src/, res/ and AndroidManifest.xml.
 //
 //   ./gradlew assembleRelease   → build-gradle/outputs/apk/release/pfand-counter-release.apk
+//                                 (pfand-counter-release-unsigned.apk without keys/debug.keystore)
 //
 // Signed with keys/debug.keystore when it exists (a local key); without it the APK stays
 // unsigned, which is what F-Droid wants: it builds from source and signs with its own key.
@@ -53,8 +54,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // The only place of the version: AndroidManifest.xml carries none.
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.3.1"
     }
 
     compileOptions {
@@ -105,7 +106,10 @@ android {
     }
 
     lint {
-        abortOnError = false
+        // An error stops the build, here and on GitHub (release review 28.11.2026, F-001).
+        abortOnError = true
+        // assembleRelease alone runs no lint: lint runs as its own task, `./gradlew assembleRelease
+        // lintRelease`, as the GitHub workflow does (CodeRabbit 28.11.2026).
         checkReleaseBuilds = false
     }
 

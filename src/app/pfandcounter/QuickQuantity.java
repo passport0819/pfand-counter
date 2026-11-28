@@ -39,7 +39,9 @@ final class QuickQuantity {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setBaselineAligned(false);
-        final boolean[] fast = {false}; // two quick taps on a preset count once (review 25.11.2026)
+        // One guard for the quick buttons and the typed amount: two taps, or a tap and Enter,
+        // count once, also across the two (review 25.11.2026; W F-009 of 26.11.2026).
+        final boolean[] done = {false};
         for (int i = 0; i < FastCount.QUICK.length; i++) {
             final int n = FastCount.QUICK[i];
             MaterialButton b = MainActivity.dialogButton(context, false);
@@ -50,8 +52,8 @@ final class QuickQuantity {
             b.setContentDescription(context.getString(R.string.q_plus_fmt, n));
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    if (fast[0]) return;
-                    fast[0] = true;
+                    if (done[0]) return;
+                    done[0] = true;
                     listener.onQuantity(n);
                 }
             });
@@ -75,16 +77,15 @@ final class QuickQuantity {
 
         final MaterialButton add = MainActivity.dialogButton(context, true);
         add.setText(R.string.q_add);
-        final boolean[] sent = {false};
         final Runnable send = new Runnable() {
             @Override public void run() {
-                if (sent[0]) return; // Enter and a tap together count once
+                if (done[0]) return; // Enter and a tap together count once
                 int n = FastCount.quantity(field.getText().toString());
                 if (n < 0) {
                     problem.setVisibility(View.VISIBLE);
                     return;
                 }
-                sent[0] = true;
+                done[0] = true;
                 listener.onQuantity(n);
             }
         };

@@ -1,0 +1,6 @@
+• Zapis historii lub nauczonych kodów działa teraz także w folderach w chmurze, które wcześniej go odrzucały.
+• Pełna skrzynka jest ogłaszana z całą kwotą i dźwiękiem skrzynki.
+• Motyw „Czarny” pozostaje czarny na Androidzie 8–11.
+• Szybkie drugie dotknięcie nie otwiera już okna dwa razy i nie liczy podwójnie.
+• Wyczyszczenie nazwy w „Zmień nazwę” przywraca wierszowi jego własną nazwę.
+• Jaśniejszy tekst o prywatności dotyczący strony statystyk.

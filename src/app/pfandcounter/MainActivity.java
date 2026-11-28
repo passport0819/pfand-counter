@@ -140,9 +140,6 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     private Vibrator vibrator;
 
     @Override protected void onCreate(Bundle state) {
-        // Below Android 12 the system keeps no per-app night mode: the saved design is handed to
-        // AppCompat before the screen is built, at every start (F-002, 19.11.2026).
-        applySavedNightMode(this);
         // Wallpaper colours only on Android 14 and later, where the app's own colour resources
         // follow the wallpaper too (values-v34). On 12 and 13 they would recolour only the
         // Material parts and leave the rest green, so those keep the app's green (F-001, 19.11.2026).
@@ -437,6 +434,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
         if (code != REQUEST_CAMERA) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             deviceStore().delete(CAMERA_DENIED_FILE);
@@ -1409,6 +1407,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      * (design) and 13 (language) AppCompat keeps them instead (F-002, 19.11.2026).
      */
     private void showSettings() {
+        if (openDialog != null && openDialog.isShowing()) return; // one window at a time (review 28.11.2026, F-003)
         scanner.setPaused(true);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
 
@@ -1599,6 +1598,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 .setOnDismissListener(new DialogInterface.OnDismissListener() {
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
+                        // Closed by hand, not by a rebuild: a choice that rebuilt nothing (the
+                        // language already shown) must not open Settings at a later one (W F-007).
+                        if (!isChangingConfigurations()) reopenSettings = false;
                         scanner.setPaused(false);
                     }
                 })
@@ -2048,8 +2050,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         new Thread(new Runnable() {
             @Override public void run() {
                 boolean ok = false;
-                try (java.io.OutputStream out = resolver.openOutputStream(uri, "wt")) {
-                    if (out == null) throw new java.io.IOException("no stream");
+                try (java.io.OutputStream out = OutputOpen.open(mode -> resolver.openOutputStream(uri, mode))) {
                     what.write(out);
                     ok = true;
                 } catch (Exception e) {
@@ -2366,8 +2367,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         new Thread(new Runnable() {
             @Override public void run() {
                 boolean ok = false;
-                try (java.io.OutputStream out = resolver.openOutputStream(uri, "wt")) {
-                    if (out == null) throw new java.io.IOException("no stream");
+                try (java.io.OutputStream out = OutputOpen.open(mode -> resolver.openOutputStream(uri, mode))) {
                     out.write(LearnedBackup.export(learned, java.time.LocalDate.now().toString())
                             .getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     ok = true;
@@ -3054,6 +3054,11 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     private String[] pageCheck;
 
     @Override protected void attachBaseContext(Context base) {
+        // Below Android 12 the system keeps no per-app night mode: the saved design is handed to
+        // AppCompat at every start (F-002, 19.11.2026), here, before AppCompat builds this screen's
+        // resources. Set later in onCreate, AppCompat changed them there and laid the app theme
+        // over the black overlay again: "Black" came up dark grey (re-audit 28.11.2026, F-008).
+        applySavedNightMode(base);
         String[] check = readPageCheck(base);
         if (check != null) {
             android.content.res.Configuration c = new android.content.res.Configuration();
@@ -3098,7 +3103,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     }
 
     private void pageCheckRun() {
-        if (pageCheck == null) return;
+        // A run cut short leaves a late call on a screen already rebuilt (W F-010).
+        if (pageCheck == null || isFinishing() || isDestroyed()) return;
         final int step = Integer.parseInt(pageCheck[0]);
         final int[] problems = {Integer.parseInt(pageCheck[1])};
         final String original = pageCheck[2];
@@ -3160,6 +3166,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         final Runnable[] next = {null};
         next[0] = new Runnable() {
             @Override public void run() {
+                if (isFinishing() || isDestroyed()) return;
                 if (pageCheck == null) {
                     if (seeded[0]) MainActivity.this.names.dropSample(sample);
                     return;
@@ -3467,6 +3474,15 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      */
     private void add(String code, String name, int cents, int qty, boolean crate, String origin, boolean fromCamera,
                      String what) {
+        add(code, name, cents, qty, crate, origin, fromCamera, what, cents, crate);
+    }
+
+    /**
+     * As above; `noticeCents` and `noticeCrate` are what the notice, TalkBack and the tone tell:
+     * for a full crate its whole amount and the crate tone, not one bottle's.
+     */
+    private void add(String code, String name, int cents, int qty, boolean crate, String origin, boolean fromCamera,
+                     String what, int noticeCents, boolean noticeCrate) {
         store.delete(UNDO_FILE);
         // A stand-in goes in as no name, so it never replaces a real one already on the row;
         // the row gets today's stand-in only when it has no real name.
@@ -3483,9 +3499,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         listView.setSelection(oldestFirst ? adapter.getCount() - 1 : 0);
         listView.removeCallbacks(fadeJustCounted);
         listView.postDelayed(fadeJustCounted, 2500);
-        feedback(COUNTED, cents, crate);
-        showScanned(what, cents);
-        speak(getString(R.string.say_counted, what, money(cents), money(session.totalCents())));
+        feedback(COUNTED, noticeCents, noticeCrate);
+        showScanned(what, noticeCents);
+        speak(getString(R.string.say_counted, what, money(noticeCents), money(session.totalCents())));
     }
 
     /** A barcode is a string of digits; the buttons' lines are "manual-…", "crate", "pack:…". */
@@ -3546,8 +3562,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     lastCount.part("crate", crateCents, 1, true, false);
                 }
                 // The bottles of a full crate count as "crate" too: their amount comes from that window.
+                // Notice, TalkBack and tone tell the whole crate, with the crate's plain beep (W F-008).
                 add("pack:" + pack.key, pack.label(), bottleCents, pack.bottles, false, CountSession.CRATE, false,
-                        fullCrateName(pack));
+                        fullCrateName(pack), pack.bottles * bottleCents + Math.max(0, crateCents), true);
                 dialog.dismiss();
             }
         });
@@ -3875,6 +3892,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     }
 
     private void editLine(final CountSession.Line line) {
+        if (openDialog != null && openDialog.isShowing()) return; // one window at a time (review 28.11.2026, F-003)
         final List<String> labels = new ArrayList<String>();
         final List<Integer> actions = new ArrayList<Integer>();
         labels.add(getString(R.string.change_deposit));
@@ -3962,6 +3980,16 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         renameCode(line.code, line.name, null);
     }
 
+    /**
+     * The name of a line whose typed name was cleared: a line the app names itself (bottles by
+     * hand, a preset crate) gets that name back in today's language, which follows later language
+     * changes; anything else its stand-in (review 28.11.2026, F-005).
+     */
+    private String cleared(CountSession.Line l) {
+        String own = builtInName(this, l.code, Locale.getDefault());
+        return own != null ? own : standIn(l.crate);
+    }
+
     /** Renames every list line of `code` and, when it was taught, the learned entry too. */
     private void renameCode(final String code, String current, final Runnable after) {
         final EditText field = new com.google.android.material.textfield.TextInputEditText(this);
@@ -3986,7 +4014,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                         String typed = field.getText().toString().trim();
                         lastCount.forget(); // an edit of the list ends what "Undo last" may take back
                         for (CountSession.Line l : session.lines()) {
-                            if (CountSession.sameCode(l.code, code)) l.name = typed.isEmpty() ? standIn(l.crate) : typed;
+                            if (CountSession.sameCode(l.code, code)) l.name = typed.isEmpty() ? cleared(l) : typed;
                         }
                         // Kept for the next scan, also of a barcode from the list; an empty field
                         // drops the kept name, so the online one may come back (18.11.2026).
@@ -4101,6 +4129,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      * and the two counts answer the question the list itself raises: how much does it know?
      */
     private void showAbout() {
+        if (openDialog != null && openDialog.isShowing()) return; // one window at a time (review 28.11.2026, F-003)
         scanner.setPaused(true);
         float density = getResources().getDisplayMetrics().density;
         int pad = (int) (20 * density);

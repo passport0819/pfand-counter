@@ -1,0 +1,6 @@
+• Geçmişi veya öğrenilen barkodları kaydetmek artık bunu daha önce reddeden bulut klasörlerinde de çalışıyor.
+• Dolu bir kasa toplam tutarıyla ve kasa sesiyle duyuruluyor.
+• "Siyah" tasarım Android 8–11'de siyah kalıyor.
+• Hızlı ikinci dokunuş artık bir pencereyi iki kez açmıyor ve iki kez saymıyor.
+• "Adı değiştir" bölümünde ad silinirse satır kendi adını geri alıyor.
+• İstatistik sayfası için daha açık gizlilik metni.

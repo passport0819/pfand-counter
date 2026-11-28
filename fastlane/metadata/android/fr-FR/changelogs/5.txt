@@ -1,0 +1,6 @@
+• L'enregistrement de l'historique ou des codes appris fonctionne aussi dans les dossiers cloud qui le refusaient.
+• Un casier plein est annoncé avec son montant total et le son du casier.
+• Le thème « Noir » reste noir sous Android 8 à 11.
+• Un second appui rapide n'ouvre plus une fenêtre en double et ne compte plus deux fois.
+• Effacer le nom dans « Modifier le nom » rend à la ligne son propre nom.
+• Texte de confidentialité plus clair sur la page de statistiques.

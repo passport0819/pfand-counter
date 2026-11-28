@@ -1,0 +1,6 @@
+• Verlauf und gelernte Barcodes lassen sich jetzt auch in Cloud-Ordnern speichern, die das vorher ablehnten.
+• Ein voller Kasten wird mit seinem ganzen Betrag und dem Kasten-Ton angesagt.
+• Das Design „Schwarz“ bleibt unter Android 8 bis 11 schwarz.
+• Ein schneller zweiter Tipp öffnet kein Fenster doppelt und zählt nicht doppelt.
+• Wer bei „Namen ändern“ den Namen leert, bekommt den eigenen Namen der Zeile zurück.
+• Klarerer Datenschutztext zur Statistik-Seite.

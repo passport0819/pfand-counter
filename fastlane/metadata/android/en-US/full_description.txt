@@ -9,7 +9,7 @@ A barcode does not carry its deposit. So the app ships a list of more than 2,500
 <li>Unknown barcodes are looked up on Open Food Facts, Open Beauty Facts and Open Products Facts. Things that are clearly not drinks, and syrups, are not counted.</li>
 <li>For drinks it cannot decide, a short guide asks about the container and remembers your answer for that barcode.</li>
 <li>Crates: crate deposit, full crates with their bottles in one tap, and your own crate sizes.</li>
-<li>A statistics page that stays on the phone.</li>
+<li>A statistics page just for you: the app sends it to no server.</li>
 <li>Works with TalkBack: every scan is announced, and "counted", "no deposit" and "unknown" vibrate differently (sounds can be switched on in Settings).</li>
 <li>"Supermarket nearby" opens your map app; the app itself needs no location permission.</li>
 <li>11 languages: Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (machine-translated, improvements welcome).</li>

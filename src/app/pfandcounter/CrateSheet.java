@@ -120,6 +120,8 @@ final class CrateSheet {
     /** 0 = each pack's own bottle amount, else the amount picked under "Deposit per bottle". */
     private int bottleOverride;
     private boolean crateValid = true;
+    /** Set by the first count: a quick second tap before the window is gone counts nothing (W F-009). */
+    private boolean counted;
     private Button emptyButton;
     private TextView emptyHint;
     private LinearLayout rows;
@@ -220,7 +222,10 @@ final class CrateSheet {
         emptyButton = button(true);
         emptyButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (crateValid) listener.onEmptyCrate(crateCents);
+                if (counted) return;
+                if (!crateValid) return;
+                counted = true;
+                listener.onEmptyCrate(crateCents);
             }
         });
         host.addView(emptyButton, full(2));
@@ -330,6 +335,8 @@ final class CrateSheet {
             b.setEnabled(p.own() || crateValid);
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
+                    if (counted) return;
+                    counted = true;
                     favs.used(p.key);
                     saveFavourites();
                     listener.onFullCrate(p, bottle, crate);
@@ -590,7 +597,8 @@ final class CrateSheet {
             b.setInsetBottom(0);
             b.setMinWidth(0);
             b.setMinimumWidth(0);
-            b.setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            // The platform's own method (Android 8+): AppCompat's is for its library only (lint RestrictedApi).
+            ((TextView) b).setAutoSizeTextTypeUniformWithConfiguration(9, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             b.setPadding(dp(4), dp(10), dp(4), dp(10));
             // A word gets more room than an amount such as "0,25€".
             float weight = names[i].length() > 6 ? 1.7f : 1f;
