@@ -29,7 +29,9 @@ class StatsChart extends View {
         track.setColor(ctx.getColor(R.color.surface_high));
         text.setColor(ctx.getColor(R.color.text_dim));
         text.setTextAlign(Paint.Align.CENTER);
-        text.setTextSize(11 * ctx.getResources().getDisplayMetrics().scaledDensity);
+        // scaledDensity is deprecated since Android 14; this follows the font size the same way (F-024).
+        text.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 11,
+                ctx.getResources().getDisplayMetrics()));
         StringBuilder said = new StringBuilder();
         for (int i = 0; i < labels.length; i++) said.append(labels[i]).append(": ").append(shown[i]).append(". ");
         setContentDescription(said.toString());
@@ -55,11 +57,12 @@ class StatsChart extends View {
             RectF full = new RectF(mid - width / 2, top + line, mid + width / 2, bottom);
             c.drawRoundRect(full, radius, radius, track);
             float h = (full.height()) * values[i] / max;
+            // A small amount still gets a bar of two corners; its value goes above that, not into it (F-024).
+            float drawn = values[i] > 0 ? Math.max(h, 2 * radius) : h;
             if (values[i] > 0) {
-                c.drawRoundRect(new RectF(full.left, bottom - Math.max(h, 2 * radius), full.right, bottom),
-                        radius, radius, bar);
+                c.drawRoundRect(new RectF(full.left, bottom - drawn, full.right, bottom), radius, radius, bar);
             }
-            c.drawText(shown[i], mid, bottom - h - line * 0.3f, text);
+            c.drawText(shown[i], mid, bottom - drawn - line * 0.3f, text);
             c.drawText(labels[i], mid, getHeight() - text.descent(), text);
         }
     }

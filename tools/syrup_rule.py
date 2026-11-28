@@ -1,5 +1,5 @@
 """
-The syrup rule, word for word as in src/app/pfandcounter/SyrupCheck.java (tools/SyrupTest.java
+The syrup rule, word for word as in src/app/pfandcounter/SyrupCheck.java (a private test
 checks that both agree). Used by tools/seed-build.py to keep syrups out of the list.
 
 A drink syrup or concentrate is not ready to drink, so no deposit is charged on its bottle

@@ -1,0 +1,8 @@
+• Type a barcode by hand; undo the last count.
+• Faster: hold to count several, favourite crates, a sound per deposit amount.
+• "Check a code only"; copy a barcode or open it on Open Food Facts; find a store on the map.
+• Optional return history, as CSV or PDF.
+• Save and load learned barcodes as a file.
+• "Only on this phone": nothing goes online.
+• Saved product names, Quick Settings tile, themed icon, Android 8 and newer.
+• Language heading always also in English and German.

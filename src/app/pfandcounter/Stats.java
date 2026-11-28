@@ -26,6 +26,8 @@ class Stats {
     /** Bottles per deposit amount, and crates per crate amount. */
     final TreeMap<Integer, Integer> bottles = new TreeMap<Integer, Integer>();
     final TreeMap<Integer, Integer> crates = new TreeMap<Integer, Integer>();
+    /** What a month key looks like: year, then 01 to 12. */
+    private static final java.util.regex.Pattern MONTH_KEY = java.util.regex.Pattern.compile("\\d{4}-(0[1-9]|1[0-2])");
     /** Amount counted per month, "2026-09" → cents. */
     final TreeMap<String, Integer> months = new TreeMap<String, Integer>();
 
@@ -34,6 +36,15 @@ class Stats {
      * counts as scanned, everything from a button as by hand.
      */
     void count(boolean fromCamera, boolean crate, int cents, int qty) {
+        count(fromCamera, crate, cents, qty, month(System.currentTimeMillis()));
+    }
+
+    /**
+     * As above, the amount booked on `month` ("2026-11"): taking back a count made before midnight
+     * on the last day takes it from the month it was counted in (F-024, 19.11.2026). A month that
+     * falls to 0 is dropped, and taking back never makes a month that was not there.
+     */
+    void count(boolean fromCamera, boolean crate, int cents, int qty, String month) {
         if (qty == 0) return;
         if (since == 0) since = System.currentTimeMillis();
         if (!crate) {
@@ -41,9 +52,10 @@ class Stats {
             else byHand = Math.max(0, byHand + qty);
         }
         bump(crate ? crates : bottles, cents, qty);
-        String month = month(System.currentTimeMillis());
         Integer was = months.get(month);
-        months.put(month, Math.max(0, (was == null ? 0 : was) + cents * qty));
+        int now = Math.max(0, (was == null ? 0 : was) + cents * qty);
+        if (now > 0) months.put(month, now);
+        else if (was != null) months.remove(month);
     }
 
     private static void bump(TreeMap<Integer, Integer> map, int key, int qty) {
@@ -90,7 +102,8 @@ class Stats {
         months.clear();
     }
 
-    void save(Store store) {
+    /** False when the numbers did not reach the disk. */
+    boolean save(Store store) {
         try {
             JSONObject o = new JSONObject();
             o.put("since", since);
@@ -101,32 +114,45 @@ class Stats {
             JSONObject m = new JSONObject();
             for (Map.Entry<String, Integer> e : months.entrySet()) m.put(e.getKey(), e.getValue());
             o.put("months", m);
-            store.write(FILE, o.toString());
+            return store.write(FILE, o.toString());
         } catch (JSONException e) {
             Log.w(Store.TAG, "cannot build stats.json", e);
+            return false;
         }
     }
 
+    /** Empty when there are no numbers yet; a damaged file is recovered from its backup (Store.load). */
     static Stats load(Store store) {
+        Stats s = store.load(FILE, Stats::parse);
+        return s != null ? s : new Stats();
+    }
+
+    /**
+     * Store.Parser for stats.json. A broken number is skipped, key or value, and the others load
+     * (17.11.2026: a bad value used to cost every entry after it).
+     */
+    static Stats parse(String raw, Store.Skipped skipped) throws JSONException {
         Stats s = new Stats();
-        String raw = store.read(FILE);
-        if (raw == null) return s;
-        try {
-            JSONObject o = new JSONObject(raw);
-            s.since = o.optLong("since");
-            s.scanned = o.optInt("scanned");
-            s.byHand = o.optInt("hand");
-            fromJson(o.optJSONObject("bottles"), s.bottles);
-            fromJson(o.optJSONObject("crates"), s.crates);
-            JSONObject m = o.optJSONObject("months");
-            if (m != null) {
-                for (Iterator<String> it = m.keys(); it.hasNext(); ) {
-                    String k = it.next();
-                    s.months.put(k, m.getInt(k));
+        JSONObject o = new JSONObject(raw);
+        s.since = Math.max(0, o.optLong("since", 0));
+        s.scanned = Math.max(0, o.optInt("scanned", 0));
+        s.byHand = Math.max(0, o.optInt("hand", 0));
+        fromJson(o.optJSONObject("bottles"), s.bottles, "bottles", skipped);
+        fromJson(o.optJSONObject("crates"), s.crates, "crates", skipped);
+        JSONObject m = o.optJSONObject("months");
+        if (m != null) {
+            for (Iterator<String> it = m.keys(); it.hasNext(); ) {
+                String k = it.next();
+                try {
+                    // Only "2026-11": a damaged key is dead weight in the file and the backup (F-024).
+                    if (!MONTH_KEY.matcher(k).matches()) throw new JSONException("month " + k);
+                    int cents = m.getInt(k);
+                    if (cents < 0 || m.getDouble(k) != cents) throw new JSONException("amount " + m.optString(k, ""));
+                    s.months.put(k, cents);
+                } catch (JSONException | RuntimeException e) {
+                    skipped.entry("months " + k, e);
                 }
             }
-        } catch (JSONException e) {
-            Log.w(Store.TAG, "stats.json unreadable, starting empty", e);
         }
         return s;
     }
@@ -137,14 +163,18 @@ class Stats {
         return o;
     }
 
-    private static void fromJson(JSONObject o, TreeMap<Integer, Integer> into) throws JSONException {
+    /** Amount → count; count() keeps only counts above 0, and amounts are never negative. */
+    private static void fromJson(JSONObject o, TreeMap<Integer, Integer> into, String what, Store.Skipped skipped) {
         if (o == null) return;
         for (Iterator<String> it = o.keys(); it.hasNext(); ) {
             String k = it.next();
             try {
-                into.put(Integer.parseInt(k), o.getInt(k));
-            } catch (NumberFormatException ignored) {
-                // a damaged entry must not cost the rest
+                int cents = Integer.parseInt(k);
+                int qty = o.getInt(k);
+                if (cents < 0 || qty <= 0 || o.getDouble(k) != qty) throw new JSONException("count " + o.optString(k, ""));
+                into.put(cents, qty);
+            } catch (JSONException | RuntimeException e) {
+                skipped.entry(what + " " + k, e);
             }
         }
     }

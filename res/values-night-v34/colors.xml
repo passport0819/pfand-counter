@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 14 and later, dark design: the wallpaper's colour roles (F-001, 19.11.2026). -->
+<resources>
+    <color name="accent">@android:color/system_primary_dark</color>
+    <color name="on_accent">@android:color/system_on_primary_dark</color>
+    <color name="accent_dim">@android:color/system_primary_container_dark</color>
+    <color name="on_accent_dim">@android:color/system_on_primary_container_dark</color>
+    <color name="text">@android:color/system_on_surface_dark</color>
+    <color name="text_dim">@android:color/system_on_surface_variant_dark</color>
+    <color name="surface_bg">@android:color/system_surface_dark</color>
+    <color name="surface_mid">@android:color/system_surface_container_dark</color>
+    <color name="surface_top">@android:color/system_surface_container_highest_dark</color>
+</resources>

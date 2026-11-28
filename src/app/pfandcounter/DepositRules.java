@@ -34,6 +34,14 @@ class DepositRules {
     static final int CRATE = 150;
     /** One half of a crate that splits in two: half the deposit (same source). */
     static final int HALF_CRATE = 75;
+    /** What the user taught, by barcode. */
+    static final String FILE = "rules.json";
+    /**
+     * Learned barcodes kept at most (19.11.2026, F-006). Each one is a tap of the user's; a
+     * household learns a few hundred. A file with even more is damage or not the app's own, and a
+     * backup file brought in from outside (LearnedBackup) must not flood the list.
+     */
+    static final int MAX_LEARNED = 10_000;
 
     static class Rule {
         final int cents;
@@ -58,6 +66,8 @@ class DepositRules {
     private final Resources resources;
     private final Map<String, Rule> learned = new LinkedHashMap<String, Rule>();
     private Map<String, Rule> shipped;
+    /** Told when learn() turns a new barcode away because MAX_LEARNED are learned already. */
+    private Runnable onFull;
     // Barcodes the list marks "?": its sources contradict each other, so the user decides —
     // no extra source may answer for them either (see ExtraSource).
     private final Set<String> askAlways = Collections.synchronizedSet(new HashSet<String>());
@@ -117,24 +127,70 @@ class DepositRules {
         return shipped;
     }
 
+    /** What the user taught; a damaged file is recovered from its backup (Store.load). */
     private void load() {
-        String raw = store.read("rules.json");
-        if (raw == null) return;
-        try {
-            JSONObject o = new JSONObject(raw);
-            for (Iterator<String> it = o.keys(); it.hasNext(); ) {
-                String code = it.next();
+        Map<String, Rule> stored = store.load(FILE, DepositRules::parse);
+        if (stored != null) learned.putAll(stored);
+    }
+
+    /**
+     * Store.Parser for rules.json. One broken entry is skipped, the others load: before, it cost
+     * every entry after it, and the next save wrote the file without them (17.11.2026). Since
+     * 19.11.2026 (F-006) a key must be a barcode (SavedNames.isCode), a name is trimmed and cut to
+     * SavedNames.MAX_NAME, and past MAX_LEARNED entries the rest is skipped.
+     */
+    static Map<String, Rule> parse(String raw, Store.Skipped skipped) throws JSONException {
+        Map<String, Rule> into = new LinkedHashMap<String, Rule>();
+        JSONObject o = new JSONObject(raw);
+        for (Iterator<String> it = o.keys(); it.hasNext(); ) {
+            String code = it.next();
+            if (!SavedNames.isCode(code)) {
+                skipped.entry("key " + code.length() + " chars, not a barcode", null);
+                continue;
+            }
+            if (into.size() >= MAX_LEARNED) {
+                skipped.entry(code + ": over " + MAX_LEARNED, null);
+                continue;
+            }
+            try {
                 JSONObject e = o.getJSONObject(code);
+                int cents = e.getInt("c");
+                if (cents < 0 || cents > CountSession.MAX_CENTS || e.getDouble("c") != cents) {
+                    skipped.entry(code + ": amount " + e.optString("c", ""), null);
+                    continue;
+                }
                 // The same article saved under both forms (before keys were matched): the later
                 // entry wins, under its own key. The file changes only with the next save.
                 String other = otherForm(code);
-                if (other != null) learned.remove(other);
-                learned.put(code, new Rule(e.getInt("c"), e.optString("n", ""), true,
-                        "crate".equals(e.optString("k"))));
+                if (other != null) into.remove(other);
+                into.put(code, new Rule(cents, cutName(e.optString("n", "")), true,
+                        "crate".equals(e.optString("k", ""))));
+            } catch (JSONException | RuntimeException e) {
+                skipped.entry(code, e);
             }
-        } catch (JSONException e) {
-            Log.w(Store.TAG, "rules.json unreadable, starting empty", e);
         }
+        return into;
+    }
+
+    /**
+     * Trimmed and at most SavedNames.MAX_NAME long; never null (F-006, 19.11.2026). Control
+     * characters and line or paragraph separators become spaces (28.11.2026): no product name needs
+     * them, and JSON writes each as six bytes, which would let MAX_LEARNED names outgrow
+     * Store.MAX_BYTES (CodeRabbit on 1.3, findings 2 and 4).
+     */
+    static String cutName(String name) {
+        String n = name == null ? "" : name;
+        StringBuilder b = null;
+        for (int i = 0; i < n.length(); i++) {
+            char c = n.charAt(i);
+            if (Character.isISOControl(c) || c == '\u2028' || c == '\u2029') {
+                if (b == null) b = new StringBuilder(n);
+                b.setCharAt(i, ' ');
+            }
+        }
+        if (b != null) n = b.toString();
+        n = n.trim();
+        return n.length() > SavedNames.MAX_NAME ? n.substring(0, SavedNames.MAX_NAME).trim() : n;
     }
 
     private void save() {
@@ -151,7 +207,7 @@ class DepositRules {
             Log.w(Store.TAG, "cannot build rules.json", e);
             return;
         }
-        store.write("rules.json", o.toString());
+        store.write(FILE, o.toString());
     }
 
     /**
@@ -217,15 +273,31 @@ class DepositRules {
         return learned.size();
     }
 
-    void learn(String code, int cents, String name) {
-        learn(code, cents, name, false);
+    /**
+     * Kept under the key the article is already learned under, so it never shows twice. The name is
+     * cut as parse() would cut it. A new barcode past MAX_LEARNED is not learned, since parse()
+     * would drop it at the next start (CodeRabbit on 1.3, finding 1): false then, and onFull hears
+     * of it; the caller still counts the scan as chosen. A learned barcode may always change.
+     */
+    boolean learn(String code, int cents, String name) {
+        return learn(code, cents, name, false);
     }
 
-    /** Kept under the key the article is already learned under, so it never shows twice. */
-    synchronized void learn(String code, int cents, String name, boolean crate) {
+    synchronized boolean learn(String code, int cents, String name, boolean crate) {
         String key = learnedKey(code);
-        learned.put(key != null ? key : code, new Rule(cents, name, true, crate));
+        if (key == null && learned.size() >= MAX_LEARNED) {
+            Log.w(Store.TAG, "learned list full (" + MAX_LEARNED + "), not learning a new barcode");
+            if (onFull != null) onFull.run();
+            return false;
+        }
+        learned.put(key != null ? key : code, new Rule(cents, cutName(name), true, crate));
         save();
+        return true;
+    }
+
+    /** Called on the learning thread whenever learn() turns a new barcode away. */
+    void setOnFull(Runnable r) {
+        onFull = r;
     }
 
     /** Only drops what the user taught; a seeded rule stays. */
@@ -235,6 +307,53 @@ class DepositRules {
         if (other != null && learned.remove(other) != null) had = true;
         if (had) save();
         return had;
+    }
+
+    /**
+     * Saved product names deleted on purpose (19.11.2026, F-007): every learned entry whose name is
+     * the deleted one (code → name, either barcode form) gets `blank` instead; deposit and crate
+     * stay, a different name given there stays. One write for all of them, and the backup copy
+     * goes, so rules.json.bak cannot bring a deleted name back. Before, "Delete all saved names"
+     * rewrote the file once per name. Returns how many entries changed.
+     */
+    synchronized int dropNames(Map<String, String> namesByCode, String blank) {
+        int changed = 0;
+        for (Map.Entry<String, String> e : namesByCode.entrySet()) {
+            String key = learnedKey(e.getKey());
+            Rule r = key == null ? null : learned.get(key);
+            if (r == null || r.name == null || e.getValue() == null) continue;
+            if (!r.name.trim().equals(e.getValue().trim())) continue;
+            learned.put(key, new Rule(r.cents, blank, true, r.crate));
+            changed++;
+        }
+        if (changed > 0) {
+            save();
+            store.dropBackup(FILE);
+        }
+        return changed;
+    }
+
+    /**
+     * Entries from a backup file (LearnedBackup), all in one write: each goes under the key the
+     * article is already learned under, so it never shows twice. The caller has decided what may
+     * replace a learned amount; nothing else is checked here. A new barcode past MAX_LEARNED stays
+     * out: parse() would drop it at the next start anyway (F-006). Returns how many new barcodes
+     * went in; replaced ones are not counted.
+     */
+    synchronized int putAll(Map<String, Rule> entries) {
+        int added = 0;
+        boolean put = false;
+        for (Map.Entry<String, Rule> e : entries.entrySet()) {
+            Rule r = e.getValue();
+            if (r == null || !SavedNames.isCode(e.getKey())) continue;
+            String key = learnedKey(e.getKey());
+            if (key == null && learned.size() >= MAX_LEARNED) continue;
+            learned.put(key != null ? key : e.getKey(), new Rule(r.cents, cutName(r.name), true, r.crate));
+            put = true;
+            if (key == null) added++;
+        }
+        if (put) save();
+        return added;
     }
 
     synchronized boolean isLearned(String code) {
@@ -250,6 +369,7 @@ class DepositRules {
     synchronized void forgetAll() {
         learned.clear();
         save();
+        store.dropBackup(FILE);
     }
 
     /**
@@ -260,6 +380,7 @@ class DepositRules {
      * list, each code against the others: 2 115 of 9 868 have exactly one such neighbour.
      */
     synchronized String similar(String code) {
+        if (code == null) return null;
         String found = null;
         for (Map<String, Rule> list : new Map[]{learned, shippedList()}) {
             for (String other : list.keySet()) {

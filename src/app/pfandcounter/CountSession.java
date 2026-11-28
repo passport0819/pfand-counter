@@ -19,12 +19,47 @@ import java.util.TreeMap;
  */
 class CountSession {
 
+    /**
+     * The most one line can be worth apiece: a crate or an own pack at CrateSheet.MAX_CENTS (bottles
+     * are 8, 15 or 25 cents). A stored amount outside 0 … this is damage, not a count (17.11.2026).
+     */
+    static final int MAX_CENTS = 5000;
+    /** Far beyond any pile, and MAX_CENTS × this still fits an int: more is damage. */
+    static final int MAX_QTY = 100000;
+
+    /** Tells a real name from a stand-in; MainActivity knows the stand-ins of every language. */
+    interface NameCheck {
+        boolean isReal(String name);
+    }
+
+    /** Without MainActivity's list: only null and blank are no name (as isBetterName). */
+    static final NameCheck NOT_BLANK = new NameCheck() {
+        @Override public boolean isReal(String name) {
+            return name != null && !name.trim().isEmpty();
+        }
+    };
+
+    /**
+     * Where a line's amount came from (18.11.2026), shown under its name: taught by the user, the
+     * shipped list, a button by hand, the crate window. Lines saved before have none (null) and
+     * show what they showed before.
+     */
+    static final String LEARNED = "learned", LIST = "list", HAND = "hand", CRATE = "crate";
+
+    /** One of the four, or null for anything else (an older or damaged file). */
+    static String origin(String value) {
+        return LEARNED.equals(value) || LIST.equals(value) || HAND.equals(value) || CRATE.equals(value)
+                ? value : null;
+    }
+
     static class Line {
         final String code;
         String name;
         int cents;
         int qty;
         boolean crate;
+        /** LEARNED, LIST, HAND, CRATE, or null for a line saved before origins were kept. */
+        String origin;
 
         Line(String code, String name, int cents, int qty, boolean crate) {
             this.code = code;
@@ -52,16 +87,23 @@ class CountSession {
 
     /** `qty` of one kind at once — a full crate brings its bottles in one tap. */
     Line add(String code, String name, int cents, int qty, boolean crate) {
+        return add(code, name, cents, qty, crate, null);
+    }
+
+    /** As above; `origin` (LEARNED …) says where the amount came from, the latest count's wins. */
+    Line add(String code, String name, int cents, int qty, boolean crate, String origin) {
         for (Line l : lines) {
             if (sameCode(l.code, code) && l.cents == cents && l.crate == crate) {
                 l.qty += qty;
                 if (isBetterName(name, l.name)) l.name = name;
+                if (origin(origin) != null) l.origin = origin;
                 lines.remove(l);
                 lines.add(0, l);
                 return l;
             }
         }
         Line l = new Line(code, name, cents, qty, crate);
+        l.origin = origin(origin);
         lines.add(0, l);
         return l;
     }
@@ -72,6 +114,7 @@ class CountSession {
      * UPC-E is not expanded to its UPC-A form: an accepted gap, the camera ignores unknown UPC-E.
      */
     static boolean sameCode(String a, String b) {
+        if (a == null || b == null) return false;
         if (a.equals(b)) return true;
         if (a.length() == 12 && b.length() == 13) return b.equals("0" + a);
         if (a.length() == 13 && b.length() == 12) return a.equals("0" + b);
@@ -99,22 +142,39 @@ class CountSession {
     }
 
     void setDeposit(Line line, int cents, boolean crate) {
+        setDeposit(line, cents, crate, NOT_BLANK);
+    }
+
+    /** As above; `names` decides which of two folded lines has the real name. */
+    void setDeposit(Line line, int cents, boolean crate, NameCheck names) {
+        setDeposit(line, cents, crate, names, null);
+    }
+
+    /** As above; a new `origin` (the user's choice) when not null. */
+    void setDeposit(Line line, int cents, boolean crate, NameCheck names, String origin) {
         line.cents = cents;
         line.crate = crate;
-        mergeDuplicates();
+        if (origin(origin) != null) line.origin = origin;
+        mergeDuplicates(names);
     }
 
     void remove(Line line) {
         lines.remove(line);
     }
 
-    /** Changing a deposit value can make two lines identical; fold them back together. */
-    private void mergeDuplicates() {
+    /**
+     * Changing a deposit value can make two lines identical; fold them back together. The kept
+     * line takes the other's name when only that one is real, as add() never lets a stand-in
+     * replace a real name (17.11.2026).
+     */
+    private void mergeDuplicates(NameCheck names) {
         for (int i = 0; i < lines.size(); i++) {
             for (int j = lines.size() - 1; j > i; j--) {
                 Line a = lines.get(i), b = lines.get(j);
                 if (sameCode(a.code, b.code) && a.cents == b.cents && a.crate == b.crate) {
                     a.qty += b.qty;
+                    if (!names.isReal(a.name) && names.isReal(b.name)) a.name = b.name;
+                    if (a.origin == null) a.origin = b.origin;
                     lines.remove(j);
                 }
             }
@@ -188,6 +248,7 @@ class CountSession {
                 o.put("c", l.cents);
                 o.put("q", l.qty);
                 if (l.crate) o.put("k", "crate");
+                if (l.origin != null) o.put("o", l.origin);
                 arr.put(o);
             }
         } catch (JSONException e) {
@@ -197,32 +258,88 @@ class CountSession {
     }
 
     static CountSession fromJson(JSONArray arr) {
+        return fromJson(arr, new Store.Skipped("list"));
+    }
+
+    /**
+     * A line whose amount or count is out of range is left out, not clamped: a clamped line would
+     * show a count nobody made. The others load (17.11.2026).
+     */
+    static CountSession fromJson(JSONArray arr, Store.Skipped skipped) {
         CountSession s = new CountSession();
         if (arr == null) return s;
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
-            if (o == null) continue;
-            String code = o.optString("code");
+            if (o == null) {
+                skipped.entry("line " + i + ": not an object", null);
+                continue;
+            }
+            String code = o.optString("code", "");
+            double cents = o.optDouble("c", Double.NaN);
+            // Lists from before the count was stored have no "q": one each, as then.
+            double qty = o.has("q") ? o.optDouble("q", Double.NaN) : 1;
+            if (code.isEmpty()) {
+                skipped.entry("line " + i + ": no code", null);
+                continue;
+            }
+            if (!(cents >= 0 && cents <= MAX_CENTS && cents == Math.rint(cents))) {
+                skipped.entry("line " + i + ": amount " + o.optString("c", "missing"), null);
+                continue;
+            }
+            if (!(qty >= 1 && qty <= MAX_QTY && qty == Math.rint(qty))) {
+                skipped.entry("line " + i + ": count " + o.optString("q", "missing"), null);
+                continue;
+            }
             // Lists saved before crates were marked: the crate button's line was called "crate".
-            boolean crate = "crate".equals(o.optString("k")) || code.equals("crate");
-            s.lines.add(new Line(code, o.optString("name"),
-                    o.optInt("c"), Math.max(1, o.optInt("q", 1)), crate));
+            boolean crate = "crate".equals(o.optString("k", "")) || code.equals("crate");
+            Line line = new Line(code, o.optString("name", ""), (int) cents, (int) qty, crate);
+            // Optional since 18.11.2026: missing or unknown means "not known", never a skipped line.
+            line.origin = origin(o.optString("o", ""));
+            s.lines.add(line);
         }
         return s;
     }
 
-    void save(Store store) {
-        store.write("current.json", toJson().toString());
+    /** Store.Parser for the list files (current.json, undo.json); not a JSON array throws. */
+    static CountSession parse(String raw, Store.Skipped skipped) throws JSONException {
+        return fromJson(new JSONArray(raw), skipped);
     }
 
-    static CountSession load(Store store) {
-        String raw = store.read("current.json");
-        if (raw == null) return new CountSession();
-        try {
-            return fromJson(new JSONArray(raw));
-        } catch (JSONException e) {
-            Log.w(Store.TAG, "current.json unreadable, starting empty", e);
-            return new CountSession();
+    /** False when the list did not reach the disk. */
+    boolean save(Store store) {
+        String now = toJson().toString();
+        boolean ok = store.write("current.json", now);
+        written = ok ? now : null;
+        return ok;
+    }
+
+    /** What save() last wrote, or null; for saveIfChanged(). */
+    private String written;
+
+    /**
+     * Saves only when the list differs from what save() last wrote (F-029, 19.11.2026): leaving
+     * the app used to rewrite the file, and its backup, every time.
+     */
+    boolean saveIfChanged(Store store) {
+        if (written != null && written.equals(toJson().toString())) return true;
+        return save(store);
+    }
+
+    /** Lines of `code` still called `old` take `name` (F-013 cleanup); true when one changed. */
+    boolean renameExact(String code, String old, String name) {
+        boolean touched = false;
+        for (Line l : lines) {
+            if (sameCode(l.code, code) && old.equals(l.name)) {
+                l.name = name;
+                touched = true;
+            }
         }
+        return touched;
+    }
+
+    /** Empty when there is no list; a damaged one is recovered from its backup (Store.load). */
+    static CountSession load(Store store) {
+        CountSession s = store.load("current.json", CountSession::parse);
+        return s != null ? s : new CountSession();
     }
 }

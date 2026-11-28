@@ -116,7 +116,7 @@ SAYS_NO_DEPOSIT = re.compile(r"pfandfrei|ohne pfand|deposit.free", re.I)
 # A stand-up pouch or a tube bag carries no deposit (§ 46 VerpackDG: "Folien-Standbodenbeutel",
 # "Getränke-Polyethylen-Schlauchbeutel"), even when its data says "Einweg". Found 27.09.2026: a
 # pouch labelled "Einweg-Trinkpäckchen" went out at 0.25. Same words as the app's maker hint
-# (tools/maker_rule.py, POUCH_WORDS) plus the plain ones.
+# (POUCH_WORDS in the private maker rule) plus the plain ones.
 SAYS_POUCH = re.compile(r"trinkp[äa]c?k|trinkpa(ck|ket)|saftp[äa]c?k|trinkt[üu]te|standbodenbeutel|"
                         r"stand.?up.?pouch|schlauchbeutel|pouch", re.I)
 
@@ -333,7 +333,7 @@ def hand_asks():
 def dairy_jars():
     """{code: (15, name)} for every dairy jar Open Food Facts marks as reusable glass — the rule the
     app applies to a single barcode (DairyJarCheck), here over the whole export. In the list they
-    also give unknown jars of the same maker their 0.15 as a hint (tools/maker_rule.py).
+    also give unknown jars of the same maker their 0.15 as a hint (private maker rule, same as the app's MakerHint).
     Measured 27.09.2026: 102 jars in the German export."""
     out = {}
     for line in open(DAIRY_RAW, encoding="utf-8"):

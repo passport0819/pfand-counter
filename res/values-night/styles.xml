@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Material 3. On phones that offer wallpaper colours they replace these (DynamicColors);
-             elsewhere the app keeps its own green. -->
+        <!-- Material 3. On Android 14 and later the wallpaper colours replace these (DynamicColors,
+             values-v34); below that the app keeps its own green (F-001, 19.11.2026). -->
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorPrimaryContainer">@color/accent_dim</item>
@@ -14,15 +14,15 @@
         <item name="colorOnSurface">@color/text</item>
         <item name="colorOnSurfaceVariant">@color/text_dim</item>
         <item name="colorError">@color/bad</item>
-        <item name="pfandBg">@android:color/system_surface_dark</item>
-        <item name="pfandSurface">@android:color/system_surface_container_dark</item>
-        <item name="pfandSurfaceHigh">@android:color/system_surface_container_highest_dark</item>
+        <item name="pfandBg">@color/surface_bg</item>
+        <item name="pfandSurface">@color/surface_mid</item>
+        <item name="pfandSurfaceHigh">@color/surface_top</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Pfand.Dialog</item>
         <item name="android:colorBackground">?attr/pfandBg</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">?attr/pfandBg</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
     </style>
 </resources>

@@ -1,0 +1,8 @@
+• Barkodu elle gir; son sayımı geri al.
+• Daha hızlı: birkaç tane için basılı tut, favori kasalar, her depozito için bir ses.
+• "Yalnızca kod kontrol et"; barkodu kopyala veya Open Food Facts'te aç; haritada mağaza bul.
+• İsteğe bağlı iade geçmişi, CSV veya PDF.
+• Öğrenilen barkodları dosyaya kaydet ve yükle.
+• "Yalnızca bu telefonda": hiçbir şey internete gitmez.
+• Kayıtlı ürün adları, hızlı ayar kutucuğu, temalı simge, Android 8+.
+• Dil seçimi başlığı her zaman Almanca ve İngilizce de.

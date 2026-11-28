@@ -21,9 +21,22 @@ OUT_DAIRY=${OUT_DAIRY:-${TMPDIR:-/tmp}/off-de-dairy.jsonl}
 if [ ! -s "$LOCAL" ]; then
   echo "Hole den Gesamtexport einmalig nach $LOCAL (7,9 GB, rund 8 Minuten) …"
   mkdir -p "$(dirname "$LOCAL")"
-  curl -L -C - --retry 20 --retry-delay 10 --retry-all-errors -o "$LOCAL" "$REMOTE"
+  # Into a temporary file next to the target, renamed only when complete (F-028, 19.11.2026):
+  # a resumed or cut-off download must never sit under the final name, and no -C - (resuming
+  # would glue pieces of two different versions of the export together).
+  PART=$(mktemp "$LOCAL.XXXXXX.part")
+  trap 'rm -f "$PART"' EXIT
+  curl -L --fail --retry 20 --retry-delay 10 --retry-all-errors -o "$PART" "$REMOTE"
+  # A Parquet file starts and ends with the four letters PAR1.
+  [ "$(head -c 4 "$PART")" = "PAR1" ] && [ "$(tail -c 4 "$PART")" = "PAR1" ] \
+    || { echo "FEHLER: Download ist keine vollständige Parquet-Datei, $LOCAL bleibt unberührt" >&2; exit 1; }
+  mv -f "$PART" "$LOCAL"
 fi
 
+# The paths go into SQL text below. They come from this machine's environment, not from the
+# network, but a single quote in one of them would still end the string: double it (SQL escape).
+# (Partly intentional, F-028: duckdb's command line has no parameters for COPY ... TO.)
+sqlq() { printf '%s' "${1//\'/\'\'}"; }
 SOURCE=$LOCAL
 PRELUDE=""
 if [ ! -s "$LOCAL" ]; then          # kein Platz, kein Download: notfalls doch über das Netz
@@ -32,21 +45,22 @@ if [ ! -s "$LOCAL" ]; then          # kein Platz, kein Download: notfalls doch �
            SET http_retries = 12; SET http_retry_wait_ms = 3000; SET http_retry_backoff = 2;"
 fi
 
+SQL_SOURCE=$(sqlq "$SOURCE"); SQL_OUT=$(sqlq "$OUT"); SQL_OUT_DAIRY=$(sqlq "$OUT_DAIRY")
 "$DUCK" -c "
 $PRELUDE
 SET enable_progress_bar = true;
 COPY (
   -- labels_tags, packaging_text and packaging_recycling_tags are worth their weight: for
-  -- 1325 German drinks they spell out "Mehrwegpfand" or "Einwegpfand". That is a stated
+  -- 1325 German drinks they spell out Mehrwegpfand or Einwegpfand. That is a stated
   -- fact from the source, not an inference, and it outranks anything derived or guessed.
   SELECT code, product_name, brands, quantity, categories_tags, packagings, packaging_tags,
          labels_tags, packaging_text, packaging_recycling_tags, packaging,
          -- the label text read by OCR; seed-build reads only Einweg next to 0,25 from it
          CAST(ingredients_text AS VARCHAR) AS ingredients_text
-  FROM read_parquet('$SOURCE')
+  FROM read_parquet('$SQL_SOURCE')
   WHERE list_contains(countries_tags, 'en:germany')
     AND list_contains(categories_tags, 'en:beverages')
-) TO '$OUT' (FORMAT JSON);
+) TO '$SQL_OUT' (FORMAT JSON);
 "
 wc -l "$OUT"
 
@@ -60,10 +74,10 @@ COPY (
          list_transform(packagings, p -> p.shape) AS shapes,
          list_transform(packagings, p -> p.recycling) AS recs,
          list_transform(product_name, t -> t.text) AS names, product_name
-  FROM read_parquet('$SOURCE')
+  FROM read_parquet('$SQL_SOURCE')
   WHERE list_contains(countries_tags, 'en:germany')
     AND len(list_filter(categories_tags,
           t -> regexp_matches(t, 'dair|yog|milk|milch|cream|sahne|quark|kefir|skyr|joghurt'))) > 0
-) TO '$OUT_DAIRY' (FORMAT JSON);
+) TO '$SQL_OUT_DAIRY' (FORMAT JSON);
 "
 wc -l "$OUT_DAIRY"

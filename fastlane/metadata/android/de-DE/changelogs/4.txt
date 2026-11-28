@@ -1,0 +1,8 @@
+• Strichcode eintippen; letzte Zählung rückgängig.
+• Schneller: gedrückt halten für mehrere, Kasten-Favoriten, ein Ton je Pfandhöhe.
+• „Nur Code prüfen“; Barcode kopieren oder bei Open Food Facts öffnen; Laden auf der Karte finden.
+• Wahlweise Rückgabe-Verlauf, als CSV oder PDF.
+• Gelernte Barcodes sichern und laden.
+• „Nur auf dem Handy“: nichts geht ins Netz.
+• Gemerkte Produktnamen, Schnelleinstellungs-Kachel, Design-Symbol, ab Android 8.
+• Sprachwahl immer auch auf Deutsch und Englisch.

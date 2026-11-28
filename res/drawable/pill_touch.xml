@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dark label shape over the camera (pill.xml), drawn 4 dp in from the top and bottom: the
+     button keeps its 40 dp look but takes taps on 48 dp, Android's smallest touch target (F-030, 19.11.2026). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/pill"
+    android:insetTop="4dp"
+    android:insetBottom="4dp" />

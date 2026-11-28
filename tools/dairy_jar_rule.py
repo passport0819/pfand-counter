@@ -1,13 +1,13 @@
 """
 Deposit jars for dairy: yogurt, cream, milk in a reusable glass carry 0.15 euro (a reusable jar many
 dairies share). Word for word the same rule as
-src/app/pfandcounter/DairyJarCheck.java; tools/DairyJarTest.java checks they agree.
+src/app/pfandcounter/DairyJarCheck.java; a private test checks they agree.
 
 A jar counts only when Open Food Facts says all three: a dairy category, glass, and a reusable
 or deposit word. Glass alone is not enough — some yogurts come in a single-use glass
 ("einwegglas") without deposit — and plastic cups never qualify, whatever their labels say.
 
-Used by tools/dairy-jar-measure.py.
+Used by a private measuring tool.
 """
 import re
 

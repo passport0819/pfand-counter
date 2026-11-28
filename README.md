@@ -6,9 +6,13 @@ A barcode does not carry its deposit. Single-use containers are identified by th
 by the number. So the app ships a list of barcodes with known deposits, looks up unknown ones
 in open product databases, and remembers every answer you give it.
 
+Requires Android 8 or newer. On Android 14 and later the app takes its colours from the
+wallpaper; older versions show the app's own green.
+
 ## Features
 
-- Scan barcodes with the camera. The running total is shown with a breakdown by deposit amount.
+- Scan barcodes with the camera, or type one in ("Type code") when the label cannot be read; the
+  check digit is checked. The running total is shown with a breakdown by deposit amount.
 - A shipped list of barcodes with known deposits; its header names the sources.
 - For an unknown barcode, the app looks up the product on Open Food Facts, then on Open Beauty
   Facts and Open Products Facts. Things that are clearly not drinks (sweets, shampoo, batteries)
@@ -21,13 +25,35 @@ in open product databases, and remembers every answer you give it.
   deposit, that amount is suggested (never counted until you tap it). Cartons, pouches, syrups,
   and wine or spirits in glass get no such suggestion.
 - Crates: the crate deposit, full crates with their bottles in one tap, and your own crate sizes.
-- A statistics page that stays on the phone.
+- A statistics page; the app itself sends it to no server.
+- An optional return history (Settings, "Keep a history", off by default): date, total, items and crates of every reset list, on the phone only; Statistics › Return history deletes it and saves it as CSV or PDF.
 - With TalkBack on, every scan is announced (product, deposit, new total), and the barcode digits
   are left out of the dialogs. Counted, no deposit and unknown vibrate differently; sounds are off
   unless switched on in Settings.
 - "Supermarket nearby" opens the phone's map app with a search; the app itself needs no location
   permission.
-- Reset and undo reset. No account, no tracking.
+- Every row says where its amount came from: learned from you, the shipped list, by hand or the
+  crate window.
+- Product names are kept on the phone, so a known barcode shows its name at once, also offline;
+  Settings › Saved names lists them to search, rename or delete.
+- "Only on this phone" in Settings: no product lookup on the internet at all; counting, learned
+  barcodes and the shipped list work as before.
+- Long-press +0,08€, +0,15€ or +0,25€ to add several bottles of that deposit at once (+2, +4, +6, +10 or
+  a number from 1 to 99); "Undo last" takes them back together.
+- The crate window lists the crates you pinned (star) and the one used last at the top; the empty
+  crate is one tap, for a crate of mixed bottles you then scan one by one.
+- With sounds on, each deposit has its own tone: 8, 15 and 25 cents, and a plain beep for crates.
+- "Check a code only" (Settings): scan or type a barcode and see its deposit, where it comes from and
+  its name, without adding a line, counting a statistic or learning anything. A banner on the camera
+  shows the mode is on, one tap on it ends it, and it is off again after a restart.
+- "Copy barcode" and "Open on Open Food Facts" in the unknown-barcode window and in a row's menu; the
+  browser opens only on your tap, the app itself sends nothing.
+- The map search asks first: supermarket, or beverage store / return machine (preselected when crates
+  are in the list).
+- Android 13 themed icon and a Quick Settings tile "Scan deposit" that opens the app on the camera.
+- "Undo last" takes back the last count (a scan, a button, a crate) until the list is changed
+  otherwise. When that count taught the app a new barcode, the lesson goes too, so the next scan
+  asks again. Reset and undo reset. No account, no tracking.
 
 ## Building
 
@@ -65,9 +91,10 @@ Anything the rules cannot settle stays out of the list, and the app asks instead
 
 ## Privacy
 
-The count stays on the phone. To show product names, the scanned barcode goes to Open Food Facts
-(and, if unknown there, Open Beauty Facts and Open Products Facts). No ads, no analytics, no
-account. The full text is in [PRIVACY.md](PRIVACY.md) (English and German).
+The app itself sends the count and statistics to no server (the phone's own backup, if you
+switched it on, may include them). To show product names, the scanned barcode goes to Open Food Facts
+(and, if unknown there, Open Beauty Facts and Open Products Facts); with "Only on this phone"
+switched on in Settings, nothing is sent. No ads, no analytics, no account. The full text is in [PRIVACY.md](PRIVACY.md) (English and German).
 
 ## Licenses
 

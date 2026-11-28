@@ -1,15 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Light design. The dark one is in values-night; Settings picks light, dark, black or the system's. -->
 <resources>
-    <!-- Material 3: the app's text and accent are Android's own colour roles, taken from the
-         wallpaper (Android 14 and later always has them). Red, warning, the camera labels and the icon stay fixed.
-         Background and surfaces come from the theme (res/color, attrs.xml). -->
-    <color name="accent">@android:color/system_primary_light</color>
-    <color name="on_accent">@android:color/system_on_primary_light</color>
-    <color name="accent_dim">@android:color/system_primary_container_light</color>
-    <color name="on_accent_dim">@android:color/system_on_primary_container_light</color>
-    <color name="text">@android:color/system_on_surface_light</color>
-    <color name="text_dim">@android:color/system_on_surface_variant_light</color>
+    <!-- Material 3 tones of the app's previous green (#1E8449), for Android 8 to 13. Android 14
+         and later take Android's own colour roles from the wallpaper instead (values-v34): the
+         system_* colours do not exist below API 34 and would stop the app at start (F-001,
+         19.11.2026; the green fallback is the user's choice). Red, warning, the camera labels and
+         the icon stay fixed. -->
+    <color name="accent">#FF1E8449</color>
+    <color name="on_accent">#FFFFFFFF</color>
+    <color name="accent_dim">#FFBDE5CB</color>
+    <color name="on_accent_dim">#FF002110</color>
+    <color name="text">#FF141A18</color>
+    <color name="text_dim">#FF56625E</color>
+    <!-- Background and the two surface steps (themes fill pfandBg, pfandSurface, pfandSurfaceHigh). -->
+    <color name="surface_bg">#FFF4F6F5</color>
+    <color name="surface_mid">#FFE9EEEB</color>
+    <color name="surface_top">#FFE2E8E5</color>
+    <!-- The black design's steps just above black (ThemeOverlay.Pfand.Black), dark in both modes. -->
+    <color name="black_lowest">#FF0B0E0F</color>
+    <color name="black_low">#FF161A1C</color>
+    <color name="black_container">#FF1B2022</color>
     <color name="warn">#FF9A6700</color>
     <color name="bad">#FFC0392B</color>
     <color name="bad_dim">#FFF5C4BE</color>

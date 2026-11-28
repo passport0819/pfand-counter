@@ -1,0 +1,8 @@
+• Saisir un code-barres ; annuler le dernier comptage.
+• Plus vite : appui long pour plusieurs, casiers favoris, un son par consigne.
+• « Vérifier un code » ; copier un code ou l'ouvrir sur Open Food Facts ; trouver un magasin sur la carte.
+• Historique des retours au choix, en CSV ou PDF.
+• Codes appris : enregistrer et charger.
+• « Seulement sur ce téléphone » : rien en ligne.
+• Noms gardés, tuile de réglages rapides, icône à thème, Android 8+.
+• Rubrique langue aussi en allemand et anglais.

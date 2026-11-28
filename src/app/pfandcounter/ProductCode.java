@@ -57,6 +57,28 @@ final class ProductCode {
         return fromGs1(trimmed);
     }
 
+    /** What is wrong with a barcode typed by hand (18.11.2026): nothing, its length, its last digit, or it names a case. */
+    static final int TYPED_OK = 0, TYPED_LENGTH = 1, TYPED_CHECK = 2, TYPED_CASE = 3;
+
+    static int typedProblem(String digits) {
+        String d = digits == null ? "" : digits.trim();
+        int n = d.length();
+        if (!allDigits(d) || (n != 8 && n != 12 && n != 13 && n != 14)) return TYPED_LENGTH;
+        if (!isGtin(d)) return TYPED_CHECK;
+        if (n == 14 && fromGs1("01" + d) == null) return TYPED_CASE;
+        return TYPED_OK;
+    }
+
+    /**
+     * A barcode typed by hand in the form a camera read of the same label gives (13, 12 or 8
+     * digits; 14 digits as the GS1 QR code way), or null when typedProblem finds something.
+     */
+    static String typed(String digits) {
+        if (typedProblem(digits) != TYPED_OK) return null;
+        String d = digits.trim();
+        return d.length() == 14 ? fromGs1("01" + d) : d;
+    }
+
     /** 8, 12, 13 or 14 digits whose last digit is the GS1 check digit of the others. */
     static boolean isGtin(String code) {
         int n = code.length();
@@ -71,6 +93,26 @@ final class ProductCode {
     }
 
     /**
+     * An 8-digit UPC-E as the camera returns it (number system 0 or 1, six digits, check digit),
+     * checked against the 12-digit UPC-A it stands for; isGtin cannot check it, its check digit
+     * belongs to the expanded form. For backup files, which may hold any barcode the app learned
+     * (19.11.2026, G347).
+     */
+    static boolean isUpcE(String code) {
+        if (code == null || code.length() != 8 || !allDigits(code)) return false;
+        char ns = code.charAt(0);
+        if (ns != '0' && ns != '1') return false;
+        String d = code.substring(1, 7);
+        char last = d.charAt(5);
+        String body;
+        if (last <= '2') body = d.substring(0, 2) + last + "0000" + d.substring(2, 5);
+        else if (last == '3') body = d.substring(0, 3) + "00000" + d.substring(3, 5);
+        else if (last == '4') body = d.substring(0, 4) + "00000" + d.charAt(4);
+        else body = d.substring(0, 5) + "0000" + last;
+        return isGtin(ns + body + code.charAt(7));
+    }
+
+    /**
      * The product number inside a GS1 QR or Data Matrix code. A 14-digit GTIN of a single item
      * starts with 0 and is the EAN-13 behind it; one that starts with 1-9 names an outer case,
      * which has no bottle deposit of its own.
@@ -78,7 +120,8 @@ final class ProductCode {
     static String fromGs1(String text) {
         String gtin = null;
         Matcher link = DIGITAL_LINK.matcher(text);
-        if (text.startsWith("http") && link.find()) {
+        // "HTTPS://ID.GS1.ORG/01/…" too: a QR code in its compact mode holds capitals only (F-022, 19.11.2026).
+        if (text.regionMatches(true, 0, "http", 0, 4) && link.find()) {
             gtin = link.group(1);
         } else {
             Matcher element = ELEMENT_STRING.matcher(text);

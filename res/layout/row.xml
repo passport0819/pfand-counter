@@ -36,13 +36,15 @@
             android:maxLines="1"
             android:ellipsize="end" />
 
+        <!-- Two lines: amount and where it came from must show in full also at large font sizes;
+             only the barcode at the end may give way to "…" (LayoutCheck row-origin, 19.11.2026). -->
         <TextView
             android:id="@+id/row_sub"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/text_dim"
             android:textSize="12sp"
-            android:maxLines="1"
+            android:maxLines="2"
             android:ellipsize="end" />
     </LinearLayout>
 

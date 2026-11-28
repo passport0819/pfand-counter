@@ -1,0 +1,8 @@
+• Teclear un código; deshacer el último recuento.
+• Más rápido: mantener pulsado para varios, cajas favoritas, un sonido por depósito.
+• «Solo comprobar un código»; copiar un código o abrirlo en Open Food Facts; buscar una tienda en el mapa.
+• Historial de devoluciones opcional, en CSV o PDF.
+• Guardar y cargar códigos aprendidos.
+• «Solo en este teléfono»: nada sale a internet.
+• Nombres guardados, ajuste rápido, icono temático, Android 8+.
+• Título del idioma también en alemán e inglés.

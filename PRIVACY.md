@@ -25,10 +25,10 @@ photo is saved and no image is sent anywhere.
 
 ### Open Food Facts (product names)
 
-When you scan a barcode, the app asks the open database Open Food Facts about the product. It sends:
+When you scan a barcode (or type one in), the app asks the open database Open Food Facts about the product. It sends:
 
 - the barcode number,
-- an app name ("PfandCounter/1.0" with a link to the source code),
+- an app name with its version (for example "PfandCounter/1.2") and a link to the source code,
 - your IP address, which every internet request unavoidably carries.
 
 If Open Food Facts does not know the product, the app asks its sister databases Open Beauty Facts
@@ -36,14 +36,21 @@ and Open Products Facts with the same data. All three are run by the non-profit 
 association (France); one privacy policy covers all three: https://world.openfoodfacts.org/privacy
 
 This happens once per barcode each time the app is started, also for barcodes the app already
-knows, to show their name. Without internet the app still counts, but shows no product names.
+knows, to show their name; a barcode whose name the app has already kept on the phone (see below) is
+not asked about again. Without internet the app still counts and shows the names it kept.
+
+**Only on this phone:** with this switch on (Settings), the app sends nothing at all: no barcode
+goes to Open Food Facts or its sister databases. Counting, learned barcodes and the shipped list
+work as before; new products get no name.
 
 ### Only when you tap
 
 - **Share** passes your count as text to the app you pick (messenger, notes, e-mail).
-- **Supermarket nearby** hands the word "supermarket" to your map app. Pfand Counter itself has no
+- **Supermarket nearby** hands the word "supermarket" or "beverage store" (you choose) to your map app. Pfand Counter itself has no
   location permission and never learns where you are; what the map app does with your location is
   up to that app.
+- **Copy barcode** puts the number on your clipboard. **Open on Open Food Facts** opens that product's
+  page in your browser, only when you tap it; Pfand Counter itself sends nothing.
 - **Report a translation mistake** opens a GitHub page in your browser. Nothing is sent until you
   send it there yourself.
 
@@ -53,22 +60,43 @@ Only in the app's private storage, which other apps cannot read:
 
 - the current count (barcodes, product names, deposits) and one state for undo,
 - barcodes whose deposit you taught the app,
-- the crate deposit you chose and the crate sizes you saved,
-- settings (design, sort order, whether notices were already shown); the language is kept by
-  Android itself,
+- the crate deposit you chose, the crate sizes you saved and the ones you starred or used last,
+- product names of scanned items, as Open Food Facts answered them or as you typed them, with the
+  day each was last used (at most 1000, in the file names.json; Settings › Saved names shows,
+  renames and deletes them),
+- settings (design, sort order, "Only on this phone", whether notices were already shown); the language is kept by
+  Android itself from Android 13 on, below that in the app's own storage,
 - the statistics page: how many bottles and crates were counted, per deposit amount and per month,
-  how many were scanned or added by hand.
+  how many were scanned or added by hand,
+- only if you switch "Keep a history" on in Settings (it is off until then): for every list you reset,
+  one line with the date and time, the total, the number of items and the number of crates, at most
+  the last 500 (in the file history.json; no barcodes, no product names, no places). Statistics ›
+  Return history shows it and deletes it. Switched off, nothing new is saved; saved lines stay until
+  you delete them.
 
 This data may be included in your phone's backup if you turned backups on.
 
 Everything is deleted when you uninstall the app or clear its data in Android's settings.
 
+**Backup file of learned barcodes.** Settings › "Save learned barcodes to a file" writes the barcodes
+you taught the app, with their deposit, product name and whether each is a crate, into a JSON file
+(e.g. pfand-counter-learned-2026-11-19.json) at a place you choose in Android's file picker, such as
+a folder on the phone or a cloud folder. Nothing else goes in: no count, no statistics, no settings,
+no keys. From then on the file is yours: the app does not delete it, and if you put it in a cloud
+folder, that service holds a copy. "Load learned barcodes from a file" reads only the file you pick,
+shows what would change and adds nothing until you choose.
+
+**History file.** On the Return history page, "Save as CSV" and "Save as PDF" write the history
+(date, total, items, crates; nothing else) to a place you choose in Android's file picker. From then
+on the file is yours: the app does not delete it, and a cloud folder keeps a copy.
+
 ### What the app does not do
 
-- no ads, no analytics, no crash reporting; the statistics page is only for you and never leaves
-  the phone,
+- no ads, no analytics, no crash reporting; the statistics page is only for you; the app itself
+  sends it to no server (the phone's own backup, if switched on, may include it),
 - no account, no sign-in,
-- no location, no contacts, no access to photos or files.
+- no location, no contacts, no access to photos or files; only the one file you pick yourself to
+  save or load learned barcodes or to save the history.
 
 ### Permissions
 
@@ -109,11 +137,11 @@ Handys ausgewertet. Es wird kein Foto gespeichert und kein Bild verschickt.
 
 ### Open Food Facts (Produktnamen)
 
-Wenn du einen Barcode scannst, fragt die App die offene Datenbank Open Food Facts nach dem Produkt.
+Wenn du einen Barcode scannst (oder eintippst), fragt die App die offene Datenbank Open Food Facts nach dem Produkt.
 Übertragen werden:
 
 - die Barcode-Nummer,
-- ein App-Name („PfandCounter/1.0“ mit Link zum Quellcode),
+- ein App-Name mit seiner Version (zum Beispiel „PfandCounter/1.2“) und Link zum Quellcode,
 - technisch unvermeidbar deine IP-Adresse (wie bei jedem Internetzugriff).
 
 Findet Open Food Facts das Produkt nicht, fragt die App mit denselben Angaben die
@@ -122,14 +150,21 @@ Verein Open Food Facts (Frankreich) betrieben; für alle drei gilt dieselbe Date
 https://world.openfoodfacts.org/privacy
 
 Das geschieht einmal je Barcode und App-Start, auch bei Barcodes, die die App schon kennt, um ihren
-Namen zu zeigen. Ohne Internet zählt die App trotzdem, zeigt dann aber keine Produktnamen.
+Namen zu zeigen; ein Barcode, dessen Namen die App schon auf dem Handy gemerkt hat (siehe unten), wird
+nicht noch einmal angefragt. Ohne Internet zählt die App trotzdem und zeigt die gemerkten Namen.
+
+**Nur auf dem Handy:** Ist dieser Schalter (Einstellungen) an, verschickt die App gar nichts: kein
+Barcode geht an Open Food Facts oder seine Schwesterdatenbanken. Zählen, gelernte Barcodes und die
+mitgelieferte Liste gehen wie gewohnt; neue Produkte bekommen keinen Namen.
 
 ### Nur wenn du tippst
 
 - **Teilen** gibt deine Zählung als Text an die App, die du auswählst (Messenger, Notizen, E-Mail).
-- **Supermarkt in der Nähe** gibt das Wort „Supermarkt“ an deine Karten-App. Pfand Counter selbst
+- **Supermarkt in der Nähe** gibt das Wort „Supermarkt“ oder „Getränkemarkt“ (du wählst) an deine Karten-App. Pfand Counter selbst
   hat keine Standort-Berechtigung und erfährt nie, wo du bist; was die Karten-App mit deinem
   Standort macht, entscheidet diese App.
+- **Barcode kopieren** legt die Nummer in die Zwischenablage. **Auf Open Food Facts öffnen** öffnet die
+  Produktseite in deinem Browser, nur wenn du darauf tippst; Pfand Counter selbst sendet nichts.
 - **Übersetzungsfehler melden** öffnet eine GitHub-Seite in deinem Browser. Verschickt wird erst,
   wenn du dort selbst absendest.
 
@@ -139,23 +174,47 @@ Nur im privaten Speicher der App, für andere Apps nicht lesbar:
 
 - die aktuelle Zählung (Barcodes, Produktnamen, Pfandbeträge) und ein Stand zum Rückgängigmachen,
 - Barcodes, deren Pfand du der App beigebracht hast,
-- das gewählte Kastenpfand und gespeicherte Kastengrößen,
-- Einstellungen (Design, Sortierung, ob Hinweise schon gezeigt wurden); die Sprache verwaltet
-  Android selbst,
+- das gewählte Kastenpfand, gespeicherte Kastengrößen und die markierten oder zuletzt benutzten,
+- Produktnamen gescannter Artikel, wie Open Food Facts sie geliefert oder du sie eingetippt hast, mit
+  dem Tag der letzten Verwendung (höchstens 1000, in der Datei names.json; Einstellungen › Gemerkte
+  Namen zeigt sie, benennt sie um und löscht sie),
+- Einstellungen (Design, Sortierung, „Nur auf dem Handy“, ob Hinweise schon gezeigt wurden); die Sprache verwaltet
+  ab Android 13 Android selbst, darunter der App-Speicher,
 - die Statistik-Seite: wie viele Flaschen und Kästen gezählt wurden, je Pfandbetrag und Monat,
-  wie viele gescannt und wie viele von Hand.
+  wie viele gescannt und wie viele von Hand,
+- nur wenn du in den Einstellungen „Verlauf speichern“ einschaltest (bis dahin ist es aus): zu jeder
+  Liste, die du zurücksetzt, eine Zeile mit Datum und Uhrzeit, Summe, Zahl der Artikel und Zahl der
+  Kästen, höchstens die letzten 500 (in der Datei history.json; keine Barcodes, keine Produktnamen,
+  keine Orte). Statistik › Rückgabe-Verlauf zeigt und löscht ihn. Ausgeschaltet kommt nichts Neues
+  dazu; gespeicherte Zeilen bleiben, bis du sie löschst.
 
 Diese Daten kann die Sicherungsfunktion deines Handys mitsichern, wenn du sie eingeschaltet hast.
 
 Alles wird gelöscht, wenn du die App deinstallierst oder in den Android-Einstellungen ihre Daten
 löschst.
 
+**Sicherungsdatei der gelernten Barcodes.** Einstellungen › „Gelernte Barcodes in Datei sichern“
+schreibt die Barcodes, die du der App beigebracht hast, mit Pfandbetrag, Produktname und ob es ein
+Kasten ist, in eine JSON-Datei (z. B. pfand-counter-learned-2026-11-19.json) an einen Ort, den du in
+der Dateiauswahl von Android bestimmst, etwa einen Ordner auf dem Handy oder einen Cloud-Ordner. Sonst
+kommt nichts hinein: keine Zählung, keine Statistik, keine Einstellungen, keine Schlüssel. Danach gehört
+die Datei dir: Die App löscht sie nicht, und liegt sie in einem Cloud-Ordner, hat dieser Dienst eine
+Kopie. „Gelernte Barcodes aus Datei laden“ liest nur die Datei, die du auswählst, zeigt, was sich
+ändern würde, und übernimmt nichts, bevor du dich entschieden hast.
+
+**Verlaufsdatei.** Auf der Seite Rückgabe-Verlauf schreiben „Als CSV speichern“ und „Als PDF speichern“
+den Verlauf (Datum, Summe, Artikel, Kästen; sonst nichts) an einen Ort, den du in der Dateiauswahl von
+Android bestimmst. Danach gehört die Datei dir: Die App löscht sie nicht, und ein Cloud-Ordner behält
+eine Kopie.
+
 ### Was die App nicht tut
 
-- keine Werbung, keine Analyse- oder Absturzdienste; die Statistik-Seite ist nur für dich und
-  verlässt das Handy nie,
+- keine Werbung, keine Analyse- oder Absturzdienste; die Statistik-Seite ist nur für dich; die App selbst
+  schickt sie an keinen Server (die Sicherung des Handys, falls eingeschaltet, kann sie
+  enthalten),
 - kein Konto, keine Anmeldung,
-- kein Standort, keine Kontakte, kein Zugriff auf Fotos oder Dateien.
+- kein Standort, keine Kontakte, kein Zugriff auf Fotos oder Dateien; nur auf die eine Datei, die du
+  selbst zum Sichern oder Laden der gelernten Barcodes oder zum Speichern des Verlaufs auswählst.
 
 ### Berechtigungen
 

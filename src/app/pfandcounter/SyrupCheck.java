@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  *
  * Measured 25.09.2026 on 425 784 German products of Open Food Facts' export: no deposit drink of
  * the shipped list taken for a syrup; 2 287 products recognised as syrup. Word for
- * word the rule in tools/syrup_rule.py; tools/SyrupTest.java checks that both agree.
+ * word the rule in tools/syrup_rule.py; a private test checks that both agree (25.09.2026).
  */
 final class SyrupCheck {
     private SyrupCheck() {

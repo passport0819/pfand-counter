@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * A jar counts only when Open Food Facts says all three: a dairy category, glass, and a reusable
  * or deposit word. Glass alone is not enough (some yogurts come in single-use glass),
  * and a plastic cup never qualifies. Word for word the same rule as tools/dairy_jar_rule.py;
- * tools/DairyJarTest.java checks they agree, tools/dairy-jar-measure.py has the numbers.
+ * a private test checks they agree, a private measuring tool has the numbers (25.09.2026).
  */
 final class DairyJarCheck {
     private DairyJarCheck() {

@@ -95,6 +95,8 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     private CaptureRequest.Builder request;
     private ImageReader imageReader;
     private Size frameSize;
+    /** The camera's mounting angle (SENSOR_ORIENTATION); 90 on nearly every phone. */
+    private int sensorOrientation = 90;
     private String cameraId;
     private boolean torchOn;
     private boolean torchAvailable;
@@ -120,7 +122,8 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     /** Set by a problem, cleared by the next frame — so a short outage does not leave its notice behind. */
     private volatile boolean troubled;
     private long lastDecodeAt;
-    private String lastCode;
+    /** Written on the camera thread, cleared on the main thread: volatile (F-021, 19.11.2026). */
+    private volatile String lastCode;
     private long lastCodeAt;
     private long lastOtherAt;
     private String candidate;
@@ -238,7 +241,13 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                 problem(CAM_ERROR, "camera has no usable configuration");
                 return;
             }
-            frameSize = pickSize(map.getOutputSizes(ImageFormat.YUV_420_888));
+            Integer mounted = chars.get(CameraCharacteristics.SENSOR_ORIENTATION);
+            sensorOrientation = mounted != null ? mounted : 90;
+            frameSize = pickSize(usableSizes(map));
+            if (frameSize == null) {
+                problem(CAM_ERROR, "camera has no usable frame size");
+                return;
+            }
             if (imageReader != null) imageReader.close();
             imageReader = ImageReader.newInstance(frameSize.getWidth(), frameSize.getHeight(),
                     ImageFormat.YUV_420_888, 2);
@@ -340,15 +349,34 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
             CameraCharacteristics c = manager.getCameraCharacteristics(id);
             Integer facing = c.get(CameraCharacteristics.LENS_FACING);
             StreamConfigurationMap map = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-            if (map == null || map.getOutputSizes(ImageFormat.YUV_420_888) == null) continue;
+            if (map == null || usableSizes(map).length == 0) continue;
             if (fallback == null) fallback = id;
             if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK) return id;
         }
         return fallback;
     }
 
-    /** Around 1280x720 is the sweet spot: enough detail for a thin EAN, cheap enough to decode. */
-    private static Size pickSize(Size[] choices) {
+    /**
+     * Frame sizes both the decoder (YUV) and the preview (SurfaceTexture) can take, so one size
+     * serves both streams of the session; a camera that names none in common keeps its YUV sizes,
+     * as before. Never null (F-021, 19.11.2026).
+     */
+    static Size[] usableSizes(StreamConfigurationMap map) {
+        Size[] yuv = map.getOutputSizes(ImageFormat.YUV_420_888);
+        if (yuv == null || yuv.length == 0) return new Size[0];
+        Size[] preview = map.getOutputSizes(SurfaceTexture.class);
+        if (preview == null || preview.length == 0) return yuv;
+        java.util.List<Size> both = new java.util.ArrayList<Size>();
+        for (Size s : yuv) if (Arrays.asList(preview).contains(s)) both.add(s);
+        return both.isEmpty() ? yuv : both.toArray(new Size[0]);
+    }
+
+    /**
+     * Around 1280x720 is the sweet spot: enough detail for a thin EAN, cheap enough to decode.
+     * Null when there is nothing to choose from (F-021, 19.11.2026).
+     */
+    static Size pickSize(Size[] choices) {
+        if (choices == null || choices.length == 0) return null;
         Size best = null;
         for (Size s : choices) {
             long pixels = (long) s.getWidth() * s.getHeight();
@@ -544,13 +572,20 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
 
     /** For the test intent: the same path a real camera error takes. */
     void simulateProblem() {
-        problem(CAM_ERROR, "test");
+        problem(CAM_ERROR, "test", true);
     }
 
     private void problem(final int reason, String detail) {
+        problem(reason, detail, false);
+    }
+
+    /** `evenStopped`: the test way in, which comes before the camera starts. */
+    private void problem(final int reason, String detail, final boolean evenStopped) {
         Log.w(Store.TAG, "camera problem " + reason + ": " + detail);
         main.post(new Runnable() {
             @Override public void run() {
+                // Posted before stop() and run after it: the app was left, nothing to tell (F-005, 19.11.2026).
+                if (!started && !evenStopped) return;
                 listener.onProblem(reason);
                 // Only now: a frame arriving earlier would take back a notice not yet shown.
                 troubled = true;
@@ -571,11 +606,13 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                     Log.i(Store.TAG, "camera frames again after a problem");
                     main.post(new Runnable() {
                         @Override public void run() {
-                            listener.onCameraBack();
+                            if (started) listener.onCameraBack();
                         }
                     });
                 }
-                long now = System.currentTimeMillis();
+                // Intervals on the monotonic clock: a wall-clock jump back (time sync) froze the
+                // cooldowns (F-021, 19.11.2026).
+                long now = SystemClock.elapsedRealtime();
                 if (paused || now - lastDecodeAt < DECODE_INTERVAL_MS) return;
                 lastDecodeAt = now;
                 Result read = decode(image);
@@ -586,7 +623,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                     lastOtherAt = now;
                     main.post(new Runnable() {
                         @Override public void run() {
-                            listener.onOtherCode();
+                            if (started) listener.onOtherCode();
                         }
                     });
                     return;
@@ -611,6 +648,12 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                 final String found = code;
                 main.post(new Runnable() {
                     @Override public void run() {
+                        // Read just before stop(), delivered after it: dropped, and the same bottle
+                        // may be read again at once on return (F-005, 19.11.2026).
+                        if (!started) {
+                            forgetLastCode();
+                            return;
+                        }
                         listener.onCode(found);
                     }
                 });
@@ -673,8 +716,11 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
      */
     private void configureTransform(int viewWidth, int viewHeight) {
         if (frameSize == null || viewWidth == 0 || viewHeight == 0) return;
-        float bufferWidth = frameSize.getHeight();  // sensor is landscape, the screen is not
-        float bufferHeight = frameSize.getWidth();
+        // A sensor mounted at 90 or 270 degrees is landscape and the screen is not; the rare one at
+        // 0 or 180 is not turned (F-021, 19.11.2026: only the aspect, the system turns the picture).
+        boolean turned = sensorOrientation % 180 != 0;
+        float bufferWidth = turned ? frameSize.getHeight() : frameSize.getWidth();
+        float bufferHeight = turned ? frameSize.getWidth() : frameSize.getHeight();
         float scale = Math.max(viewWidth / bufferWidth, viewHeight / bufferHeight);
         Matrix matrix = new Matrix();
         matrix.setScale((bufferWidth * scale) / viewWidth, (bufferHeight * scale) / viewHeight,

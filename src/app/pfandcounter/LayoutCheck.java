@@ -39,7 +39,9 @@ class LayoutCheck {
                 Context ctx = new ContextThemeWrapper(base.createConfigurationContext(c), R.style.AppTheme);
                 String where = lang + " x" + scale;
                 problems += check(ctx, R.layout.main, width, where + " main");
+                problems += mainWithUndo(ctx, width, where + " main-undo");
                 problems += check(ctx, R.layout.row, width, where + " row");
+                problems += rowOrigin(ctx, width, where + " row-origin");
                 // Dialogs keep a margin on both sides; 24 dp each is what the platform uses on phones.
                 int inDialog = width - (int) (48 * density);
                 problems += measure(dialog(ctx, addon), inDialog, where + " dialog");
@@ -47,6 +49,10 @@ class LayoutCheck {
                 problems += measure(crates(ctx, 0), inDialog, where + " crates");
                 problems += measure(crates(ctx, 1), inDialog, where + " crates-own");
                 problems += measure(crates(ctx, 2), inDialog, where + " crates-help");
+                // Crate favourites: two pinned and one used last, then the headings (FEAT-010); the picker.
+                problems += measure(crates(ctx, 3), inDialog, where + " crates-favourites");
+                problems += measure(quick(ctx, false), inDialog, where + " quick-qty");
+                problems += measure(quick(ctx, true), inDialog, where + " quick-qty-error");
                 problems += measure(stats(ctx, addon), inDialog, where + " stats");
                 // Inside the page's side padding, as in Settings and About.
                 problems += measure(sheetButtons(ctx, addon), inDialog - (int) (40 * density), where + " buttons");
@@ -69,6 +75,32 @@ class LayoutCheck {
         return measure(root, width, where);
     }
 
+    /**
+     * The main screen with lines on the list (18.11.2026): "Undo last" between "Not sure?" and
+     * "Reset", which then reads "Reset" ("Undo reset" only shows on an empty list, without it).
+     */
+    private static int mainWithUndo(Context ctx, int width, String where) {
+        View root = LayoutInflater.from(ctx).inflate(R.layout.main, null, false);
+        fill(root, ctx);
+        MainActivity.padRow(root, true);
+        icon(root, ctx, R.id.reset, R.drawable.ic_b_trash, R.string.btn_reset);
+        return measure(root, width, where);
+    }
+
+    /**
+     * A row's subtitle may end in "…" (a long barcode), but the amount and where it came from must
+     * show in full: the same row with only those, under a name LayoutCheck does not let off (18.11.2026).
+     */
+    private static int rowOrigin(Context ctx, int width, String where) {
+        View root = LayoutInflater.from(ctx).inflate(R.layout.row, null, false);
+        fill(root, ctx);
+        TextView sub = (TextView) root.findViewById(R.id.row_sub);
+        String text = sub.getText().toString();
+        sub.setText(text.substring(0, text.lastIndexOf(" · ")));
+        sub.setId(View.NO_ID);
+        return measure(root, width, where);
+    }
+
     /** The new-barcode window with whatever a local build adds to it, longest texts in place. */
     private static View dialog(Context ctx, Addon addon) {
         View root = LayoutInflater.from(ctx).inflate(R.layout.dialog_new, null, false);
@@ -82,9 +114,22 @@ class LayoutCheck {
         android.widget.LinearLayout host = new android.widget.LinearLayout(ctx);
         host.setOrientation(android.widget.LinearLayout.VERTICAL);
         CrateSheet sheet = new CrateSheet(ctx, new Store(ctx), host, null);
-        if (face == 0) sheet.showMain();
+        if (face == 3) {
+            sheet.seedFavourites("water12pet", "juice6s", "beer24");
+            sheet.showMain();
+        } else if (face == 0) sheet.showMain();
         else if (face == 1) sheet.showForm();
         else sheet.showHelp();
+        return host;
+    }
+
+    /** The quick quantity picker, with or without its error line. */
+    private static View quick(Context ctx, boolean error) {
+        android.widget.LinearLayout host = new android.widget.LinearLayout(ctx);
+        host.setOrientation(android.widget.LinearLayout.VERTICAL);
+        new QuickQuantity(ctx, host, new QuickQuantity.Listener() {
+            @Override public void onQuantity(int quantity) { }
+        }).show(error);
         return host;
     }
 
@@ -107,29 +152,29 @@ class LayoutCheck {
         wrap.setOrientation(android.widget.LinearLayout.VERTICAL);
         int[][] buttons = {
                 {R.drawable.ic_b_book, R.string.howto_open}, {R.drawable.ic_b_info, R.string.pfand_open},
-                {R.drawable.ic_b_stats, R.string.stats_open}, {R.drawable.ic_h_shop, R.string.map_open},
+                {R.drawable.ic_b_stats, R.string.stats_open}, {R.drawable.ic_h_shop, R.string.map_open}, {R.drawable.ic_h_scan, R.string.check_open},
                 {R.drawable.ic_h_lock, R.string.privacy_open}, {R.drawable.ic_b_book, R.string.report_translation},
+                // Learned barcodes to a file and back, full width in Settings (19.11.2026, G347).
+                {R.drawable.ic_b_save, R.string.backup_save}, {R.drawable.ic_b_load, R.string.backup_load},
         };
         for (int[] b : buttons) {
             Button button = MainActivity.sheetButton(ctx, b[0], ctx.getString(b[1]));
             wrap.addView(button);
         }
-        // Settings shows them two to a row; About pairs with a local build's own button, if any.
+        // Settings shows them two to a row, as MainActivity.showSettings (18.11.2026: saved names
+        // next to learned barcodes, About next to statistics); a local build's own button alone.
         int[][] tiles = {
                 {R.drawable.ic_b_book, R.string.howto_open}, {R.drawable.ic_b_info, R.string.pfand_open},
-                {R.drawable.ic_b_stats, R.string.stats_open}, {R.drawable.ic_h_scan, R.string.learned_open},
+                {R.drawable.ic_h_scan, R.string.learned_open}, {R.drawable.ic_h_list, R.string.names_open},
+                {R.drawable.ic_b_stats, R.string.stats_open}, {R.drawable.ic_b_info, R.string.settings_about},
         };
         for (int i = 0; i < tiles.length; i += 2) {
             Button a = MainActivity.sheetButton(ctx, tiles[i][0], ctx.getString(tiles[i][1]));
             Button b = MainActivity.sheetButton(ctx, tiles[i + 1][0], ctx.getString(tiles[i + 1][1]));
             wrap.addView(MainActivity.pair(ctx, a, b));
         }
-        Button about = MainActivity.sheetButton(ctx, R.drawable.ic_b_info, ctx.getString(R.string.settings_about));
         if (addon.settingsLabel() != 0) {
-            Button own = MainActivity.sheetButton(ctx, addon.settingsIcon(), ctx.getString(addon.settingsLabel()));
-            wrap.addView(MainActivity.pair(ctx, own, about));
-        } else {
-            wrap.addView(about);
+            wrap.addView(MainActivity.sheetButton(ctx, addon.settingsIcon(), ctx.getString(addon.settingsLabel())));
         }
         return wrap;
     }
@@ -165,11 +210,23 @@ class LayoutCheck {
         View share = root.findViewById(R.id.share);
         if (share != null) share.setVisibility(View.VISIBLE);
         set(root, R.id.row_qty, "12x");
+        set(root, R.id.row_value, "12,00€");
+        // A row's amount and the longest origin (18.11.2026); a long barcode after it may be cut.
+        String longest = "";
+        for (int o : new int[]{R.string.origin_learned, R.string.origin_list, R.string.origin_hand, R.string.origin_crate}) {
+            if (ctx.getString(o).length() > longest.length()) longest = ctx.getString(o);
+        }
+        set(root, R.id.row_sub, "1,50€ " + ctx.getString(R.string.each) + " · " + longest + " · 4000000000006");
         // The same pictures in front of the words as the app puts there, with the longest texts.
         icon(root, ctx, R.id.reset, R.drawable.ic_b_undo, R.string.btn_undo_reset);
         icon(root, ctx, R.id.guide, R.drawable.ic_b_help, R.string.btn_guide);
         icon(root, ctx, R.id.share, R.drawable.ic_b_share, R.string.share);
         icon(root, ctx, R.id.torch, R.drawable.ic_b_torch, R.string.torch);
+        icon(root, ctx, R.id.type_code, R.drawable.ic_b_keyboard, R.string.btn_type_code);
+        icon(root, ctx, R.id.undo_last, R.drawable.ic_b_undo, R.string.btn_undo_last);
+        // The check only banner, shown (FEAT-008).
+        View banner = root.findViewById(R.id.check_banner);
+        if (banner != null) banner.setVisibility(View.VISIBLE);
         View sort = root.findViewById(R.id.sort);
         if (sort != null) {
             sort.setVisibility(View.VISIBLE);

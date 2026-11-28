@@ -7,12 +7,63 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
 
-/** Plain files in the app's private directory. No database, nothing to migrate. */
+/**
+ * Plain files in the app's private directory. No database, nothing to migrate.
+ *
+ * Every write keeps the file it replaces as "<name>.bak". A JSON file that cannot be read or
+ * parsed is moved aside as "<name>.damaged" (so no later save overwrites it) and the backup is
+ * used instead (17.11.2026, after a broken current.json was silently replaced by an empty list).
+ */
 class Store {
     static final String TAG = "PfandCounter";
+    static final String BACKUP = ".bak";
+    static final String DAMAGED = ".damaged";
+    /**
+     * No file of this app comes near this: the largest, rules.json, holds about 60 bytes per learned
+     * barcode, and even DepositRules.MAX_LEARNED of them with the longest names (200 characters of
+     * 3 bytes each) stay under 6.5 MB (BackupTest, 28.11.2026). Anything bigger is damage, and
+     * reading it whole could run out of memory at every start (17.11.2026). Nothing bigger is
+     * written either, so no file is saved that the next start would refuse.
+     */
+    static final long MAX_BYTES = 8L * 1024 * 1024;
+    /**
+     * One lock for every Store, also two on the same folder: two writes of one file at once could
+     * otherwise interleave their .tmp and .bak steps (19.11.2026, F-018). Writes are small and rare.
+     */
+    private static final Object LOCK = new Object();
+
+    /** Turns a file's text into its content; throws for text that is not what was saved. */
+    interface Parser<T> {
+        T parse(String raw, Skipped skipped) throws Exception;
+    }
+
+    /**
+     * Entries a parser had to leave out of an otherwise readable file. The others load; the file
+     * is copied aside as evidence, since the next save writes it without them.
+     */
+    static final class Skipped {
+        private final String file;
+        int count;
+
+        Skipped(String file) {
+            this.file = file;
+        }
+
+        void entry(String what, Exception why) {
+            count++;
+            Log.w(TAG, file + ": skipped " + what + (why != null ? " (" + why + ")" : ""));
+        }
+    }
+
     private final File dir;
+    private Runnable onWriteFailed;
 
     Store(Context ctx) {
         dir = ctx.getFilesDir();
@@ -23,39 +74,203 @@ class Store {
         this.dir = dir;
     }
 
+    /** Called on the writing thread after every write that did not reach the disk. */
+    void setOnWriteFailed(Runnable r) {
+        onWriteFailed = r;
+    }
+
+    /** The text of `name`, or null when it is missing or cannot be read (both logged as such). */
     String read(String name) {
+        try {
+            return readOrThrow(name);
+        } catch (IOException e) {
+            Log.w(TAG, "cannot read " + name, e);
+            return null;
+        }
+    }
+
+    /** Null only for a missing file; a file that is there but unreadable or oversized throws. */
+    private String readOrThrow(String name) throws IOException {
         File f = new File(dir, name);
         if (!f.exists()) return null;
         RandomAccessFile raf = null;
         try {
             raf = new RandomAccessFile(f, "r");
-            byte[] buf = new byte[(int) raf.length()];
+            long size = raf.length();
+            if (size > MAX_BYTES) throw new IOException(name + " is " + size + " bytes, over " + MAX_BYTES);
+            byte[] buf = new byte[(int) size];
             raf.readFully(buf);
             return new String(buf, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            Log.w(TAG, "cannot read " + name, e);
-            return null;
         } finally {
             if (raf != null) try { raf.close(); } catch (IOException ignored) { }
         }
     }
 
-    /** Writes via a temporary file so a crash mid-write cannot shred the data. */
-    void write(String name, String content) {
+    /**
+     * The content of `name`, or null when there is none. Unreadable or not what `parser` accepts:
+     * the file is moved to "<name>.damaged" and "<name>.bak" is tried; null only when that fails
+     * too. Missing with an intact "<name>.bak": the backup (19.11.2026, F-018: a failed copy back
+     * after an earlier recovery left only the .bak, and the next start began empty). Every delete
+     * on purpose takes the .bak along (delete, dropBackup), so nothing deleted comes back. Every
+     * JSON file goes through here, so all get the same recovery.
+     */
+    <T> T load(String name, Parser<T> parser) {
+        synchronized (LOCK) {
+            return loadLocked(name, parser);
+        }
+    }
+
+    private <T> T loadLocked(String name, Parser<T> parser) {
+        String raw;
+        boolean missing = false;
+        try {
+            raw = readOrThrow(name);
+            if (raw == null) {
+                if (!new File(dir, name + BACKUP).exists()) return null;
+                missing = true;
+                Log.w(TAG, name + " missing, trying " + name + BACKUP);
+            }
+        } catch (IOException e) {
+            Log.w(TAG, name + " unreadable", e);
+            raw = null;
+        }
+        if (raw != null) {
+            Skipped skipped = new Skipped(name);
+            try {
+                T content = parser.parse(raw, skipped);
+                if (skipped.count > 0) keepCopy(name);
+                return content;
+            } catch (Exception e) {
+                Log.w(TAG, name + " invalid", e);
+            }
+        }
+        if (!missing) keepDamaged(name);
+        String bak = name + BACKUP;
+        try {
+            String old = readOrThrow(bak);
+            if (old == null) {
+                Log.w(TAG, name + ": no backup, starting empty");
+                return null;
+            }
+            T content = parser.parse(old, new Skipped(bak));
+            Log.w(TAG, name + ": loaded from " + bak);
+            // Back under its own name, or the next start would find the file missing and start empty
+            // (rules, stats and packs are saved only when they change; found by a review, 18.11.2026).
+            // Via a synced temporary copy, so a crash midway cannot leave a half file under the name.
+            File back = new File(dir, name + ".tmp");
+            try {
+                syncedCopy(new File(dir, bak), back);
+                if (!back.renameTo(new File(dir, name))) throw new IOException("rename failed");
+            } catch (IOException e) {
+                Log.w(TAG, "cannot put " + bak + " back as " + name, e);
+                if (back.exists() && !back.delete()) Log.w(TAG, "cannot delete " + back);
+            }
+            return content;
+        } catch (Exception e) {
+            Log.w(TAG, name + ": backup unusable too, starting empty", e);
+            return null;
+        }
+    }
+
+    /** Moves the damaged file out of the way of the next save, under a name not yet taken. */
+    private void keepDamaged(String name) {
+        File f = new File(dir, name);
+        File to = evidenceFile(name);
+        if (to == null || !f.renameTo(to)) Log.w(TAG, "cannot keep damaged " + name + " aside");
+        else Log.w(TAG, name + " kept as " + to.getName());
+    }
+
+    /**
+     * A readable file that lost entries: a copy as evidence, the file itself stays for this run.
+     * Once only: a file saved rarely (rules.json) is loaded unchanged at every start.
+     */
+    private void keepCopy(String name) {
+        File from = new File(dir, name);
+        try {
+            byte[] now = Files.readAllBytes(from.toPath());
+            for (int i = 1; i < 100; i++) {
+                File f = new File(dir, name + DAMAGED + (i == 1 ? "" : "." + i));
+                if (f.exists() && f.length() == now.length
+                        && Arrays.equals(now, Files.readAllBytes(f.toPath()))) return;
+            }
+            File to = evidenceFile(name);
+            if (to == null) throw new IOException("no free name");
+            Files.copy(from.toPath(), to.toPath());
+            Log.w(TAG, name + " copied to " + to.getName() + " (entries skipped)");
+        } catch (IOException e) {
+            Log.w(TAG, "cannot keep a copy of " + name, e);
+        }
+    }
+
+    /** "<name>.damaged", or ".damaged.2" … when earlier evidence is still there; it is never overwritten. */
+    private File evidenceFile(String name) {
+        for (int i = 1; i < 100; i++) {
+            File f = new File(dir, name + DAMAGED + (i == 1 ? "" : "." + i));
+            if (!f.exists()) return f;
+        }
+        return null;
+    }
+
+    /**
+     * Writes via a temporary file so a crash mid-write cannot shred the data, and keeps the file it
+     * replaces as "<name>.bak". False when the new content did not reach the disk; the file as it
+     * was stays in place then.
+     */
+    boolean write(String name, String content) {
+        synchronized (LOCK) {
+            return writeLocked(name, content);
+        }
+    }
+
+    private boolean writeLocked(String name, String content) {
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > MAX_BYTES) {
+            // load() would take it for damage at the next start and fall back to the .bak: written,
+            // it would lose this state and the one before (CodeRabbit on 1.3, finding 4).
+            Log.w(TAG, "not writing " + name + ": " + bytes.length + " bytes, over " + MAX_BYTES);
+            if (onWriteFailed != null) onWriteFailed.run();
+            return false;
+        }
         File tmp = new File(dir, name + ".tmp");
         File target = new File(dir, name);
         FileOutputStream out = null;
+        boolean ok = false;
         try {
             out = new FileOutputStream(tmp);
-            out.write(content.getBytes(StandardCharsets.UTF_8));
+            out.write(bytes);
             out.getFD().sync();
             out.close();
             out = null;
-            if (!tmp.renameTo(target)) Log.w(TAG, "cannot rename " + tmp + " to " + target);
+            if (target.exists()) {
+                // The backup too via a synced temporary copy and a rename (19.11.2026, F-018): a crash
+                // while copying left a half .bak before, unusable on the day the file itself breaks.
+                File bakTmp = new File(dir, name + BACKUP + ".tmp");
+                try {
+                    syncedCopy(target, bakTmp);
+                    if (!bakTmp.renameTo(new File(dir, name + BACKUP))) throw new IOException("rename failed");
+                } catch (IOException e) {
+                    if (bakTmp.exists() && !bakTmp.delete()) Log.w(TAG, "cannot delete " + bakTmp);
+                    // The new content still goes in: losing it would be worse than an older backup.
+                    Log.w(TAG, "cannot back up " + name, e);
+                }
+            }
+            ok = tmp.renameTo(target);
+            if (!ok) Log.w(TAG, "cannot rename " + tmp + " to " + target);
         } catch (IOException e) {
             Log.w(TAG, "cannot write " + name, e);
         } finally {
             if (out != null) try { out.close(); } catch (IOException ignored) { }
+            if (!ok && tmp.exists() && !tmp.delete()) Log.w(TAG, "cannot delete " + tmp);
+        }
+        if (!ok && onWriteFailed != null) onWriteFailed.run();
+        return ok;
+    }
+
+    /** `from` copied to `to` and forced to the disk before anyone renames it into place. */
+    private static void syncedCopy(File from, File to) throws IOException {
+        Files.copy(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        try (FileChannel ch = FileChannel.open(to.toPath(), StandardOpenOption.WRITE)) {
+            ch.force(true);
         }
     }
 
@@ -63,8 +278,25 @@ class Store {
         return new File(dir, name).exists();
     }
 
+    /**
+     * After the user cleared a file on purpose ("forget all learned", "reset statistics"): the copy of
+     * the content before goes, so a later recovery cannot bring back what was cleared.
+     */
+    void dropBackup(String name) {
+        synchronized (LOCK) {
+            File f = new File(dir, name + BACKUP);
+            if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f);
+        }
+    }
+
+    /** Deleted on purpose: its backup goes too, so it cannot come back. Damaged copies stay. */
     void delete(String name) {
-        File f = new File(dir, name);
-        if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f);
+        synchronized (LOCK) {
+            // The backup first: a crash in between must not leave a lone .bak that load() brings back.
+            for (String n : new String[]{name + BACKUP, name}) {
+                File f = new File(dir, n);
+                if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f);
+            }
+        }
     }
 }

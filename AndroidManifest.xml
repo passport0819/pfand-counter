@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="app.pfandcounter">
 
     <uses-permission android:name="android.permission.CAMERA" />
@@ -13,6 +14,7 @@
         android:allowBackup="true"
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config"
+        tools:targetApi="33"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
@@ -25,6 +27,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Quick Settings tile "Scan deposit": opens the app on its camera (FEAT-003). The system
+             binds it; no other app may. -->
+        <service
+            android:name=".ScanTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_scan"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <!-- The language picked in Settings, kept by AppCompat on Android 8 to 12 (Android 13 and
+             later keep it themselves; F-002, 19.11.2026). -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
         <!-- The test way in (scan, layout_check, page_check, camera_problem, see MainActivity).
              DUMP is held by adb shell; an app on the phone cannot get it on its own. -->
         <activity-alias

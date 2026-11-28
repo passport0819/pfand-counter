@@ -1,0 +1,8 @@
+• Wpisywanie kodu ręcznie; cofnięcie ostatniego liczenia.
+• Szybciej: przytrzymaj dla kilku, ulubione skrzynki, dźwięk dla każdej kaucji.
+• „Tylko sprawdź kod”; kopiuj kod lub otwórz w Open Food Facts; sklep na mapie.
+• Opcjonalna historia zwrotów, jako CSV lub PDF.
+• Zapis i wczytanie zapamiętanych kodów z pliku.
+• „Tylko na tym telefonie”: nic nie idzie do sieci.
+• Zapamiętane nazwy, kafelek szybkich ustawień, ikona motywu, Android 8+.
+• Wybór języka zawsze też po niemiecku i angielsku.

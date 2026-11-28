@@ -46,7 +46,27 @@ public class ProductCodeTest {
         same(ProductCode.ofText("4000000000006"), "4000000000006", "test intent, digits");
         same(ProductCode.ofText("https://example.com/"), null, "test intent, web address");
         same(ProductCode.ofText("https://id.gs1.org/01/04000000000006"), "4000000000006", "test intent, Digital Link");
+        same(ProductCode.ofText("HTTPS://ID.GS1.ORG/01/04000000000006"), "4000000000006",
+                "Digital Link in capitals, as a compact QR code holds it (F-022)");
         same(ProductCode.ofText("4299999999983"), "4299999999983", "test barcode used on the phone before");
+
+        // Typed by hand (18.11.2026): the same numbers a scan of the label gives, or why not.
+        same(ProductCode.typed("4000000000006"), "4000000000006", "typed EAN-13");
+        same(ProductCode.typed(" 96385074 "), "96385074", "typed EAN-8, spaces around");
+        same(ProductCode.typed("036000291452"), "036000291452", "typed UPC-A");
+        same(ProductCode.typed("04000000000006"), "4000000000006", "typed 14 digits of a single item");
+        same(ProductCode.typed("00000096385074"), "96385074", "typed 14 digits of an EAN-8");
+        same(ProductCode.typed("4000000000007"), null, "typed, wrong check digit");
+        same(ProductCode.typed("14000000000003"), null, "typed outer case");
+        same(ProductCode.typed("400000000000"), null, "typed, a digit missing");
+        same(String.valueOf(ProductCode.typedProblem("4000000000007")), String.valueOf(ProductCode.TYPED_CHECK),
+                "typed wrong check digit is called a check digit problem");
+        same(String.valueOf(ProductCode.typedProblem("40000000000")), String.valueOf(ProductCode.TYPED_LENGTH),
+                "typed 11 digits is called a length problem");
+        same(String.valueOf(ProductCode.typedProblem("")), String.valueOf(ProductCode.TYPED_LENGTH), "typed nothing");
+        same(String.valueOf(ProductCode.typedProblem("4000a00000006")), String.valueOf(ProductCode.TYPED_LENGTH), "typed a letter");
+        same(String.valueOf(ProductCode.typedProblem("14000000000003")), String.valueOf(ProductCode.TYPED_CASE),
+                "typed outer case is called a case");
 
         if (args.length > 0) list(args[0]);
 

@@ -1,0 +1,33 @@
+# Builds the app and its lint check on every push and pull request. Unsigned, no secrets: it only
+# proves that the public tree builds the way F-Droid builds it. Gradle checks every dependency
+# against gradle/verification-metadata.xml (kept for ubuntu: the aapt2 checksum is the Linux one).
+name: build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Build the release APK and run lint
+        run: ./gradlew --no-daemon assembleRelease lintRelease
+
+      - name: Run the laptop tests
+        run: bash tools/run-public-tests.sh

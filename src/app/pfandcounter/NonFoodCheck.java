@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * Measured 25.09.2026 on both exports (64 237 + 41 133 products): 0 of the 9 623 known deposit
  * drinks and none of the 13 misfiled control drinks taken for non-food; 25 010 + 21 548 products
  * recognised (before the change of 25.09.2026 evening: 23 875 + 21 032). Same rule as
- * tools/nonfood-measure.py; tools/NonFoodTest.java compares them row by row.
+ * the private Python measurement; a private test compares them row by row (25.09.2026).
  * Word ends are spelled out as (?![a-z]) instead of \b, which Android's regex engine reads
  * differently from Python's.
  */

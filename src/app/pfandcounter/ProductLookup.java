@@ -12,13 +12,21 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /**
  * Asks Open Food Facts what a barcode is called and which food group it belongs to. It never
@@ -34,7 +42,9 @@ import java.util.concurrent.TimeUnit;
  * Up to PARALLEL barcodes are looked up at once, so one hanging answer does not hold up the next
  * scan; the same barcode is never asked twice at once. Requests to the databases together start
  * at least MIN_GAP_MS apart (shared by every instance), about the fastest answer above: no
- * faster than one lookup after another with quick answers, as before.
+ * faster than one lookup after another with quick answers, as before. On top of that each
+ * database gets at most BUDGET request starts per BUDGET_WINDOW_MS, and a database that answers
+ * 429 or 503 is left alone for as long as it asks (see waitTurn and pause).
  */
 class ProductLookup {
     private static final int CONNECT_TIMEOUT_MS = 4000;
@@ -43,10 +53,58 @@ class ProductLookup {
     static final int PARALLEL = 3;
     /** One lookup, all databases together, gives up after about this long (before: up to 3 × 8 s). */
     static final long TOTAL_DEADLINE_MS = 8000;
-    /** Least time between two requests, to any of the three databases. */
-    static final long MIN_GAP_MS = 300;
+    /**
+     * Least time between two requests, to any of the three databases. 350, not 300 (19.11.2026,
+     * F-014): at 300 four starts fit exactly in one second, so scheduling jitter put a fifth into
+     * the server's one-second window; 350 leaves a margin.
+     */
+    static final long MIN_GAP_MS = 350;
+    /**
+     * Request starts per database and window. Open Food Facts allows "15 req/min/IP address for
+     * all read product queries" and may ban an IP that asks more (API docs, section Rate limits,
+     * read 17.11.2026). Its two sister databases name no limit of their own; they get the same.
+     */
+    static final int BUDGET = 15;
+    static final long BUDGET_WINDOW_MS = 60_000;
+    /** Tests only: a shorter window, so a probe of the budget does not take minutes. */
+    static volatile long windowMs = BUDGET_WINDOW_MS;
+    /**
+     * Added to the window: starts are counted here, the server counts arrivals, and a slow first
+     * connection let the 16th arrive 29 ms inside the window after the first (probe, 17.11.2026).
+     */
+    static final long BUDGET_SLACK_MS = 1000;
+    /**
+     * Starts a name-only lookup leaves free in a window: the scan dialog (it waits about 3 s, then
+     * asks without a name) must not find the budget used up by names that only decorate the list.
+     */
+    static final int DIALOG_RESERVE = 3;
+    /** 429 or 503 without Retry-After: leave that database alone this long (17.11.2026)... */
+    static final long DEFAULT_PAUSE_MS = 60_000;
+    /** ...and never longer than this, whatever Retry-After says: the app is useless meanwhile. */
+    static final long MAX_PAUSE_MS = 10 * 60_000;
+    /** A product answer with the fields asked for is a few KB; anything bigger is not one. */
+    static final int MAX_ANSWER_BYTES = 256 * 1024;
+    /** Answers kept per screen; a long shopping trip scans far fewer different barcodes. */
+    static final int CACHE_MAX = 500;
+    /** What may go into the request path: GTIN-8 to GTIN-14, digits only (ProductCode). */
+    private static final Pattern CODE = Pattern.compile("[0-9]{8,14}");
     /** Tests only: sent here instead of the databases, e.g. "http://127.0.0.1:1234". */
     static volatile String testBase;
+    /** The app's version name for the User-Agent, set by MainActivity (F-029, 19.11.2026: it said 1.0 in 1.2). */
+    static volatile String version = "1.2";
+    /**
+     * "Only on this phone" (Settings, 18.11.2026): no request leaves the app. Kept here, not in the
+     * callers, so no caller can get around it; shared by every instance, set by MainActivity.
+     */
+    private static volatile boolean phoneOnly;
+
+    static void setPhoneOnly(boolean on) {
+        phoneOnly = on;
+    }
+
+    static boolean phoneOnly() {
+        return phoneOnly;
+    }
 
     /** Where an answer came from, and the name the "Not a drink" notice gives it. */
     enum Source {
@@ -107,7 +165,8 @@ class ProductLookup {
 
     /**
      * Called exactly once per ask, on the main thread. info is null only when no answer came
-     * (network error, timeout, deadline, unreadable answer); a later ask tries again. A barcode
+     * (network error, timeout, deadline, unreadable or oversized answer, budget used up, database
+     * paused, not a barcode of 8 to 14 digits); a later ask tries again. A barcode
      * that every database answered "no such product" for comes back as a not-found Info
      * (isNotFound), cached like any answer: no name, no categories, no summary line.
      */
@@ -118,13 +177,40 @@ class ProductLookup {
     /** Idle threads end after 30 s, so an activity rebuilt with a new instance leaves none behind. */
     private final ThreadPoolExecutor pool = newPool();
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Map<String, Info> cache = new HashMap<String, Info>();
+    /** Least recently used answers drop out past CACHE_MAX; main thread only. */
+    private final Map<String, Info> cache = new LinkedHashMap<String, Info>(64, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Info> eldest) {
+            return size() > CACHE_MAX;
+        }
+    };
     /** Barcodes being looked up, with everyone waiting for them; main thread only, like cache. */
-    private final Map<String, List<InfoCallback>> pending = new HashMap<String, List<InfoCallback>>();
+    private final Map<String, Pending> pending = new HashMap<String, Pending>();
     /** When the last request to any database started (System.nanoTime), for MIN_GAP_MS. */
     private static final Object gapLock = new Object();
     private static long lastStart;
     private static boolean started;
+    /** The request budget and pause of each database (by Source.ordinal()), shared by every instance; under gapLock. */
+    private static final Gate[] gates = newGates();
+
+    /** One database's recent request starts (System.nanoTime, oldest first) and its pause. */
+    private static final class Gate {
+        final ArrayDeque<Long> starts = new ArrayDeque<Long>();
+        boolean paused;
+        long pausedUntil;
+    }
+
+    /** One barcode on its way: everyone waiting, and whether anyone waits for more than a name. */
+    private static final class Pending {
+        final List<InfoCallback> callbacks = new ArrayList<InfoCallback>();
+        /** Read on the pool thread: a lookup only names wait for gives way to the dialog's. */
+        volatile boolean patient;
+    }
+
+    private static Gate[] newGates() {
+        Gate[] all = new Gate[Source.values().length];
+        for (int i = 0; i < all.length; i++) all[i] = new Gate();
+        return all;
+    }
 
     private static ThreadPoolExecutor newPool() {
         ThreadPoolExecutor ex = new ThreadPoolExecutor(PARALLEL, PARALLEL, 30, TimeUnit.SECONDS,
@@ -142,6 +228,15 @@ class ProductLookup {
         return cache.get(code);
     }
 
+    /** A saved name was deleted (Saved names page): the answer kept for this run goes too. */
+    void forget(String code) {
+        cache.remove(code);
+    }
+
+    void forgetAll() {
+        cache.clear();
+    }
+
     /** True for the answer "none of the databases knows this barcode". */
     static boolean isNotFound(Info info) {
         return info != null && info.name == null && info.categories != null && info.categories.isEmpty()
@@ -156,47 +251,66 @@ class ProductLookup {
         return new Info(null, new ArrayList<String>(), Source.PRODUCTS);
     }
 
+    /**
+     * Only the name is wanted (the list entry of a known barcode): such a lookup gives up rather
+     * than wait for the budget, and leaves DIALOG_RESERVE starts free; a later scan asks again.
+     */
     void lookup(final String code, final Callback callback) {
-        lookupInfo(code, new InfoCallback() {
+        ask(code, new InfoCallback() {
             @Override public void onInfo(String forCode, Info info) {
                 if (info != null && info.name != null) callback.onName(forCode, info.name);
             }
-        });
+        }, false);
     }
 
+    /** Someone waits for the answer (the scan dialog): may wait for the budget within the deadline. */
     void lookupInfo(final String code, final InfoCallback callback) {
+        ask(code, callback, true);
+    }
+
+    private void ask(final String code, InfoCallback callback, boolean patient) {
+        if (code == null || !CODE.matcher(code).matches()) {   // never anything else into the URL
+            callback.onInfo(code, null);
+            return;
+        }
         Info hit = cache.get(code);
-        if (hit != null) {
+        if (hit != null) {                 // already here: answering it sends nothing
             callback.onInfo(code, hit);
             return;
         }
-        List<InfoCallback> waiting = pending.get(code);
-        if (waiting != null) {             // already on its way: wait for that answer
-            waiting.add(callback);
+        if (phoneOnly) {                   // "Only on this phone": no answer, at once
+            callback.onInfo(code, null);
             return;
         }
-        waiting = new ArrayList<InfoCallback>();
-        waiting.add(callback);
-        pending.put(code, waiting);
+        Pending waiting = pending.get(code);
+        if (waiting != null) {             // already on its way: wait for that answer
+            waiting.callbacks.add(callback);
+            if (patient) waiting.patient = true;
+            return;
+        }
+        final Pending mine = new Pending();
+        mine.callbacks.add(callback);
+        mine.patient = patient;
+        pending.put(code, mine);
         pool.execute(new Runnable() {
             @Override public void run() {
-                final Info info = fetchAnywhere(code);
+                final Info info = fetchAnywhere(code, mine);
                 main.post(new Runnable() {
                     @Override public void run() {
                         if (info != null) cache.put(code, info);
-                        List<InfoCallback> all = pending.remove(code);
-                        if (all != null) for (InfoCallback c : all) c.onInfo(code, info);
+                        Pending all = pending.remove(code);
+                        if (all != null) for (InfoCallback c : all.callbacks) c.onInfo(code, info);
                     }
                 });
             }
         });
     }
 
-    private Info fetchAnywhere(String code) {
+    private Info fetchAnywhere(String code, Pending asked) {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(TOTAL_DEADLINE_MS);
-        Info info = fetch(Source.FOOD, code, deadline);
-        if (info == NOT_FOUND) info = fetch(Source.BEAUTY, code, deadline);
-        if (info == NOT_FOUND) info = fetch(Source.PRODUCTS, code, deadline);
+        Info info = fetch(Source.FOOD, code, deadline, asked);
+        if (info == NOT_FOUND) info = fetch(Source.BEAUTY, code, deadline, asked);
+        if (info == NOT_FOUND) info = fetch(Source.PRODUCTS, code, deadline, asked);
         return info == NOT_FOUND ? notFound() : info;
     }
 
@@ -205,26 +319,94 @@ class ProductLookup {
         return Math.max(0, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime()));
     }
 
-    /** Waits until the databases may be asked again; false when that would pass the deadline. */
-    private static boolean waitTurn(long deadline) throws InterruptedException {
-        long wait;
-        synchronized (gapLock) {
-            long now = System.nanoTime();
-            long at = started ? Math.max(now, lastStart + TimeUnit.MILLISECONDS.toNanos(MIN_GAP_MS)) : now;
-            if (at - deadline >= 0) return false;
-            lastStart = at;
-            started = true;
-            wait = at - now;
+    /**
+     * Waits until `source` may be asked again: MIN_GAP_MS after the last request to any database,
+     * and with fewer than BUDGET starts to this one in the window before. False, at once, when
+     * the database asked for a pause, when that wait would pass the deadline, or when a name-only
+     * lookup would eat into DIALOG_RESERVE; the caller then gives up as without network.
+     */
+    private static boolean waitTurn(Source source, long deadline, boolean patient) throws InterruptedException {
+        Gate gate = gates[source.ordinal()];
+        while (true) {
+            long wait;
+            boolean slot;
+            synchronized (gapLock) {
+                long now = System.nanoTime();
+                if (gate.paused && now - gate.pausedUntil < 0) return false;
+                gate.paused = false;
+                long at = started ? Math.max(now, lastStart + TimeUnit.MILLISECONDS.toNanos(MIN_GAP_MS)) : now;
+                long window = TimeUnit.MILLISECONDS.toNanos(windowMs + BUDGET_SLACK_MS);
+                while (!gate.starts.isEmpty() && at - gate.starts.peekFirst() >= window) gate.starts.pollFirst();
+                if (!patient && gate.starts.size() >= BUDGET - DIALOG_RESERVE) return false;
+                int over = gate.starts.size() - BUDGET;
+                if (over >= 0) {              // full: wait until enough old starts leave the window
+                    Iterator<Long> it = gate.starts.iterator();
+                    long leaving = it.next();
+                    for (int i = 0; i < over; i++) leaving = it.next();
+                    long free = leaving + window;
+                    if (free - deadline >= 0) return false;
+                    // Waits for this database's budget alone: the shared pace (lastStart) is taken only
+                    // once it may really start, or the other databases would wait with it (F-015, 19.11.2026).
+                    wait = free - now;
+                    slot = false;
+                } else {
+                    if (at - deadline >= 0) return false;
+                    lastStart = at;
+                    started = true;
+                    gate.starts.addLast(at);  // counted even if the request then fails: it was sent
+                    wait = at - now;
+                    slot = true;
+                }
+            }
+            if (wait > 0) TimeUnit.NANOSECONDS.sleep(wait);
+            if (slot) {
+                synchronized (gapLock) {      // a 429 may have come in while this one waited
+                    return !(gate.paused && System.nanoTime() - gate.pausedUntil < 0);
+                }
+            }
         }
-        if (wait > 0) TimeUnit.NANOSECONDS.sleep(wait);
-        return true;
+    }
+
+    /** Leaves `source` alone for `ms` (a longer pause already running stays). */
+    private static void pause(Source source, long ms) {
+        Gate gate = gates[source.ordinal()];
+        synchronized (gapLock) {
+            long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(ms);
+            if (!gate.paused || until - gate.pausedUntil > 0) {
+                gate.pausedUntil = until;
+                gate.paused = true;
+            }
+        }
+    }
+
+    /**
+     * How long Retry-After asks to wait, in ms: seconds or an HTTP-date (RFC 9110), DEFAULT_PAUSE_MS
+     * when absent or unreadable, never more than MAX_PAUSE_MS.
+     */
+    static long retryAfterMs(String value, long nowMillis) {
+        long ms = DEFAULT_PAUSE_MS;
+        String v = value == null ? "" : value.trim();
+        if (v.matches("[0-9]{1,18}")) {
+            ms = Math.min(Long.parseLong(v), MAX_PAUSE_MS / 1000) * 1000;
+        } else if (!v.isEmpty()) {
+            try {
+                SimpleDateFormat http = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US);
+                http.setTimeZone(TimeZone.getTimeZone("GMT"));
+                Date at = http.parse(v);
+                if (at != null) ms = at.getTime() - nowMillis;
+            } catch (Exception e) {
+                ms = DEFAULT_PAUSE_MS;
+            }
+        }
+        return Math.max(0, Math.min(MAX_PAUSE_MS, ms));
     }
 
     /** The product, NOT_FOUND when the database says it has none, or null when nothing came. */
-    private Info fetch(Source source, String code, long deadline) {
+    private Info fetch(Source source, String code, long deadline, Pending asked) {
         HttpURLConnection conn = null;
         try {
-            if (!waitTurn(deadline)) return null;
+            if (!waitTurn(source, deadline, asked.patient)) return null;
+            if (phoneOnly) return null;   // switched on while this one waited its turn
             String base = testBase != null ? testBase : "https://" + source.host;
             URL url = new URL(base + "/api/v2/product/" + code
                     + ".json?fields=product_name,brands,quantity,categories_tags,packagings,packaging_tags,labels_tags");
@@ -236,15 +418,26 @@ class ProductLookup {
             int r = (int) Math.max(1, Math.min(READ_TIMEOUT_MS, left - c));
             conn.setConnectTimeout(c);
             conn.setReadTimeout(r);
-            conn.setRequestProperty("User-Agent", "PfandCounter/1.0 (Android; +https://github.com/passport0819/pfand-counter)");
+            conn.setRequestProperty("User-Agent", "PfandCounter/" + version + " (Android; +https://github.com/passport0819/pfand-counter)");
             int status = conn.getResponseCode();
             if (status == 404) return NOT_FOUND;
+            if (status == 429 || status == 503) {   // "too many" or overloaded: back off, as they ask
+                long ms = retryAfterMs(conn.getHeaderField("Retry-After"), System.currentTimeMillis());
+                pause(source, ms);
+                Log.i(Store.TAG, source.label + " answered " + status + ": paused for " + ms / 1000 + " s");
+                return null;
+            }
             if (status != 200) return null;
             InputStream in = conn.getInputStream();
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             byte[] chunk = new byte[4096];
             int n;
-            while ((n = in.read(chunk)) > 0 && buf.size() < 256 * 1024) {
+            while ((n = in.read(chunk)) > 0) {
+                if (buf.size() + n > MAX_ANSWER_BYTES) {   // cut off it would not parse anyway: say so
+                    in.close();
+                    Log.i(Store.TAG, source.label + " lookup failed: answer over " + MAX_ANSWER_BYTES / 1024 + " KB");
+                    return null;
+                }
                 buf.write(chunk, 0, n);
                 if (left(deadline) <= 0) {          // a trickling answer stops at the deadline
                     in.close();
@@ -261,7 +454,7 @@ class ProductLookup {
             if (tags != null) {
                 for (int i = 0; i < tags.length(); i++) categories.add(tags.optString(i));
             }
-            String name = compose(p.optString("brands", ""), p.optString("product_name", ""),
+            String name = ProductName.compose(p.optString("brands", ""), p.optString("product_name", ""),
                     p.optString("quantity", ""));
             if (name == null && categories.isEmpty()) return null;
             Info info = new Info(name, categories, source);
@@ -275,14 +468,18 @@ class ProductLookup {
             }
             return info;
         } catch (Exception e) {
-            Log.i(Store.TAG, source.label + " lookup failed for " + code + ": " + e);
+            // The class name only: a message may quote the URL, and with it the barcode.
+            Log.i(Store.TAG, source.label + " lookup failed: " + e.getClass().getSimpleName());
             return null;
         } finally {
             if (conn != null) conn.disconnect();
         }
     }
 
-    /** As tools/dairy-jar-measure.py reads them: every part's material, shape, recycling, then the tags. */
+    /**
+     * Every part's material, shape, recycling, then the tags: the order DairyJarCheck was measured
+     * in (private tool on the Open Food Facts Parquet export of 27.09.2026).
+     */
     static List<String> packagingTags(JSONObject p) {
         List<String> out = new ArrayList<String>();
         JSONArray parts = p.optJSONArray("packagings");
@@ -302,15 +499,16 @@ class ProductLookup {
     }
 
     /**
-     * The product in one line, built exactly like describe() in tools/seed-open.py: name — size —
-     * packaging words — category. Null without a product name, because then there is nothing to
-     * read.
+     * The product in one line, built exactly like the lines a private tool wrote from the Open Food
+     * Facts data for the seed (26.09.2026): name — size — packaging words — category. Null without
+     * a product name, because then there is nothing to read.
      */
     static String describe(JSONObject p, List<String> categories) {
         String brands = p.optString("brands", "");
         String brand = (brands.contains(",") ? brands.substring(0, brands.indexOf(',')) : brands).trim();
         String name = p.optString("product_name", "").trim();
-        if (!brand.isEmpty() && !name.toLowerCase().contains(brand.toLowerCase())) {
+        // Locale.ROOT: in Turkish "I" is no capital "i" (F-013, 19.11.2026).
+        if (!brand.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(brand.toLowerCase(Locale.ROOT))) {
             name = (brand + " " + name).trim();
         }
         name = name.replaceAll("\\s+", " ");
@@ -339,8 +537,8 @@ class ProductLookup {
         List<String> seen = new ArrayList<String>();
         List<String> packaging = new ArrayList<String>();
         for (String word : words) {
-            if (!seen.contains(word.toLowerCase())) {
-                seen.add(word.toLowerCase());
+            if (!seen.contains(word.toLowerCase(Locale.ROOT))) {
+                seen.add(word.toLowerCase(Locale.ROOT));
                 packaging.add(word);
             }
         }
@@ -368,19 +566,5 @@ class ProductLookup {
             b.append(w);
         }
         return b.toString();
-    }
-
-    /** "Brand Name, 0.5 l" — brand only when the product name does not already say it. */
-    private static String compose(String brands, String product, String quantity) {
-        String brand = brands.contains(",") ? brands.substring(0, brands.indexOf(',')).trim() : brands.trim();
-        String name = product.trim();
-        if (name.isEmpty()) name = brand;
-        else if (!brand.isEmpty() && !name.toLowerCase().contains(brand.toLowerCase())) {
-            name = brand + " " + name;
-        }
-        if (name.isEmpty()) return null;
-        String q = quantity.trim();
-        if (!q.isEmpty() && !q.equalsIgnoreCase("null")) name = name + ", " + q;
-        return name.length() > 60 ? name.substring(0, 60) : name;
     }
 }

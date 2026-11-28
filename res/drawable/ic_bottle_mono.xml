@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour bottle for Android 13 themed icons (FEAT-003, 25.11.2026): the system tints it.
+     The label is cut out of the body (even-odd), the cap is a path of its own. The bottom of the
+     bottle runs past the round mask on purpose (the user's choice, 27.11.2026).
+     Light theme: a dark bottle on a light disc looks smaller, so its label is smaller than in
+     drawable-night (same look in both). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M48,24h12v10c0,4 10,9 10,18v36c0,4 -3,7 -7,7h-18c-4,0 -7,-3 -7,-7v-36c0,-9 10,-14 10,-18z M43,60.5h22v12h-22z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M46,21h16v4h-16z" />
+</vector>

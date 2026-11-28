@@ -26,6 +26,43 @@
             android:textColor="@color/text_dim"
             android:textSize="13sp" />
 
+        <!-- Copy the barcode or look it up in the browser (FEAT-004, 25.11.2026): plain text links,
+             so a long label may wrap instead of being cut. -->
+        <LinearLayout
+            android:id="@+id/dlg_links"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:paddingTop="4dp">
+
+            <TextView
+                android:id="@+id/dlg_copy"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:gravity="center_vertical"
+                android:clickable="true"
+                android:focusable="true"
+                android:textColor="@color/accent"
+                android:textSize="14sp"
+                android:text="@string/copy_barcode" />
+
+            <TextView
+                android:id="@+id/dlg_off"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:gravity="center_vertical|end"
+                android:clickable="true"
+                android:focusable="true"
+                android:textColor="@color/accent"
+                android:textSize="14sp"
+                android:text="@string/off_open" />
+        </LinearLayout>
+
         <!-- Shown once no name is found: the user's own name instead of "Unknown product". -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/dlg_name_box"

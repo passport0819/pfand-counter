@@ -12,8 +12,8 @@ import java.util.regex.Pattern;
 /**
  * An unknown barcode whose manufacturer number (GS1 company prefix) it shares with at least
  * MIN_SIBLINGS barcodes of the shipped list, all with the same deposit, gets that deposit suggested:
- * a ring on the button, never counted on its own. Word for word the same rule as
- * tools/maker_rule.py; tools/MakerTest.java checks they agree, tools/maker-measure.py has the numbers.
+ * a ring on the button, never counted on its own. Word for word the same rule as the one in the
+ * private list-building and measuring tools (checked against each other there, 27.09.2026).
  *
  * The list only holds deposit products, so a maker's siblings say nothing about what it sells
  * without deposit (a dairy's plastic cups, a juicer's cartons, a winery's glass bottles, a coffee
@@ -64,7 +64,7 @@ final class MakerHint {
             + "(^|[^a-z])(pot|cup)([^a-z]|$)");
     private static final Pattern TEN_SMALL = Pattern.compile("(^|[^0-9])10\\s*[x×]\\s*(200\\s*ml|0[.]2\\s*l|20\\s*cl)");
     /**
-     * Checks on the amount, measured on the public list (27.09.2026, tools/maker-measure.py): 0.15 on a
+     * Checks on the amount, measured on the public list (27.09.2026, private measuring tool): 0.15 on a
      * plastic bottle was right only 68 % of the time (single-use PET of a maker whose listed siblings are
      * reusable glass), so it needs a reusable word. 0.25 on glass with only a plastic or metal closure,
      * 0.08 on plastic or a can, 0.08 above 0.5 l and 0.15 above 1 l were never right.

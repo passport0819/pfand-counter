@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
  *
  * Measured 25.09.2026 on Open Food Facts' export (576 424 German products): all 9 594 deposit
  * drinks of the shipped list pass as drinks (0 false alarms); 162 951 products are recognised as
- * food. Same rule as the Python measurement; tools/NotDrinkTest.java checks they agree.
+ * food. Same rule as the Python measurement; a private test checks they agree (25.09.2026).
  */
 final class DrinkCheck {
     private DrinkCheck() {

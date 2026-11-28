@@ -86,10 +86,16 @@ final class CrateSheet {
 
         /** As above, with the decimal writing of `locale`. */
         String label(Locale locale) {
-            if (litres <= 0) return name;
+            String size = size(locale);
+            return size == null ? name : name + " · " + size;
+        }
+
+        /** "20 × 0,5 l", or null for an own pack, which has no size (19.11.2026, for "Undo last"). */
+        String size(Locale locale) {
+            if (litres <= 0) return null;
             NumberFormat f = NumberFormat.getNumberInstance(locale);
             f.setMaximumFractionDigits(2);
-            return name + " · " + bottles + " × " + f.format(litres) + " l";
+            return bottles + " × " + f.format(litres) + " l";
         }
     }
 
@@ -108,11 +114,14 @@ final class CrateSheet {
     private final LinearLayout host;
     private final Listener listener;
     private final List<Pack> own = new ArrayList<Pack>();
+    /** Pinned crates and the one used last (FEAT-010, 25.11.2026). */
+    private FastCount.Favourites favs = new FastCount.Favourites();
     private int crateCents;
     /** 0 = each pack's own bottle amount, else the amount picked under "Deposit per bottle". */
     private int bottleOverride;
     private boolean crateValid = true;
     private Button emptyButton;
+    private TextView emptyHint;
     private LinearLayout rows;
 
     CrateSheet(Context context, Store store, LinearLayout host, Listener listener) {
@@ -122,6 +131,20 @@ final class CrateSheet {
         this.listener = listener;
         crateCents = crateValue(store);
         loadOwn();
+        FastCount.Favourites f = store.load(FastCount.FAVOURITES_FILE, FastCount.Favourites::parse);
+        if (f != null) favs = f;
+    }
+
+    /** Page check only: pins two crates and marks a third as used last, nothing is saved. */
+    void seedFavourites(String pinA, String pinB, String last) {
+        favs = new FastCount.Favourites();
+        favs.togglePin(pinA);
+        favs.togglePin(pinB);
+        favs.used(last);
+    }
+
+    private void saveFavourites() {
+        store.write(FastCount.FAVOURITES_FILE, favs.toJson());
     }
 
     /** The crate amount chosen last; 1,50 € until the user picks another. */
@@ -200,7 +223,10 @@ final class CrateSheet {
                 if (crateValid) listener.onEmptyCrate(crateCents);
             }
         });
-        host.addView(emptyButton, full(8));
+        host.addView(emptyButton, full(2));
+        // A mixed crate (FEAT-002, 25.11.2026): the empty crate alone, then scan each bottle.
+        emptyHint = dim(R.string.c_empty_hint);
+        host.addView(emptyHint, full(8));
 
         host.addView(heading(R.string.c_full));
         host.addView(dim(R.string.c_full_hint));
@@ -261,18 +287,33 @@ final class CrateSheet {
     private void updateLabels() {
         if (emptyButton == null) return;
         emptyButton.setEnabled(crateValid && crateCents > 0);
+        if (emptyHint != null) emptyHint.setAlpha(crateValid && crateCents > 0 ? 1f : 0.5f); // greyed with the button (F-020)
         emptyButton.setText(crateValid ? context.getString(R.string.c_empty, MainActivity.money(crateCents))
                 : context.getString(R.string.c_value_invalid));
         fillRows();
     }
 
-    /** One row per pack: what goes in and what it is worth, counted with one tap. */
+    /**
+     * One row per pack: what goes in and what it is worth, counted with one tap. The pinned crates
+     * and the one used last come first (FEAT-010); the star pins or unpins.
+     */
     private void fillRows() {
         if (rows == null) return;
         rows.removeAllViews();
         List<Pack> all = presets();
         all.addAll(own);
-        for (final Pack p : all) {
+        List<String> keys = new ArrayList<String>();
+        for (Pack p : all) keys.add(p.key);
+        int[] head = {0};
+        List<String> ordered = favs.order(keys, head);
+        if (head[0] > 0 && head[0] < ordered.size()) rows.addView(dim(R.string.c_fav), full(4));
+        int shown = 0;
+        for (String key : ordered) {
+            if (shown == head[0] && head[0] > 0 && head[0] < ordered.size()) rows.addView(dim(R.string.c_all), full(4));
+            shown++;
+            Pack found = null;
+            for (Pack q : all) if (q.key.equals(key)) found = q;
+            final Pack p = found;
             final int bottle = bottleOverride > 0 ? bottleOverride : p.bottleCents;
             final int crate = p.own() ? p.crateCents : crateCents;
             LinearLayout line = new LinearLayout(context);
@@ -289,13 +330,36 @@ final class CrateSheet {
             b.setEnabled(p.own() || crateValid);
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
+                    favs.used(p.key);
+                    saveFavourites();
                     listener.onFullCrate(p, bottle, crate);
                 }
             });
             line.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            final boolean pinned = favs.pinned(p.key);
+            MaterialButton star = button(false);
+            star.setText(pinned ? "★" : "☆");
+            star.setMinWidth(0);
+            star.setMinimumWidth(0);
+            star.setPadding(dp(14), dp(12), dp(14), dp(12));
+            star.setMinimumHeight(dp(48));
+            star.setContentDescription(context.getString(pinned ? R.string.c_unpin_fmt : R.string.c_pin_fmt, p.label()));
+            star.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    favs.togglePin(p.key);
+                    saveFavourites();
+                    fillRows();
+                }
+            });
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sp.setMarginStart(dp(6));
+            line.addView(star, sp);
             if (p.own()) {
                 final MaterialButton remove = button(false);
                 remove.setText("✕");
+                remove.setMinWidth(0);
+                remove.setMinimumWidth(0);
                 remove.setContentDescription(context.getString(R.string.c_own_delete) + ": " + p.name);
                 remove.setOnClickListener(new View.OnClickListener() {
                     // First tap asks, second tap deletes: no window over the window.
@@ -308,6 +372,12 @@ final class CrateSheet {
                         } else {
                             own.remove(p);
                             saveOwn();
+                            if (favs.pinned(p.key) || p.key.equals(favs.last)) {
+                                favs.forget(p.key);
+                                saveFavourites();
+                            }
+                            // Deleted on purpose: a recovery from the backup must not bring it back (F-029).
+                            store.dropBackup(PACKS_FILE);
                             fillRows();
                         }
                     }
@@ -377,19 +447,34 @@ final class CrateSheet {
         host.addView(back());
     }
 
+    /** The user's own packs; a damaged file is recovered from its backup (Store.load). */
     private void loadOwn() {
-        String raw = store.read(PACKS_FILE);
-        if (raw == null) return;
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
+        List<Pack> stored = store.load(PACKS_FILE, CrateSheet::parseOwn);
+        if (stored != null) own.addAll(stored);
+    }
+
+    /**
+     * Store.Parser for packs.json. A pack the "Add" form would not have accepted is skipped, the
+     * others load (17.11.2026: one broken pack used to cost every pack after it).
+     */
+    static List<Pack> parseOwn(String raw, Store.Skipped skipped) throws JSONException {
+        List<Pack> packs = new ArrayList<Pack>();
+        JSONArray arr = new JSONArray(raw);
+        for (int i = 0; i < arr.length(); i++) {
+            try {
                 JSONObject o = arr.getJSONObject(i);
-                own.add(new Pack(o.getString("key"), o.getString("name"), o.getInt("n"), 0,
-                        o.getInt("b"), o.getInt("c")));
+                String name = o.getString("name");
+                int n = o.getInt("n"), b = o.getInt("b"), c = o.getInt("c");
+                if (name.trim().isEmpty() || n < 1 || n > MAX_BOTTLES || b < 0 || b > MAX_CENTS || c < 0 || c > MAX_CENTS
+                        || o.getDouble("n") != n || o.getDouble("b") != b || o.getDouble("c") != c) {
+                    throw new JSONException("out of range: " + o);
+                }
+                packs.add(new Pack(o.getString("key"), name, n, 0, b, c));
+            } catch (JSONException | RuntimeException e) {
+                skipped.entry("pack " + i, e);
             }
-        } catch (JSONException e) {
-            Log.w(Store.TAG, "packs.json unreadable, starting without own packs", e);
         }
+        return packs;
     }
 
     private void saveOwn() {

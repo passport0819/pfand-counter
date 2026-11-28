@@ -50,11 +50,11 @@ android {
 
     defaultConfig {
         applicationId = appId
-        minSdk = 34
+        minSdk = 26
         targetSdk = 36
         // The only place of the version: AndroidManifest.xml carries none.
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     compileOptions {
