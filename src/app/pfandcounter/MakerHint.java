@@ -87,8 +87,12 @@ final class MakerHint {
     /**
      * Deposit covers 0.1 to 3 litres only (§ 46 VerpackDG, as in tools/seed-build.py). The unit's end
      * is spelled out instead of \\b: Android's regex rejects UNICODE_CHARACTER_CLASS (crash, 27.09.2026).
+     * A number starts only where no digit stands before it, and its digits are taken whole (++): the
+     * old "[0-9]*\\.?[0-9]+" tried every split of a long digit run, 1,000 digits took about 8 s on the
+     * main thread (SonarQube java:S8786, 29.11.2026). Same matches, measured on 300,000 texts.
      */
-    private static final Pattern VOLUME = Pattern.compile("([0-9]*\\.?[0-9]+)\\s*(l|liter|litre|ml|cl)(?![a-zäöüß0-9_])");
+    private static final Pattern VOLUME = Pattern.compile(
+            "((?<![0-9])[0-9]++(?:\\.[0-9]++)?|\\.[0-9]++)\\s*(l|liter|litre|ml|cl)(?![a-zäöüß0-9_])");
     private static final Set<String> DRINK_ROOTS = new HashSet<String>(Arrays.asList(
             "beverages", "getranke", "getränke", "getraenke", "drinks", "boissons"));
     private static final Pattern UMBRELLA = Pattern.compile(

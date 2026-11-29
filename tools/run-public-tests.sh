@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the laptop tests that need nothing but the compiled app: BreakdownTest, CrateTest,
-# DecodeTest, GuideTest, OutputOpenTest, ProductCodeTest. Used by .github/workflows/build.yml after
+# DecodeTest, GuideTest, OutputOpenTest, ProductCodeTest, VolumeTest. Used by .github/workflows/build.yml after
 # `./gradlew assembleRelease`, and by hand the same way (F-014, 19.11.2026).
 #
 #   ./gradlew --no-daemon assembleRelease && bash tools/run-public-tests.sh
@@ -38,13 +38,13 @@ LIBS=$(find "$W/libs" -name '*.jar' | tr '\n' ':')
 CP="$CLASSES:$R_JAR:$ANDROID_JAR:$ZXING:$LIBS"
 
 javac -d "$W" -cp "$CP" tools/BreakdownTest.java tools/CrateTest.java tools/DecodeTest.java \
-  tools/GuideTest.java tools/OutputOpenTest.java tools/ProductCodeTest.java > "$W/javac.log" 2>&1 \
+  tools/GuideTest.java tools/OutputOpenTest.java tools/ProductCodeTest.java tools/VolumeTest.java > "$W/javac.log" 2>&1 \
   || { cat "$W/javac.log"; fail "the tests do not compile"; }
 
 # Each test prints its own success line; a missing line counts as a failure.
 expect() { case $1 in BreakdownTest) echo "Aufteilung: 10000 Listen geprüft, 0 Fehler";; CrateTest) echo "Kasten und Statistik: 0 Fehler";;
-  DecodeTest|OutputOpenTest|ProductCodeTest) echo "ALL TESTS PASSED";; GuideTest) echo "Pfade: [0-9]+";; esac; }
-for t in BreakdownTest CrateTest DecodeTest GuideTest OutputOpenTest; do
+  DecodeTest|OutputOpenTest|ProductCodeTest|VolumeTest) echo "ALL TESTS PASSED";; GuideTest) echo "Pfade: [0-9]+";; esac; }
+for t in BreakdownTest CrateTest DecodeTest GuideTest OutputOpenTest VolumeTest; do
   java -cp "$W:$CP" "app.pfandcounter.$t" > "$W/$t.out" 2>&1 || { tail -n 20 "$W/$t.out"; fail "$t exited with an error"; }
   grep -qiE '^(FAIL|falsch|FEHLER)|Exception' "$W/$t.out" && { tail -n 20 "$W/$t.out"; fail "$t reported a failure"; }
   grep -qxE "$(expect "$t")" "$W/$t.out" || { tail -n 20 "$W/$t.out"; fail "$t did not print '$(expect "$t")'"; }
