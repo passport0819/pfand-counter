@@ -1,5 +1,6 @@
-# Builds the app and its lint check on every push and pull request. Unsigned, no secrets: it only
-# proves that the public tree builds the way F-Droid builds it. Gradle checks every dependency
+# Builds the app and its lint check on every push and pull request. Unsigned: it only proves that
+# the public tree builds the way F-Droid builds it. The one secret, SONAR_TOKEN, only lets the last
+# step send the code to SonarQube Cloud; without it (forks, the private copy) that step is skipped. Gradle checks every dependency
 # against gradle/verification-metadata.xml (kept for ubuntu: the aapt2 checksum is the Linux one).
 name: build
 
@@ -14,11 +15,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Only whether the secret exists, not the secret itself.
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # SonarQube Cloud reads the history to tell new code from old.
+          fetch-depth: 0
 
       - name: Set up Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -37,3 +43,18 @@ jobs:
 
       - name: Run the laptop tests
         run: bash tools/run-public-tests.sh
+
+      # Folders and compiled classes: sonar-project.properties. android.jar lets it resolve the
+      # Android classes the app uses; the runner's ANDROID_HOME is not in the env context, so the
+      # path is published first.
+      - name: Find android.jar for SonarQube Cloud
+        if: env.HAS_SONAR_TOKEN == 'true'
+        run: echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-36/android.jar" >> "$GITHUB_ENV"
+
+      - name: Analyse with SonarQube Cloud
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: -Dsonar.java.libraries=${{ env.ANDROID_JAR }}
