@@ -42,10 +42,14 @@ public class VolumeTest {
         long start = System.nanoTime();
         same(longRun, 0.5);
         same(run.toString(), -1);
+        StringBuilder spaces = new StringBuilder("1");
+        for (int i = 0; i < 20000; i++) spaces.append(' ');
+        same(spaces + "x", -1);
+        same(spaces + "l", 1);
         long ms = (System.nanoTime() - start) / 1_000_000;
         if (ms > 1000) {
             errors++;
-            System.out.println("FAIL: 1000 digits without a unit took " + ms + " ms");
+            System.out.println("FAIL: long digit and space runs took " + ms + " ms");
         }
 
         if (errors == 0) System.out.println("ALL TESTS PASSED");

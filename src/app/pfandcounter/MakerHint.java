@@ -90,9 +90,11 @@ final class MakerHint {
      * A number starts only where no digit stands before it, and its digits are taken whole (++): the
      * old "[0-9]*\\.?[0-9]+" tried every split of a long digit run, 1,000 digits took about 8 s on the
      * main thread (SonarQube java:S8786, 29.11.2026). Same matches, measured on 300,000 texts.
+     * Sonar still flags it because it cannot see the lookbehind: measured linear on 20,000 characters
+     * of digits, spaces, dots and their mixes (about 1 to 8 ms, twice the text about twice the time).
      */
-    private static final Pattern VOLUME = Pattern.compile(
-            "((?<![0-9])[0-9]++(?:\\.[0-9]++)?|\\.[0-9]++)\\s*(l|liter|litre|ml|cl)(?![a-zäöüß0-9_])");
+    private static final Pattern VOLUME = Pattern.compile( // NOSONAR java:S8786 measured linear, see above
+            "((?<![0-9])[0-9]++(?:\\.[0-9]++)?|\\.[0-9]++)\\s*+(l|liter|litre|ml|cl)(?![a-zäöüß0-9_])");
     private static final Set<String> DRINK_ROOTS = new HashSet<String>(Arrays.asList(
             "beverages", "getranke", "getränke", "getraenke", "drinks", "boissons"));
     private static final Pattern UMBRELLA = Pattern.compile(
