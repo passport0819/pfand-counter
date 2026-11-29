@@ -1,6 +1,7 @@
-# Builds the app and its lint check on every push and pull request. Unsigned: it only proves that
-# the public tree builds the way F-Droid builds it. The one secret, SONAR_TOKEN, only lets the last
-# step send the code to SonarQube Cloud; without it (forks, the private copy) that step is skipped. Gradle checks every dependency
+# Builds the app and its lint check on every push and pull request. Unsigned, no secrets: it only
+# proves that the public tree builds the way F-Droid builds it. In the public repository the last
+# steps send the code to SonarQube Cloud with a 30-minute token GitHub's OIDC identity gets for
+# this run (secretless analysis); pull requests from forks and other copies skip them. Gradle checks every dependency
 # against gradle/verification-metadata.xml (kept for ubuntu: the aapt2 checksum is the Linux one).
 name: build
 
@@ -15,9 +16,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # id-token lets the job ask GitHub for its OIDC identity, which SonarQube Cloud trades for a
+    # short-lived analysis token. GitHub does not grant it to pull requests from forks.
+    permissions:
+      contents: read
+      id-token: write
     env:
-      # Only whether the secret exists, not the secret itself.
-      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+      SONAR_ANALYSIS: ${{ github.repository == 'passport0819/pfand-counter' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,13 +53,21 @@ jobs:
       # Android classes the app uses; the runner's ANDROID_HOME is not in the env context, so the
       # path is published first.
       - name: Find android.jar for SonarQube Cloud
-        if: env.HAS_SONAR_TOKEN == 'true'
+        if: env.SONAR_ANALYSIS == 'true'
         run: echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-36/android.jar" >> "$GITHUB_ENV"
 
+      # Right before the scan (the token lasts 30 minutes); not exported, only the scan step gets it.
+      - name: Get a SonarQube Cloud token
+        if: env.SONAR_ANALYSIS == 'true'
+        id: sonar-auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+        with:
+          export-env: false
+
       - name: Analyse with SonarQube Cloud
-        if: env.HAS_SONAR_TOKEN == 'true'
+        if: env.SONAR_ANALYSIS == 'true'
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}
         with:
           args: -Dsonar.java.libraries=${{ env.ANDROID_JAR }}
