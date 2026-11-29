@@ -38,7 +38,7 @@
     <string name="reset_undone">Список восстановлен.</string>
     <string name="already_empty">Список уже пуст.</string>
     <string name="save_failed">Не удалось сохранить. Последние сохранённые данные не изменились.</string>
-    <string name="learned_full">Выучено уже %1$d штрихкодов — больше приложение не хранит. Этот не выучен.</string>
+    <string name="learned_full">Выучено уже %1$d штрихкодов — больше приложение не хранит. Этот не будет выучен.</string>
 
     <string name="checking">Проверяем, что это…</string>
     <string name="other_code">Это не штрихкод товара — наведите на полоски с цифрами</string>
@@ -400,7 +400,7 @@
     <string name="history_note">Сохраняет дату, сумму и количество для каждого сброшенного списка, только на этом телефоне. Выключено: новое не сохраняется; уже сохранённые записи остаются, пока вы их не удалите.</string>
     <string name="history_empty">Сохранённых возвратов пока нет.</string>
     <string name="history_off">История выключена. Включите её в настройках.</string>
-    <string name="history_counts">%1$d шт., ящиков: %2$d</string>
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Сохранить как CSV</string>
     <string name="history_pdf">Сохранить как PDF</string>
     <string name="history_delete">Удалить историю</string>

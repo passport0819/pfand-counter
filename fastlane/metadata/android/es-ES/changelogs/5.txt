@@ -2,5 +2,5 @@
 • Una caja llena se anuncia con su importe total y el sonido de caja.
 • El diseño «Negro» se mantiene negro en Android 8 a 11.
 • Un segundo toque rápido ya no abre una ventana dos veces ni cuenta dos veces.
-• Borrar el nombre en «Cambiar nombre» devuelve el nombre propio de la línea.
+• Borrar el nombre en «Cambiar nombre» devuelve a la línea su nombre original.
 • Texto de privacidad más claro sobre la página de estadísticas.

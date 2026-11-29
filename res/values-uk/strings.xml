@@ -38,7 +38,7 @@
     <string name="reset_undone">Список відновлено.</string>
     <string name="already_empty">Список уже порожній.</string>
     <string name="save_failed">Не вдалося зберегти. Останні збережені дані не змінилися.</string>
-    <string name="learned_full">Вивчено вже %1$d штрихкодів — більше застосунок не зберігає. Цей не вивчено.</string>
+    <string name="learned_full">Вивчено вже %1$d штрихкодів — більше застосунок не зберігає. Цей не буде вивчений.</string>
 
     <string name="checking">Перевіряємо, що це…</string>
     <string name="other_code">Це не штрихкод товару — наведіть на смужки з цифрами</string>
@@ -400,7 +400,7 @@
     <string name="history_note">Зберігає дату, суму та кількість кожного скинутого списку, лише на цьому телефоні. Вимкнено: нове не зберігається; вже збережені записи лишаються, доки ви їх не видалите.</string>
     <string name="history_empty">Збережених повернень поки немає.</string>
     <string name="history_off">Історію вимкнено. Увімкніть її в налаштуваннях.</string>
-    <string name="history_counts">%1$d шт., ящиків: %2$d</string>
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Зберегти як CSV</string>
     <string name="history_pdf">Зберегти як PDF</string>
     <string name="history_delete">Видалити історію</string>

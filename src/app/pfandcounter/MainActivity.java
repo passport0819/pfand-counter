@@ -114,6 +114,11 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             new ActivityResultContracts.OpenDocument(), this::loadLearnedFrom);
     /** A file read while the screen was not in front yet: its preview opens in onResume. */
     private LearnedBackup.Preview backupPending;
+    /**
+     * The file picker for the history closed (the page itself closed when the picker came up):
+     * onResume opens the history page again instead of leaving the user on the main screen.
+     */
+    private boolean historyPending;
     /** The return history as a file, again through the system's file picker (FEAT-006, 26.11.2026). */
     private final ActivityResultLauncher<String> historyCsv = registerForActivityResult(
             new ActivityResultContracts.CreateDocument("text/csv"), this::saveHistoryCsvTo);
@@ -140,6 +145,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     private Vibrator vibrator;
 
     @Override protected void onCreate(Bundle state) {
+        StartTiming.created();
         // Wallpaper colours only on Android 14 and later, where the app's own colour resources
         // follow the wallpaper too (values-v34). On 12 and 13 they would recolour only the
         // Material parts and leave the rest green, so those keep the app's green (F-001, 19.11.2026).
@@ -313,6 +319,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 }
             });
         }
+        StartTiming.mark("created");
     }
 
     /**
@@ -382,6 +389,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
 
     @Override protected void onResume() {
         super.onResume();
+        StartTiming.resumed();
         resumed = true;
         leaving = false;
         if (backupPending != null) {
@@ -390,6 +398,14 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             listView.post(new Runnable() {
                 @Override public void run() {
                     if (mayShow()) showBackupPreview(p);
+                }
+            });
+        }
+        if (historyPending) {
+            historyPending = false;
+            listView.post(new Runnable() {
+                @Override public void run() {
+                    if (mayShow() && openDialog == null) showHistory(history);
                 }
             });
         }
@@ -1906,7 +1922,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     14, R.color.text));
         } else {
             wrap.addView(statsText(this, money((int) Math.min(Integer.MAX_VALUE, shown.totalCents())) + "  ·  "
-                    + getString(R.string.history_counts, countItems(shown), countCrates(shown)), 16, R.color.text));
+                    + historyCounts(countItems(shown), countCrates(shown)), 16, R.color.text));
             Button csv = sheetButton(R.drawable.ic_b_save, R.string.history_csv);
             Button pdf = sheetButton(R.drawable.ic_b_save, R.string.history_pdf);
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1923,7 +1939,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     Locale.getDefault());
             for (History.Entry e : shown.newestFirst()) {
                 TextView row = statsText(this, date.format(new java.util.Date(e.time)) + "  ·  " + money(e.cents)
-                        + "\n" + getString(R.string.history_counts, e.items, e.crates), 14, R.color.text);
+                        + "\n" + historyCounts(e.items, e.crates), 14, R.color.text);
                 row.setPadding(0, (int) (10 * density), 0, 0);
                 wrap.addView(row);
             }
@@ -1957,6 +1973,13 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         AlertDialog dialog = b.create();
         openDialog = dialog;
         dialog.show();
+    }
+
+    /** "3 items, 1 crate" with the language's plural forms (the history page). */
+    private String historyCounts(int items, int crates) {
+        return getString(R.string.history_counts,
+                getResources().getQuantityString(R.plurals.items, items, items),
+                getResources().getQuantityString(R.plurals.crates, crates, crates));
     }
 
     private static int countItems(History h) {
@@ -2007,6 +2030,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     }
 
     private void saveHistoryCsvTo(final android.net.Uri uri) {
+        historyPending = true; // saved or not, the history page comes back, see onResume
         if (uri == null) return;
         final String csv = history.toCsv(java.time.ZoneId.systemDefault());
         writeHistoryFile(uri, new HistoryWriter() {
@@ -2017,16 +2041,19 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     }
 
     private void saveHistoryPdfTo(final android.net.Uri uri) {
+        historyPending = true; // saved or not, the history page comes back, see onResume
         if (uri == null || history.isEmpty()) return;
         // The texts are fetched here, on the screen's thread, in the language the user sees.
-        final java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        // Dates as the history page shows them, in the user's language; the CSV keeps 2026-11-29.
+        java.text.DateFormat date = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM,
+                Locale.getDefault());
         final List<String[]> rows = new ArrayList<String[]>();
         for (History.Entry e : history.entries) {
-            rows.add(new String[]{History.day(e.time, zone), money(e.cents), String.valueOf(e.items),
+            rows.add(new String[]{date.format(new java.util.Date(e.time)), money(e.cents), String.valueOf(e.items),
                     String.valueOf(e.crates)});
         }
-        final String first = History.day(history.entries.get(0).time, zone);
-        final String last = History.day(history.entries.get(history.entries.size() - 1).time, zone);
+        final String first = date.format(new java.util.Date(history.entries.get(0).time));
+        final String last = date.format(new java.util.Date(history.entries.get(history.entries.size() - 1).time));
         final String[] sum = {money((int) Math.min(Integer.MAX_VALUE, history.totalCents())),
                 String.valueOf(countItems(history)), String.valueOf(countCrates(history))};
         final String title = getString(R.string.history_title), range = first + " - " + last,

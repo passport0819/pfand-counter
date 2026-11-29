@@ -73,9 +73,9 @@
     <string name="similar_fmt">Bilinen bir barkoda benziyor: %1$s (%2$s). Etiketteki numara bu mu?</string>
     <string name="similar_use">Evet, bunu say</string>
     <string name="learned_open">Öğrenilen barkodlar</string>
-    <string name="learned_empty">Henüz öğrenilen bir şey yok. Bir barkodun depozitosunu seçtiğinizde uygulama onu öğrenir.</string>
+    <string name="learned_empty">Henüz öğrenilen bir şey yok. Bir barkodun depozitosunu seçtiğinde uygulama onu öğrenir.</string>
     <string name="forget_all">Öğrenilenlerin tümünü unut</string>
-    <string name="forget_all_q">Uygulamaya öğrettiğiniz her şey unutulsun mu? Öğrenilen barkodlar: %1$d. Uygulamayla gelen liste kalır. Bu işlem geri alınamaz.</string>
+    <string name="forget_all_q">Uygulamaya öğrettiğin her şey unutulsun mu? Öğrenilen barkodlar: %1$d. Uygulamayla gelen liste kalır. Bu işlem geri alınamaz.</string>
     <string name="forget_all_yes">Tümünü unut</string>
     <string name="forget_all_done">Öğrenilen tüm barkodlar unutuldu</string>
     <string name="scanned_fmt">%1$s · %2$s</string>
@@ -255,10 +255,10 @@
     <string name="stats_none">Henüz hiçbir şey sayılmadı.</string>
     <string name="stats_months">Aylık</string>
     <string name="stats_more">Diğer</string>
-    <string name="stats_learned">Uygulamaya öğrettiğiniz barkodlar: %1$d</string>
+    <string name="stats_learned">Uygulamaya öğrettiğin barkodlar: %1$d</string>
     <string name="stats_note">Yalnızca bu telefonda, bu sürümden itibaren sayılır. Listeyi sıfırlamak bu sayıları değiştirmez; − ve satırı kaldırmak onları geri alır.</string>
     <string name="stats_reset">İstatistikleri sıfırla</string>
-    <string name="stats_reset_q">Bu sayfadaki tüm sayılar sıfırdan başlar. Listeniz ve öğrettiğiniz barkodlar kalır. Bu geri alınamaz.</string>
+    <string name="stats_reset_q">Bu sayfadaki tüm sayılar sıfırdan başlar. Listen ve öğrettiğin barkodlar kalır. Bu geri alınamaz.</string>
     <string name="stats_reset_yes">Sıfırla</string>
     <string name="stats_reset_done">İstatistikler sıfırlandı.</string>
     <string name="say_counted">%1$s, %2$s. Toplam %3$s</string>
@@ -382,7 +382,7 @@
     <string name="history_note">Sıfırladığın her listenin tarihini, toplamını ve sayılarını yalnızca bu telefonda saklar. Kapalıyken yeni bir şey kaydedilmez; kayıtlı girdiler sen silene kadar kalır.</string>
     <string name="history_empty">Henüz kayıtlı iade yok.</string>
     <string name="history_off">Geçmiş kapalı. Ayarlardan aç.</string>
-    <string name="history_counts">%1$d ürün, %2$d kasa</string>
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">CSV olarak kaydet</string>
     <string name="history_pdf">PDF olarak kaydet</string>
     <string name="history_delete">Geçmişi sil</string>

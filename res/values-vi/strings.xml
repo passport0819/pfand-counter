@@ -393,7 +393,7 @@
     <string name="history_note">Lưu ngày, tổng tiền và số lượng của mỗi danh sách bạn đặt lại, chỉ trên điện thoại này. Tắt: không lưu thêm gì; mục đã lưu vẫn còn cho đến khi bạn xóa.</string>
     <string name="history_empty">Chưa có lần hoàn trả nào được lưu.</string>
     <string name="history_off">Lịch sử đang tắt. Hãy bật trong Cài đặt.</string>
-    <string name="history_counts">%1$d món, %2$d két</string>
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Lưu dạng CSV</string>
     <string name="history_pdf">Lưu dạng PDF</string>
     <string name="history_delete">Xóa lịch sử</string>

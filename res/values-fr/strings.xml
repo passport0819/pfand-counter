@@ -398,7 +398,7 @@
     <string name="history_note">Enregistre la date, le total et les nombres de chaque liste remise à zéro, uniquement sur ce téléphone. Désactivé : rien de nouveau n\'est enregistré ; les entrées déjà enregistrées restent jusqu\'à ce que tu les supprimes.</string>
     <string name="history_empty">Aucun retour enregistré pour l\'instant.</string>
     <string name="history_off">L\'historique est désactivé. Activez-le dans les réglages.</string>
-    <string name="history_counts">%1$d articles, %2$d caisses</string>
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Enregistrer en CSV</string>
     <string name="history_pdf">Enregistrer en PDF</string>
     <string name="history_delete">Supprimer l\'historique</string>

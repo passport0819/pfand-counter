@@ -38,7 +38,7 @@
     <string name="reset_undone">تمت استعادة القائمة.</string>
     <string name="already_empty">القائمة فارغة بالفعل.</string>
     <string name="save_failed">تعذّر الحفظ. تم الاحتفاظ بآخر حالة محفوظة.</string>
-    <string name="learned_full">تم تعلّم %1$d رمزًا شريطيًا، وهو أقصى ما يحتفظ به التطبيق. هذا الرمز لا يُتعلَّم.</string>
+    <string name="learned_full">تم تعلّم %1$d رمز شريطي، وهو أقصى ما يحتفظ به التطبيق. هذا الرمز لا يُتعلَّم.</string>
 
     <string name="checking">جارٍ التحقق من ماهية هذا…</string>
     <string name="other_code">ليس باركود منتج — وجّه الكاميرا نحو الخطوط التي تحتها أرقام</string>
@@ -404,7 +404,7 @@
     <string name="history_note">يحفظ تاريخ كل قائمة تعيد ضبطها ومجموعها وأعدادها، على هذا الهاتف فقط. عند الإيقاف: لا يُحفظ شيء جديد؛ تبقى المدخلات المحفوظة حتى تحذفها.</string>
     <string name="history_empty">لا توجد عمليات إرجاع محفوظة بعد.</string>
     <string name="history_off">السجل متوقف. شغّله من الإعدادات.</string>
-    <string name="history_counts">%1$d عبوات، %2$d صناديق</string>
+    <string name="history_counts">%1$s، %2$s</string>
     <string name="history_csv">حفظ بصيغة CSV</string>
     <string name="history_pdf">حفظ بصيغة PDF</string>
     <string name="history_delete">حذف السجل</string>

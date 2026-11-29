@@ -400,7 +400,7 @@
     <string name="history_note">Zapisuje datę, sumę i liczby każdej wyzerowanej listy, tylko na tym telefonie. Wyłączone: nic nowego nie jest zapisywane; zapisane wpisy zostają, dopóki ich nie usuniesz.</string>
     <string name="history_empty">Brak zapisanych zwrotów.</string>
     <string name="history_off">Historia jest wyłączona. Włącz ją w ustawieniach.</string>
-    <string name="history_counts">%1$d szt., skrzynek: %2$d</string>
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Zapisz jako CSV</string>
     <string name="history_pdf">Zapisz jako PDF</string>
     <string name="history_delete">Usuń historię</string>

@@ -395,7 +395,7 @@
     <string name="history_note">تاریخ، مجموع و تعداد هر فهرستی را که بازنشانی می‌کنید فقط روی همین گوشی ذخیره می‌کند. خاموش: چیز جدیدی ذخیره نمی‌شود؛ موارد ذخیره‌شده تا زمان حذف باقی می‌مانند.</string>
     <string name="history_empty">هنوز بازگرداندنی ذخیره نشده است.</string>
     <string name="history_off">سابقه خاموش است. آن را در تنظیمات روشن کنید.</string>
-    <string name="history_counts">%1$d مورد، %2$d جعبه</string>
+    <string name="history_counts">%1$s، %2$s</string>
     <string name="history_csv">ذخیره به‌صورت CSV</string>
     <string name="history_pdf">ذخیره به‌صورت PDF</string>
     <string name="history_delete">حذف سابقه</string>

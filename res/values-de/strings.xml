@@ -382,7 +382,7 @@
     <string name="history_note">Speichert Datum, Summe und Anzahl jeder zurückgesetzten Liste, nur auf diesem Handy. Aus: nichts Neues wird gespeichert; schon gespeicherte Einträge bleiben, bis du sie löschst.</string>
     <string name="history_empty">Noch keine Rückgaben gespeichert.</string>
     <string name="history_off">Der Verlauf ist aus. Schalte ihn in den Einstellungen ein.</string>
-    <string name="history_counts">%1$d Artikel, %2$d Kästen</string>
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Als CSV speichern</string>
     <string name="history_pdf">Als PDF speichern</string>
     <string name="history_delete">Verlauf löschen</string>

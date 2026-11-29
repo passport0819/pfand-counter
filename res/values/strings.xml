@@ -420,7 +420,8 @@
     <string name="history_note">Saves the date, total and counts of every list you reset, on this phone only. Off: nothing new is saved; entries already saved stay until you delete them.</string>
     <string name="history_empty">No returns saved yet.</string>
     <string name="history_off">The history is off. Turn it on in Settings.</string>
-    <string name="history_counts">%1$d items, %2$d crates</string>
+    <!-- %1$s is the plural "items" ("3 items"), %2$s the plural "crates" ("1 crate"); only the separator is translated. -->
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Save as CSV</string>
     <string name="history_pdf">Save as PDF</string>
     <string name="history_delete">Delete history</string>

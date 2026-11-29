@@ -398,7 +398,7 @@
     <string name="history_note">Guarda la fecha, el total y los recuentos de cada lista que reinicias, solo en este teléfono. Desactivado: no se guarda nada nuevo; lo ya guardado permanece hasta que lo borres.</string>
     <string name="history_empty">Aún no hay devoluciones guardadas.</string>
     <string name="history_off">El historial está desactivado. Actívalo en los ajustes.</string>
-    <string name="history_counts">%1$d artículos, %2$d cajas</string>
+    <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Guardar como CSV</string>
     <string name="history_pdf">Guardar como PDF</string>
     <string name="history_delete">Borrar historial</string>

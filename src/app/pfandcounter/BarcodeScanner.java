@@ -11,6 +11,8 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CaptureResult;
+import android.hardware.camera2.TotalCaptureResult;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
 import android.media.ImageReader;
@@ -142,6 +144,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     void start() {
         if (started) return;
         started = true;
+        StartTiming.scannerStarted();
         waiting = false;
         reopensLeft = REOPEN_BUDGET;
         busyReopensLeft = BUSY_BUDGET;
@@ -169,6 +172,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     /** Main thread. Safe to call twice, and while the camera is still opening. */
     void stop() {
         started = false;
+        StartTiming.abandoned();
         waiting = false;
         settleToken++;
         main.removeCallbacks(fallback);
@@ -255,6 +259,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
             configureTransform(viewWidth, viewHeight);
             DeviceCallback callback = new DeviceCallback();
             opening = callback;
+            StartTiming.mark("open");
             manager.openCamera(cameraId, callback, main);
         } catch (CameraAccessException e) {
             opening = null;
@@ -396,6 +401,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
             }
             opening = null;
             camera = device;
+            StartTiming.mark("opened");
             createSession();
         }
 
@@ -516,6 +522,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                             request = builder;
                             session = configured;
                             configuredAt = SystemClock.elapsedRealtime();
+                            StartTiming.configured();
                             main.removeCallbacks(fallback);
                             repeat();
                         }
@@ -547,10 +554,29 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
         }
     }
 
+    /**
+     * Tells StartTiming when brightness and focus settle after a start; idle otherwise. Keeps the
+     * measurement it was made for, so a late result of an earlier start is not counted.
+     */
+    private static final class TimingCallback extends CameraCaptureSession.CaptureCallback {
+        private final int gen = StartTiming.generation();
+
+        @Override public void onCaptureCompleted(CameraCaptureSession s, CaptureRequest r,
+                TotalCaptureResult result) {
+            if (!StartTiming.wantsResults()) return;
+            StartTiming.result(gen, result.get(CaptureResult.CONTROL_AE_STATE),
+                    result.get(CaptureResult.CONTROL_AF_STATE),
+                    result.get(CaptureResult.SENSOR_EXPOSURE_TIME),
+                    result.get(CaptureResult.SENSOR_SENSITIVITY));
+        }
+    }
+
     private void repeat() {
         if (session == null || request == null) return;
         try {
-            session.setRepeatingRequest(request.build(), null, null);
+            // The timing results come on the main thread: on the camera thread a running decode
+            // would hold them back and make the picture look later settled than it was.
+            session.setRepeatingRequest(request.build(), new TimingCallback(), main);
         } catch (CameraAccessException e) {
             Log.w(Store.TAG, "setRepeatingRequest failed", e);
         } catch (IllegalStateException e) {
@@ -654,6 +680,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                             forgetLastCode();
                             return;
                         }
+                        StartTiming.read();
                         listener.onCode(found);
                     }
                 });
@@ -692,6 +719,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     @Override public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
         // stop() removes this listener; the check covers a call already under way.
         if (!started) return;
+        StartTiming.mark("surface");
         if (camera != null) {
             createSession(); // a new surface for the camera that is already open
         } else {
@@ -707,7 +735,9 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
         return true;
     }
 
+    /** Every new preview frame; the first camera frame after a start ends the timing. */
     @Override public void onSurfaceTextureUpdated(SurfaceTexture texture) {
+        StartTiming.frame();
     }
 
     /**
