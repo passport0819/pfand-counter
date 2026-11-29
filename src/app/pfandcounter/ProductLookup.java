@@ -467,6 +467,10 @@ class ProductLookup {
                 for (int i = 0; i < labels.length(); i++) info.labels.add(labels.optString(i));
             }
             return info;
+        } catch (InterruptedException e) {
+            // Stopped while waiting its turn: keep the interrupt for the thread's owner, ask no further.
+            Thread.currentThread().interrupt();
+            return null;
         } catch (Exception e) {
             // The class name only: a message may quote the URL, and with it the barcode.
             Log.i(Store.TAG, source.label + " lookup failed: " + e.getClass().getSimpleName());

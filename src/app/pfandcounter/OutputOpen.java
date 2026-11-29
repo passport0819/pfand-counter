@@ -29,7 +29,8 @@ final class OutputOpen {
         }
         if (out == null) {
             out = opener.open("w");
-            if (out == null) throw new IOException("no stream");
+            // openOutputStream may return null (provider crashed); OutputOpenTest case 8 covers it
+            if (out == null) throw new IOException("no stream"); // NOSONAR java:S2583 false positive
             try {
                 cut(out);
             } catch (IOException e) {

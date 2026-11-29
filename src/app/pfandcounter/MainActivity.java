@@ -2254,9 +2254,12 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      */
     private void crateChoiceOff(AlertDialog dialog, int at, int crateCents) {
         if (crateCents > 0) return;
-        boolean[] on = new boolean[dialog.getListView() == null ? 0 : dialog.getListView().getCount()];
+        ListView list = dialog.getListView();
+        int count = list == null ? 0 : list.getCount();
+        if (at < 0 || at >= count) return;   // no such entry: nothing to grey out
+        boolean[] on = new boolean[count];
         java.util.Arrays.fill(on, true);
-        if (at < on.length) on[at] = false;
+        on[at] = false;
         tweakItems(dialog, on, null);
     }
 
