@@ -184,7 +184,7 @@ final class LastCount {
         for (int i = 0; i < parts.size(); i++) {
             Part p = parts.get(i);
             CountSession.Line line = lines.get(i);
-            line.qty -= p.qty;
+            line.take(p.qty); // the newest pieces of the row are this count
             if (line.qty <= 0) list.remove(line);
             if (stats != null && !statsGone) stats.count(p.fromCamera, p.crate, p.cents, -p.qty, p.month);
         }

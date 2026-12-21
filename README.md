@@ -78,16 +78,25 @@ The APK's application id is `io.github.passport0819.pfandcounter` (the Java pack
 `app.pfandcounter`). To build updates for an installation made under a different id, put that id
 on the first line of `app-id.local`.
 
-Tests run on a desktop JVM, see the header comment of each file in `tools/`, for example
-`tools/ProductCodeTest.java` and `tools/DecodeTest.java`.
+<!-- C-040: use the same test entry point as the build. -->
+After the release build, run the desktop JVM tests and synthetic list-builder tests with
+`bash tools/run-public-tests.sh`. The script uses the compiled app and the cached dependencies.
+Use a JDK with Java 17 support, Python 3.11 or later, `unzip` and `mkfifo`. The Java tests use
+small JSON fixtures under `tools/fixtures` to exercise file mappings on the desktop. Android
+provides the real parser on the device. A successful run ends with `TESTS OK`.
 
 ## How the shipped list is made
 
 `tools/seed-from-parquet.sh` extracts the German drinks from Open Food Facts' Parquet export, and
 `tools/seed-build.py` turns them into `res/raw/deposits.tsv`: what the product data states outright
 ("Mehrweg", "Einweg"), rule-based decisions (cans, German glass beer, large plastic bottles,
-manufacturer patterns) and the hand-checked entries in `data/geprueft.tsv`, each with its source.
-Anything the rules cannot settle stays out of the list, and the app asks instead.
+manufacturer patterns) and the hand-checked entries in `data/geprueft.tsv`, each with its source. `data/off-earlier.tsv` keeps
+drinks an earlier list had and the export has lost since; anything the current data says wins over it.
+The extractor publishes a matching pair of hashes in a `.sha256` file next to the drinks export.
+Keep both raw files and that stamp together. Use the same `TMPDIR` for both commands.
+The builder records the final rule for each code in `data/deposits_src.tsv`. A manual `?`
+always asks, even if an automatic rule or a hand-checked amount would otherwise apply.
+Anything else the rules cannot settle stays out of the list, and the app asks instead.
 
 ## Privacy
 

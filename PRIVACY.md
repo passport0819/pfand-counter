@@ -35,9 +35,10 @@ If Open Food Facts does not know the product, the app asks its sister databases 
 and Open Products Facts with the same data. All three are run by the non-profit Open Food Facts
 association (France); one privacy policy covers all three: https://world.openfoodfacts.org/privacy
 
-This happens once per barcode each time the app is started, also for barcodes the app already
-knows, to show their name; a barcode whose name the app has already kept on the phone (see below) is
-not asked about again. Without internet the app still counts and shows the names it kept.
+The app may ask for a product name even when it knows the deposit. It reuses cached answers,
+but may ask again after a failed request or when the answer has left the cache. As long as a name
+is in Saved names, the app skips the lookup and asks you directly if it needs the deposit.
+Without internet the app still counts and shows the names it kept.
 
 **Only on this phone:** with this switch on (Settings), the app sends nothing at all: no barcode
 goes to Open Food Facts or its sister databases. Counting, learned barcodes and the shipped list
@@ -51,28 +52,34 @@ work as before; new products get no name.
   up to that app.
 - **Copy barcode** puts the number on your clipboard. **Open on Open Food Facts** opens that product's
   page in your browser, only when you tap it; Pfand Counter itself sends nothing.
-- **Report a translation mistake** opens a GitHub page in your browser. Nothing is sent until you
-  send it there yourself.
+- **Report a translation mistake** opens a GitHub page in your browser, with the language of the app
+  already filled in. The report is sent only when you send it there yourself.
 
 ### What is stored on your phone
 
 Only in the app's private storage, which other apps cannot read:
 
-- the current count (barcodes, product names, deposits) and one state for undo,
+- the current count (barcodes, product names, deposits, month and whether you scanned or
+  entered the item manually) and one state for undo,
 - barcodes whose deposit you taught the app,
 - the crate deposit you chose, the crate sizes you saved and the ones you starred or used last,
 - product names of scanned items, as Open Food Facts answered them or as you typed them, with the
   day each was last used (at most 1000, in the file names.json; Settings › Saved names shows,
   renames and deletes them),
-- settings (design, sort order, "Only on this phone", whether notices were already shown); the language is kept by
+- settings (design, sort order, sounds, "Only on this phone", "Keep a history", whether notices were already
+  shown); the language is kept by
   Android itself from Android 13 on, below that in the app's own storage,
 - the statistics page: how many bottles and crates were counted, per deposit amount and per month,
   how many were scanned or added by hand,
 - only if you switch "Keep a history" on in Settings (it is off until then): for every list you reset,
-  one line with the date and time, the total, the number of items and the number of crates, at most
-  the last 500 (in the file history.json; no barcodes, no product names, no places). Statistics ›
-  Return history shows it and deletes it. Switched off, nothing new is saved; saved lines stay until
-  you delete them.
+  one line with an ID, local date, time, total and counts of items and crates. Return history under
+  Statistics shows the latest 500 entries and lets you delete them. To undo a reset, history.json
+  also keeps the entry it displaced. There are no barcodes, product names or places in the history.
+  Switching it off stops new entries and keeps existing ones until you delete them.
+
+Next to each of these files the app keeps its previous version (.bak) as a backup, and a copy of a
+file it found damaged (.damaged). Deleting the whole history, all saved names, all learned barcodes
+or the statistics removes both as well.
 
 This data may be included in your phone's backup if you turned backups on.
 
@@ -149,9 +156,10 @@ Schwesterdatenbanken Open Beauty Facts und Open Products Facts. Alle drei werden
 Verein Open Food Facts (Frankreich) betrieben; für alle drei gilt dieselbe Datenschutzerklärung:
 https://world.openfoodfacts.org/privacy
 
-Das geschieht einmal je Barcode und App-Start, auch bei Barcodes, die die App schon kennt, um ihren
-Namen zu zeigen; ein Barcode, dessen Namen die App schon auf dem Handy gemerkt hat (siehe unten), wird
-nicht noch einmal angefragt. Ohne Internet zählt die App trotzdem und zeigt die gemerkten Namen.
+Die App kann den Produktnamen auch bei bekanntem Pfandbetrag abfragen. Sie nutzt Antworten aus
+dem Zwischenspeicher. Wenn eine Anfrage scheitert oder die Antwort dort fehlt, kann sie erneut
+anfragen. Solange der Name unter „Gemerkte Namen“ steht, entfällt die Abfrage. Fehlt der
+Pfandbetrag, fragt die App dich dann direkt. Ohne Internet zählt sie weiter und zeigt gemerkte Namen.
 
 **Nur auf dem Handy:** Ist dieser Schalter (Einstellungen) an, verschickt die App gar nichts: kein
 Barcode geht an Open Food Facts oder seine Schwesterdatenbanken. Zählen, gelernte Barcodes und die
@@ -165,28 +173,35 @@ mitgelieferte Liste gehen wie gewohnt; neue Produkte bekommen keinen Namen.
   Standort macht, entscheidet diese App.
 - **Barcode kopieren** legt die Nummer in die Zwischenablage. **Auf Open Food Facts öffnen** öffnet die
   Produktseite in deinem Browser, nur wenn du darauf tippst; Pfand Counter selbst sendet nichts.
-- **Übersetzungsfehler melden** öffnet eine GitHub-Seite in deinem Browser. Verschickt wird erst,
-  wenn du dort selbst absendest.
+- **Übersetzungsfehler melden** öffnet eine GitHub-Seite in deinem Browser, die Sprache der App ist dort
+  schon eingetragen. Die Meldung geht erst ab, wenn du sie dort selbst absendest.
 
 ### Was auf dem Handy gespeichert wird
 
 Nur im privaten Speicher der App, für andere Apps nicht lesbar:
 
-- die aktuelle Zählung (Barcodes, Produktnamen, Pfandbeträge) und ein Stand zum Rückgängigmachen,
+- die aktuelle Zählung (Barcodes, Produktnamen, Pfandbeträge, Monat und ob du gescannt oder
+  von Hand gezählt hast) und ein Stand zum Rückgängigmachen,
 - Barcodes, deren Pfand du der App beigebracht hast,
 - das gewählte Kastenpfand, gespeicherte Kastengrößen und die markierten oder zuletzt benutzten,
 - Produktnamen gescannter Artikel, wie Open Food Facts sie geliefert oder du sie eingetippt hast, mit
   dem Tag der letzten Verwendung (höchstens 1000, in der Datei names.json; Einstellungen › Gemerkte
   Namen zeigt sie, benennt sie um und löscht sie),
-- Einstellungen (Design, Sortierung, „Nur auf dem Handy“, ob Hinweise schon gezeigt wurden); die Sprache verwaltet
+- Einstellungen (Design, Sortierung, Töne, „Nur auf dem Handy“, „Verlauf speichern“, ob Hinweise schon
+  gezeigt wurden); die Sprache verwaltet
   ab Android 13 Android selbst, darunter der App-Speicher,
 - die Statistik-Seite: wie viele Flaschen und Kästen gezählt wurden, je Pfandbetrag und Monat,
   wie viele gescannt und wie viele von Hand,
 - nur wenn du in den Einstellungen „Verlauf speichern“ einschaltest (bis dahin ist es aus): zu jeder
-  Liste, die du zurücksetzt, eine Zeile mit Datum und Uhrzeit, Summe, Zahl der Artikel und Zahl der
-  Kästen, höchstens die letzten 500 (in der Datei history.json; keine Barcodes, keine Produktnamen,
-  keine Orte). Statistik › Rückgabe-Verlauf zeigt und löscht ihn. Ausgeschaltet kommt nichts Neues
-  dazu; gespeicherte Zeilen bleiben, bis du sie löschst.
+  Liste, die du zurücksetzt, eine Zeile mit Kennung, lokalem Datum, Uhrzeit, Summe und Anzahl der
+  Artikel und Kästen. Unter Statistik › Rückgabe-Verlauf siehst du die letzten 500 Einträge und
+  kannst sie löschen. Für die Rücknahme des Zurücksetzens bewahrt history.json auch den dadurch
+  verdrängten Eintrag auf. Der Verlauf enthält keine Barcodes, Produktnamen oder Orte.
+  Ausgeschaltet kommt nichts Neues dazu. Gespeicherte Zeilen bleiben, bis du sie löschst.
+
+Neben jeder dieser Dateien hebt die App die vorige Fassung (.bak) als Sicherung auf, dazu eine Kopie
+einer Datei, die sie beschädigt vorfand (.damaged). Löschst du den ganzen Verlauf, alle gemerkten Namen,
+alle gelernten Barcodes oder die Statistik, verschwinden auch diese beiden.
 
 Diese Daten kann die Sicherungsfunktion deines Handys mitsichern, wenn du sie eingeschaltet hast.
 

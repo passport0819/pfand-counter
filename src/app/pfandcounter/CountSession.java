@@ -52,6 +52,28 @@ class CountSession {
                 ? value : null;
     }
 
+    /**
+     * Part of a row: how many pieces were counted in which month, by camera or by hand, and in which
+     * period of the statistics (C-011). A null month: from a list saved before this was kept.
+     */
+    static final class Booking {
+        final String month;
+        final boolean camera;
+        final long generation;
+        final int qty;
+
+        Booking(String month, boolean camera, long generation, int qty) {
+            this.month = month;
+            this.camera = camera;
+            this.generation = generation;
+            this.qty = qty;
+        }
+
+        boolean same(Booking b) {
+            return java.util.Objects.equals(month, b.month) && camera == b.camera && generation == b.generation;
+        }
+    }
+
     static class Line {
         final String code;
         String name;
@@ -60,6 +82,52 @@ class CountSession {
         boolean crate;
         /** LEARNED, LIST, HAND, CRATE, or null for a line saved before origins were kept. */
         String origin;
+        /** Newest last. For the user it stays one row; pieces not covered here are the oldest. */
+        private final List<Booking> bookings = new ArrayList<Booking>();
+
+        /** Every piece of the row, oldest booking first. */
+        List<Booking> bookings() {
+            int rest = qty;
+            for (Booking b : bookings) rest -= b.qty;
+            List<Booking> all = new ArrayList<Booking>(bookings);
+            if (rest > 0) all.add(0, new Booking(null, code.matches("[0-9]+"), 0, rest));
+            return all;
+        }
+
+        private void book(Booking b) {
+            if (b.month == null) return;
+            int n = b.qty, last = bookings.size() - 1;
+            // Only with the newest: joining an earlier one would change which piece goes first.
+            if (last >= 0 && bookings.get(last).same(b)) n += bookings.remove(last).qty;
+            bookings.add(new Booking(b.month, b.camera, b.generation, n));
+        }
+
+        /** One more by "+": booked now, by camera or hand as the newest piece was. Null at the row's limit. */
+        Booking plus(String month, long generation) {
+            List<Booking> all = bookings();
+            boolean camera = all.isEmpty() ? code.matches("[0-9]+") : all.get(all.size() - 1).camera;
+            if (!increase(1)) return null;
+            Booking b = new Booking(month, camera, generation, 1);
+            book(b);
+            return b;
+        }
+
+        /** Takes `amount` pieces off, the newest first, and tells where they were booked. */
+        List<Booking> take(int amount) {
+            List<Booking> all = bookings(), taken = new ArrayList<Booking>();
+            for (int i = all.size() - 1; i >= 0 && amount > 0; i--) {
+                Booking b = all.get(i);
+                int n = Math.min(amount, b.qty);
+                if (b.month != null) {
+                    bookings.remove(b);
+                    if (n < b.qty) bookings.add(new Booking(b.month, b.camera, b.generation, b.qty - n));
+                }
+                taken.add(new Booking(b.month, b.camera, b.generation, n));
+                qty -= n;
+                amount -= n;
+            }
+            return taken;
+        }
 
         Line(String code, String name, int cents, int qty, boolean crate) {
             this.code = code;
@@ -67,6 +135,13 @@ class CountSession {
             this.cents = cents;
             this.qty = qty;
             this.crate = crate;
+        }
+
+        // Reject the whole addition, including a full pack, rather than losing part on reload (C-027).
+        boolean increase(int amount) {
+            if (amount <= 0 || amount > MAX_QTY - qty) return false;
+            qty += amount;
+            return true;
         }
 
         int value() {
@@ -92,10 +167,25 @@ class CountSession {
 
     /** As above; `origin` (LEARNED …) says where the amount came from, the latest count's wins. */
     Line add(String code, String name, int cents, int qty, boolean crate, String origin) {
+        return add(code, name, cents, qty, crate, origin, null, false, 0);
+    }
+
+    Line add(String code, String name, int cents, int qty, boolean crate, String origin,
+             String month, boolean camera, long generation) {
+        return add(code, name, cents, qty, crate, origin, month, camera, generation, NOT_BLANK);
+    }
+
+    /** `names` tells the user's own name on a button's row from a stand-in. */
+    Line add(String code, String name, int cents, int qty, boolean crate, String origin,
+             String month, boolean camera, long generation, NameCheck names) {
+        if (qty <= 0 || qty > MAX_QTY) return null;
         for (Line l : lines) {
             if (sameCode(l.code, code) && l.cents == cents && l.crate == crate) {
-                l.qty += qty;
-                if (isBetterName(name, l.name)) l.name = name;
+                if (!l.increase(qty)) return null;
+                l.book(new Booking(month, camera, generation, qty));
+                // A button's row is named once: its next tap must not undo the user's own name (21.12.2026).
+                boolean button = !code.matches("[0-9]+") && names.isReal(l.name);
+                if (!button && isBetterName(name, l.name)) l.name = name;
                 if (origin(origin) != null) l.origin = origin;
                 lines.remove(l);
                 lines.add(0, l);
@@ -104,8 +194,18 @@ class CountSession {
         }
         Line l = new Line(code, name, cents, qty, crate);
         l.origin = origin(origin);
+        l.book(new Booking(month, camera, generation, qty));
         lines.add(0, l);
         return l;
+    }
+
+    // Check both parts of a full crate before touching either row (C-027).
+    boolean fits(String code, int cents, int qty, boolean crate) {
+        if (qty <= 0 || qty > MAX_QTY) return false;
+        for (Line l : lines) {
+            if (sameCode(l.code, code) && l.cents == cents && l.crate == crate) return qty <= MAX_QTY - l.qty;
+        }
+        return true;
     }
 
     /**
@@ -151,11 +251,11 @@ class CountSession {
     }
 
     /** As above; a new `origin` (the user's choice) when not null. */
-    void setDeposit(Line line, int cents, boolean crate, NameCheck names, String origin) {
+    boolean setDeposit(Line line, int cents, boolean crate, NameCheck names, String origin) {
         line.cents = cents;
         line.crate = crate;
         if (origin(origin) != null) line.origin = origin;
-        mergeDuplicates(names);
+        return mergeDuplicates(names);
     }
 
     void remove(Line line) {
@@ -167,22 +267,32 @@ class CountSession {
      * line takes the other's name when only that one is real, as add() never lets a stand-in
      * replace a real name (17.11.2026).
      */
-    private void mergeDuplicates(NameCheck names) {
+    private boolean mergeDuplicates(NameCheck names) {
+        boolean merged = true;
         for (int i = 0; i < lines.size(); i++) {
             for (int j = lines.size() - 1; j > i; j--) {
                 Line a = lines.get(i), b = lines.get(j);
                 if (sameCode(a.code, b.code) && a.cents == b.cents && a.crate == b.crate) {
-                    a.qty += b.qty;
+                    // Both lines were already counted. Keep them separate if combining would lose items (C-027).
+                    if (!a.increase(b.qty)) {
+                        merged = false;
+                        continue;
+                    }
+                    a.bookings.addAll(0, b.bookings); // b is the older row; the sort puts the newest last
+                    a.bookings.sort(java.util.Comparator.comparingLong((Booking x) -> x.generation)
+                            .thenComparing(x -> x.month));
                     if (!names.isReal(a.name) && names.isReal(b.name)) a.name = b.name;
                     if (a.origin == null) a.origin = b.origin;
                     lines.remove(j);
                 }
             }
         }
+        return merged;
     }
 
-    int totalCents() {
-        int sum = 0;
+    // Each line fits an int, but their sum need not (C-027).
+    long totalCents() {
+        long sum = 0;
         for (Line l : lines) sum += l.value();
         return sum;
     }
@@ -199,18 +309,18 @@ class CountSession {
         return text.toString();
     }
 
-    private Map<Integer, Integer> perValue(boolean crates) {
-        Map<Integer, Integer> perValue = new TreeMap<Integer, Integer>(Collections.<Integer>reverseOrder());
+    private Map<Integer, Long> perValue(boolean crates) {
+        Map<Integer, Long> perValue = new TreeMap<Integer, Long>(Collections.<Integer>reverseOrder());
         for (Line l : lines) {
             if (l.crate != crates) continue;
-            Integer n = perValue.get(l.cents);
+            Long n = perValue.get(l.cents);
             perValue.put(l.cents, (n == null ? 0 : n) + l.qty);
         }
         return perValue;
     }
 
-    private static void append(StringBuilder text, Map<Integer, Integer> perValue, String suffix) {
-        for (Map.Entry<Integer, Integer> e : perValue.entrySet()) {
+    private static void append(StringBuilder text, Map<Integer, Long> perValue, String suffix) {
+        for (Map.Entry<Integer, Long> e : perValue.entrySet()) {
             if (text.length() > 0) text.append("  ·  ");
             text.append(e.getValue()).append(" × ")
                     .append(String.format(Locale.GERMANY, "%.2f", e.getKey() / 100.0)).append(suffix);
@@ -218,14 +328,14 @@ class CountSession {
     }
 
     /** Bottles only; crates are counted by crateCount(). */
-    int itemCount() {
-        int n = 0;
+    long itemCount() {
+        long n = 0;
         for (Line l : lines) if (!l.crate) n += l.qty;
         return n;
     }
 
-    int crateCount() {
-        int n = 0;
+    long crateCount() {
+        long n = 0;
         for (Line l : lines) if (l.crate) n += l.qty;
         return n;
     }
@@ -247,12 +357,23 @@ class CountSession {
                 o.put("name", l.name == null ? "" : l.name);
                 o.put("c", l.cents);
                 o.put("q", l.qty);
-                if (l.crate) o.put("k", "crate");
+                // A former crate may now be a bottle despite its old button code (C-010).
+                o.put("k", l.crate ? "crate" : "bottle");
+                JSONArray booked = new JSONArray();
+                for (Booking b : l.bookings) {
+                    JSONObject x = new JSONObject();
+                    x.put("month", b.month);
+                    x.put("camera", b.camera);
+                    x.put("generation", b.generation);
+                    x.put("q", b.qty);
+                    booked.put(x);
+                }
+                if (booked.length() > 0) o.put("booked", booked);
                 if (l.origin != null) o.put("o", l.origin);
                 arr.put(o);
             }
         } catch (JSONException e) {
-            Log.w(Store.TAG, "cannot serialise session", e);
+            Log.w(Store.TAG, Store.failure("cannot serialise session", e));
         }
         return arr;
     }
@@ -271,7 +392,7 @@ class CountSession {
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o == null) {
-                skipped.entry("line " + i + ": not an object", null);
+                skipped.entry();
                 continue;
             }
             String code = o.optString("code", "");
@@ -279,25 +400,41 @@ class CountSession {
             // Lists from before the count was stored have no "q": one each, as then.
             double qty = o.has("q") ? o.optDouble("q", Double.NaN) : 1;
             if (code.isEmpty()) {
-                skipped.entry("line " + i + ": no code", null);
+                skipped.entry();
                 continue;
             }
             if (!(cents >= 0 && cents <= MAX_CENTS && cents == Math.rint(cents))) {
-                skipped.entry("line " + i + ": amount " + o.optString("c", "missing"), null);
+                skipped.entry();
                 continue;
             }
             if (!(qty >= 1 && qty <= MAX_QTY && qty == Math.rint(qty))) {
-                skipped.entry("line " + i + ": count " + o.optString("q", "missing"), null);
+                skipped.entry();
                 continue;
             }
             // Lists saved before crates were marked: the crate button's line was called "crate".
-            boolean crate = "crate".equals(o.optString("k", "")) || code.equals("crate");
+            boolean crate = o.has("k") ? "crate".equals(o.optString("k", "")) : code.equals("crate");
             Line line = new Line(code, o.optString("name", ""), (int) cents, (int) qty, crate);
             // Optional since 18.11.2026: missing or unknown means "not known", never a skipped line.
             line.origin = origin(o.optString("o", ""));
+            readBookings(o.optJSONArray("booked"), line);
             s.lines.add(line);
         }
         return s;
+    }
+
+    /** Damaged bookings never cost the row: what they do not cover counts as booked by an older version. */
+    private static void readBookings(JSONArray booked, Line line) {
+        long left = line.qty;
+        for (int i = 0; booked != null && i < booked.length(); i++) {
+            JSONObject b = booked.optJSONObject(i);
+            if (b == null) continue;
+            String month = b.optString("month", "");
+            long n = b.optLong("q", 0);
+            if (n < 1 || n > left || !Stats.MONTH_KEY.matcher(month).matches()) continue;
+            left -= n;
+            line.book(new Booking(month, b.optBoolean("camera", false),
+                    Math.max(0, b.optLong("generation", 0)), (int) n));
+        }
     }
 
     /** Store.Parser for the list files (current.json, undo.json); not a JSON array throws. */

@@ -1,0 +1,188 @@
+# Drinks of the list shipped with version 1.3.1 that the Open Food Facts export of 01.12.2026 no
+# longer has among the German drinks (one is still there without its volume in litres).
+# tools/seed-build.py keeps them, so the app does not start asking about bottles it already knew.
+# Any amount or veto from the current export or from data/geprueft.tsv wins over a line here.
+# code<TAB>cents<TAB>name
+# barcodes and product names: (c) Open Food Facts contributors, Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+# this list as a whole is made available under the ODbL 1.0, separately from the app's GPL-3.0 code
+0016229901141	25	Foco Coconut Juice
+0613008715267	25	Arizona Green Tea with Ginseng and Honey
+0889392010190	25	CELSIUS Peach Vibe Sparkling White Peach Editi
+10576403	25	Volvic Hibiskus
+20917609	25	Lidl Kong Strong Wild Power Energy Drink Sugar
+3057640257773	25	Volvic Eau Minérale Naturelle
+3057640257858	25	Volvic Eau minérale naturelle volcanique
+3057640376498	25	Danone Volvic Tee Pfirsich 1,5 L EW
+3068320040127	25	Evian Natural mineral water
+3068320084602	25	Evian Mineralwasser, PET, 1.5L
+3068320120263	25	Evian
+3124480184344	25	Orangina et sa pulpe
+3502110008329	25	Pepsi 1,5L
+3502110009357	25	Pepsi Max
+3664320011510	25	Quézac L\'originale
+4000140700583	15	Schweppes Russian Wild Berry
+4000140703881	25	Orangina original
+4000140714900	25	Schweppes Virgin Mojito
+4001513007704	25	Gerolsteiner Medium 1,5 Liter
+4002103295686	25	ERDINGER alkoholfrei (Dose)
+4002846034504	15	Berentzen Mio Mio Mate Original
+4002846034894	15	Mio Mio GmbH Lemon +
+4002971842708	15	Almighurt Fantasie - Vanilla-Himbeere
+4004042410212	15	Azur wasser
+4004191015863	25	Rabenhorst Lernstark
+4005249061702	8	Veltins Pülleken
+4005720000862	25	Volvic Tee Zitrone 1,5 L EW
+4007656063263	25	Vitrex Naturelle - Natürliches Mineralwasser o
+4008287054026	8	Krombacher Pils
+4008287959192	25	Drinks & More GmbH & Co. KG Knabe Malz
+4009228022050	15	Hirschquelle Heilwasser
+4009228105920	25	Teinacher Schorle Apfel-Johannisbeere
+4009491022023	25	Valensina Mildes-Frühstück Multi-Vitamin
+4009491022047	25	ALDI VALENSINA Multivitaminsaft
+4012852001797	8	Neumarkter Lammsbräu Bio Glutenfrei Zitrone al
+4014086093333	25	5,0 Original Bier
+4014086093364	25	5,0 Original Pils
+4014388001036	8	Radeberger Pilsner
+4017194009418	15	Demeter Frische Schlagsahne
+4017943110075	15	Landpark Bio-Quelle Bio-Limo Orange
+4022396000026	8	Herzoglich Bayerisches Brauhaus Tegernsee Tege
+4025127020683	25	Effect Zero
+4046700001080	25	Schwarzwald Haltbare Weidemilch
+4046700500965	15	Schwarzwaldmilch BIO Frische Vollmilch
+4046700500972	15	Schwarzwaldmilch Bio Frische fettarme Milch 🍀
+4048517701818	25	hohes C Orangensaft PETE 1 0.25€ Pfand hohes C
+4048517701924	25	Hohes C E/Milde Orange
+4048517701955	25	Eckes-Granini Hohes C Multivitamin
+4048517742682	25	granini Die Limo Orange-Lemongras
+4048517746161	25	Hohes C Plus Sonnenvitamin D
+4053400208527	8	Radeberger Pilsner Alkoholfrei
+4056489181415	25	Solevita Organic Ginger Turmeric Shot
+4056489577874	25	Solevita Bio Ingwer Kurkuma Shot
+4056489578383	25	Lidl Apfel Nektar
+4056489963356	25	Naturis Refresco sabor mora frambuesa &hibisco
+4056489973157	25	Freeway Eistee Zitrone
+4060800178008	25	Pepsi Max
+4060800178602	25	Rockstar Super Sours Energy Drink Green Apple
+4060800178701	25	PepsiCo Rockstar Sour Raspberry Flavour
+4061458202022	25	River Cola Classic 0,33 Dose
+4061458212311	25	Aldi Winterbock
+4061458252676	25	Quellbrunn Sprudel / Mineralwasser
+4061463049469	25	Aldi Bio Limonade mit Zitronen-Holunderbeeren-
+4062139002214	25	Pepsi zero zucker
+4066600611981	8	Paulaner Weissbier
+4066600941910	8	Paulaner Hefeweissbier Alkoholfree 0,5l flaske
+4069365771235	25	Flying Power Edition - Waldbeere Sugarfree
+4072700005780	25	Spaten Münchner Hell
+4101090000638	15	Staatl. Fachingen Wasser; Staatl.Faching. Medi
+4102430015107	8	Bitburger Pilsener Steinie
+4102560010072	15	RhönSprudel Naturell
+4104060011245	15	Andechser Natur Jogurt mild - Natur 3,8 % Fett
+4104450003270	15	deit Orange
+4105250029002	8	Augustiner-Bräu Augustiner Alkoholfrei Hell
+41058145	8	Ur-Krostitzer Pilsner
+4106060049280	15	Beutelsbacher Birne-Apfel Direktsaft
+42042143	15	Engelbert Medium
+42140818	25	Holsten Pilsener Premium
+42141150	25	Quellbrunn Mineralwasser Classic
+42143536	25	Freeway Cola
+42143574	25	Saskia Quelle Wörth am Rein Mineralwasser Medi
+42143772	25	Freeway Orange
+42143895	25	Freeway MixxMax Cola & Orange
+42149668	25	Surf Cola Zero
+42201984	25	Surf Mineralwasser medium
+42268932	8	Giesinger münchner hell
+42287964	25	Netto Marken Discount Naturalis Classic
+42287971	25	Naturalis - Still
+42287988	25	Naturalis Mineralwasser Medium
+42376101	25	Saskia Mineralwasser still
+42376118	25	Saskia Mineralwasser Still
+42376149	25	Saskia Mineralwasser Mediums
+42401186	25	Lidl A+C+E Vitamingetränk
+4250350527238	25	Body Attack Protein Coffee
+4250616685351	25	Knabe Kola - Null Zucker
+4260248223616	8	Chiemseer Helles Bier
+4260416220010	25	Spezi Energy
+4260469790256	8	Finne Beach Brew
+4260604750053	8	Simsseer Braumanufaktur Stephanskirchener Zwic
+4260705333599	25	Super Pop Pomegranate Raspberry
+4260742810053	25	ROY Cucumber & Mint Kombucha
+4311501733066	25	Edeka Fruchtliebe - Milder Multi
+4311501733424	25	Edeka Fruchtliebe - Cranberry
+4311596435944	25	GUT&GÜNSTIG Mineralwasser
+4311596435968	25	G&G Mineralwasser medium 6er Pack
+4311596435982	25	Gut Gunstig Mineralwasser, still
+4311596436125	25	Gut & Günstig Zitrone
+4311596447893	25	Edeka Cola Zero
+4311596488100	25	BoosterVeritas Vertriebsges. Booster Absolute 
+4316268611350	25	BioBio Orangensaft
+4337185151453	25	K-Classic Natürliches Mineralwasser medium
+4337256302869	25	Rewe Beste Wahl Orange mit Fruchtfleisch 100% 
+4337256324410	25	ja! Orangenlimonade zero
+5000112514124	25	Fanta Exotic 0,33 Dose
+5000112546415	25	Coca-Cola Original
+5000112546439	25	Coca Cola light
+5000112547412	25	Coca-Cola Company Coca-Cola Rot / Đỏ
+5000112548068	25	Coca-Cola Classic
+5000112548242	25	Lift Apfel-Schorle
+5000112554359	25	Coca-Cola zéro
+5000112558265	25	Coca-Cola Zero
+5000112576009	25	Coca-Cola Zero
+5000112604450	25	Coca-Cola Cola Zero
+5000213101223	25	Bière Brune Draught 4,2% GUINNESS
+5056784908754	25	Monster Energy Zero Sugar VR 46
+5060335635235	25	Monster Energy Assault
+5060335635242	25	Monster Energy Monster Energy Absolutely Zero
+5060337507608	25	Monster Rehab Tea + Peach
+5060517883607	25	Monster Paradise
+5060517888510	25	Monster Juiced
+5060639126897	25	Monster Energy Company Ultra Paradise
+5060751212249	25	Monster Ultra Fiesta Mango Flavour
+5060896622132	25	Monster Energy Nitro
+5060947541153	25	Monster Ultra Rosa Zero Zucker
+5060947549555	25	Monster Energy Zero Sugar
+5061013941815	25	Monster Energy Ultra Peachy Keen
+5061013944809	25	Monster Energy Bad Apple
+5410228292876	8	Corona Cero 0,0%
+5449000000286	25	Coca-Cola Coca Cola
+5449000006271	15	Fanta orange
+5449000011527	25	COCA-COLA SERVICES SA/NV fanta Orange 0,33
+5449000017888	15	Coca-Cola 1 Liter
+5449000017918	15	Fanta Orange
+5449000017932	15	Sprite
+5449000025173	25	Coca-Cola Less Sugar
+5449000052926	25	Fanta orange 1.5l
+5449000101549	15	EDEKA Hayunga Getränke Coca-Cola Vanilla Coca-
+5449000130389	25	Coca-Cola Coca Cola
+5449000131843	25	COCA-COLA SERVICES SA/NV Coca-Cola Zero
+5449000133335	25	Coca-Cola Zero
+5449000134264	15	Coca-Cola Zero
+5449000146571	25	Vio BIO LIMO Orange
+5449000171771	25	COCA-COLA SERVICES SA/NV Aquarius zero
+5449000187390	15	Coca-Cola Zero Sugar koffeinfrei
+54490123	15	Coca-Cola
+54491014	25	Coca-Cola Company Cocacola mini original taste
+56529562	25	Red Bull
+5900497310338	25	Pepsi, Cola
+7610097111188	25	Rivella Rot Original
+7616200083502	25	Feldschlösschen Panache Bilz No Alcohol
+7640150491001	25	El Tony Mate
+8000845065457	25	Fonti di Crodo Freedea mojito soda il mojito a
+80015529	25	Levissima Aqua Naturale
+8002270015380	25	Nestlé S. Pellegrino
+80145424	25	Oran-Soda Oran Soda
+80145455	25	Freedea Lemon soda la limonata solo da limoni 
+8017596057105	25	Eurospin Acqua naturale naturale
+8410494300043	25	Pepsi Max zeri
+8410569510001	25	Amstel Cerveza rubia Radler 0,0% con zumo natu
+8410569615614	25	Cerveza Amstel Radler
+8711900013992	25	boisson énergisante regular 250ml rodeo can
+8712000900663	8	Heineken Bier
+8718612005444	25	Arizona Green Tea with Honey & Lemon
+9002490200220	25	Red Bull Sugarfree
+9002490205973	25	25 cl Red Bull - Energy Drink
+90162565	25	Red Bull Energydrink Classic
+9028800638590	25	Gösser Natur-Radler Alkoholfrei
+90357473	25	Coke ZERO Cocacola mini zero sugar
+90415296	25	Red Bull GmbH RedBull zero
+90446832	25	Red Bull Kaktusfrucht
+90474323	25	Red Bull The Lilac Edition Sugarfree

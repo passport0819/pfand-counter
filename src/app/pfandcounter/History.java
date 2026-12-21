@@ -7,10 +7,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -27,17 +27,48 @@ class History {
     static final String CSV_HEADER = "date,total_eur,items,crates";
 
     static final class Entry {
-        /** When the list was reset, in milliseconds; unique, so it also names the entry. */
+        // A clock correction must never move later resets into the future (C-026).
+        final long id;
         final long time;
-        final int cents;
-        final int items;
-        final int crates;
+        final LocalDate day;
+        final long cents;
+        final long items;
+        final long crates;
 
-        Entry(long time, int cents, int items, int crates) {
+        Entry(long id, long time, LocalDate day, long cents, long items, long crates) {
+            this.id = id;
             this.time = time;
+            this.day = day;
             this.cents = cents;
             this.items = items;
             this.crates = crates;
+        }
+
+        // Old files have no local day. Keep converting those at display time (C-026).
+        LocalDate date(ZoneId zone) {
+            return day != null ? day : localDay(time, zone);
+        }
+
+        JSONObject toJson() throws JSONException {
+            JSONObject x = new JSONObject();
+            x.put("id", id);
+            x.put("t", time);
+            if (day != null) x.put("day", day.toString());
+            x.put("c", cents);
+            x.put("i", items);
+            x.put("k", crates);
+            return x;
+        }
+
+        static Entry fromJson(JSONObject x) throws JSONException {
+            long time = x.getLong("t"), id = x.optLong("id", time);
+            long cents = x.getLong("c"), items = x.getLong("i"), crates = x.getLong("k");
+            // Leave room for all MAX rows even when the file is damaged (C-027).
+            long limit = Long.MAX_VALUE / MAX;
+            if (time <= 0 || id <= 0 || id > limit || cents < 0 || items < 0 || crates < 0
+                    || cents > limit || items > limit || crates > limit) throw new JSONException("entry");
+            String day = x.optString("day", "");
+            return new Entry(id, time, day.isEmpty() ? null : LocalDate.parse(day), cents, items, crates);
         }
     }
 
@@ -49,29 +80,56 @@ class History {
      */
     long pending;
 
-    /** Adds the entry for a reset; the oldest go once there are more than MAX. Returns it. */
-    Entry add(long now, int cents, int items, int crates) {
-        long last = entries.isEmpty() ? 0 : entries.get(entries.size() - 1).time;
-        Entry e = new Entry(Math.max(now, last + 1), Math.max(0, cents), Math.max(0, items), Math.max(0, crates));
+    // Only the most recent reset can be undone. Its displaced row is outside the visible history (C-025).
+    private Entry displaced;
+
+    Entry add(long now, long cents, long items, long crates) {
+        return add(now, cents, items, crates, ZoneId.systemDefault());
+    }
+
+    Entry add(long now, long cents, long items, long crates, ZoneId zone) {
+        long last = entries.isEmpty() ? 0 : entries.get(entries.size() - 1).id;
+        Entry e = new Entry(last + 1, now, localDay(now, zone),
+                Math.max(0, cents), Math.max(0, items), Math.max(0, crates));
         entries.add(e);
-        while (entries.size() > MAX) entries.remove(0);
-        pending = e.time;
+        displaced = entries.size() > MAX ? entries.remove(0) : null;
+        pending = e.id;
         return e;
     }
 
-    /** A reset that made no entry (switch off): an "Undo reset" then has nothing to take back. */
+    /** A reset made no entry or a new count ended the chance to undo it. */
     void noEntry() {
         pending = 0;
+        displaced = null;
+    }
+
+    /** To try a change on, so a failed save leaves this one as the disk has it. */
+    History copy() {
+        History h = new History();
+        h.entries.addAll(entries);
+        h.pending = pending;
+        h.displaced = displaced;
+        return h;
+    }
+
+    void finishReset(Store store) {
+        boolean open = pending != 0;
+        noEntry();
+        // On the disk too: the extra row goes when undo expires (C-025), and a later reset whose
+        // history cannot be saved must not find this entry's number again.
+        if (open) save(store);
     }
 
     /** "Undo reset": the entry the last reset made goes. True when there was one. */
     boolean undoReset() {
         long id = pending;
-        pending = 0;
+        Entry restore = displaced;
+        noEntry();
         if (id == 0) return false;
         for (int i = entries.size() - 1; i >= 0; i--) {
-            if (entries.get(i).time == id) {
+            if (entries.get(i).id == id) {
                 entries.remove(i);
+                if (restore != null) entries.add(0, restore);
                 return true;
             }
         }
@@ -84,7 +142,7 @@ class History {
 
     void clear() {
         entries.clear();
-        pending = 0;
+        noEntry();
     }
 
     long totalCents() {
@@ -102,8 +160,8 @@ class History {
 
     // --- export ----------------------------------------------------------------
 
-    static String day(long millis, ZoneId zone) {
-        return Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().toString();
+    private static LocalDate localDay(long millis, ZoneId zone) {
+        return Instant.ofEpochMilli(millis).atZone(zone).toLocalDate();
     }
 
     static String euros(long cents) {
@@ -121,7 +179,7 @@ class History {
     String toCsv(ZoneId zone) {
         StringBuilder sb = new StringBuilder(CSV_HEADER).append("\r\n");
         for (Entry e : entries) {
-            sb.append(csvField(day(e.time, zone))).append(',')
+            sb.append(csvField(e.date(zone).toString())).append(',')
                     .append(euros(e.cents)).append(',')
                     .append(e.items).append(',')
                     .append(e.crates).append("\r\n");
@@ -136,19 +194,13 @@ class History {
         try {
             JSONObject o = new JSONObject();
             JSONArray a = new JSONArray();
-            for (Entry e : entries) {
-                JSONObject x = new JSONObject();
-                x.put("t", e.time);
-                x.put("c", e.cents);
-                x.put("i", e.items);
-                x.put("k", e.crates);
-                a.put(x);
-            }
+            for (Entry e : entries) a.put(e.toJson());
+            if (displaced != null) o.put("displaced", displaced.toJson());
             o.put("entries", a);
             o.put("pending", pending);
             return store.write(FILE, o.toString());
         } catch (JSONException e) {
-            Log.w(Store.TAG, "cannot build history.json", e);
+            Log.w(Store.TAG, Store.failure("cannot build history.json", e));
             return false;
         }
     }
@@ -167,23 +219,25 @@ class History {
         if (a != null) {
             for (int i = 0; i < a.length(); i++) {
                 try {
-                    JSONObject x = a.getJSONObject(i);
-                    long t = x.getLong("t");
-                    int c = x.getInt("c"), n = x.getInt("i"), k = x.getInt("k");
-                    if (t <= 0 || c < 0 || n < 0 || k < 0) throw new JSONException("entry " + i);
-                    h.entries.add(new Entry(t, c, n, k));
+                    h.entries.add(Entry.fromJson(a.getJSONObject(i)));
                 } catch (JSONException | RuntimeException e) {
-                    skipped.entry("history " + i, e);
+                    skipped.entry();
                 }
             }
         }
-        Collections.sort(h.entries, new Comparator<Entry>() {
-            @Override public int compare(Entry x, Entry y) {
-                return Long.compare(x.time, y.time);
-            }
-        });
+        // Legacy IDs are timestamps. New IDs preserve insertion order even after a clock change.
+        h.entries.sort((x, y) -> Long.compare(x.id, y.id));
         while (h.entries.size() > MAX) h.entries.remove(0);
         h.pending = Math.max(0, o.optLong("pending", 0));
+        JSONObject old = o.optJSONObject("displaced");
+        if (old != null && h.entries.size() == MAX && h.entries.get(MAX - 1).id == h.pending) {
+            try {
+                Entry e = Entry.fromJson(old);
+                if (e.id < h.entries.get(0).id) h.displaced = e;
+            } catch (JSONException | RuntimeException e) {
+                skipped.entry();
+            }
+        }
         return h;
     }
 }

@@ -3,21 +3,10 @@
 Turns the harvested Open Food Facts records into res/raw/deposits.tsv — the list the app
 ships with, so it asks fewer questions on day one.
 
-Only two classes are written, and only where the answer is defensible:
-
-  25 cents  every beverage CAN sold in Germany. Single-use deposit is law
-            (VerpackDG § 46, formerly VerpackG § 31): 0.25 EUR on single-use drink
-            containers from 0.1 to 3 litres. Cans are never reusable, so this needs no guessing.
-   8 cents  GLASS BOTTLED BEER with a German article number (EAN 400-440).
-            Not law but the pooled-bottle custom (GDB): 0.08 EUR up to 0.5 l.
-            Known exception: swing-top bottles cost 0.15 EUR — brands listed in
-            SWING_TOP below are therefore skipped rather than shipped wrong.
-
-Everything else (PET, glass water/soft drinks, juice, imports) stays out: from the
-packaging data alone it cannot be told apart, and a wrong number in the list is worse
-than one question to the user.
+Statements, packaging rules, manufacturer patterns and manual checks produce amounts.
+Manual requests to ask always win. A separate table records the winning rule (C-034, C-035).
 """
-import glob, json, os, re, sys
+import glob, hashlib, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import syrup_rule  # noqa: E402
@@ -84,9 +73,13 @@ def norm_code(code):
         code = "0" + code
     return code if len(code) in (8, 13) and gtin_ok(code) else None
 
+# Same pattern as MakerHint.VOLUME in the app: a number starts only where no digit stands
+# before it and takes its digits whole, so a long digit run cannot backtrack (Python 3.11+).
+VOLUME = re.compile(r"((?<![0-9])[0-9]++(?:\.[0-9]++)?|\.[0-9]++)\s*+(l|liter|litre|ml|cl)(?![a-zäöüß0-9_])")
+
 def litres(quantity):
     q = (quantity or "").lower().replace(",", ".")
-    m = re.search(r"([0-9]*\.?[0-9]+)\s*(l|liter|litre|ml|cl)\b", q)
+    m = VOLUME.search(q)
     if not m:
         return None
     value, unit = float(m.group(1)), m.group(2)
@@ -104,15 +97,19 @@ def litres(quantity):
 # "Pfandflasche" is NOT in here. It only says the bottle carries a deposit — single-use PET
 # says it too ("1 PET-Pfandflasche. Rückgabe." on a juice and a milk drink). Found
 # 22.09.2026: it turned those into 0.15 reusable bottles, in the list and in the controls.
-SAYS_REUSABLE = re.compile(r"mehrweg|reusable", re.I)
+# Keep a veto separate from missing data so shape rules cannot undo it (C-019).
+EXCLUDED, CONFLICT = "excluded", "conflict"
+SAYS_REUSABLE = re.compile(r"mehrweg|re-?usable|wiederverwendbar", re.I)
 # Found 22.09.2026: a swing-top beer said "Bügelverschluss" in its packaging, not in its name,
 # and went out at 0.08 instead of 0.15.
 SAYS_SWING_TOP = re.compile(r"b[uü]gel|swing.?top", re.I)
-SAYS_SINGLE_USE = re.compile(r"einweg|single.use", re.I)
+SAYS_SINGLE_USE = re.compile(
+    r"einweg|single[-\s]*use|no[nt][-\s]*(?:returnable|re-?usable|refillable)|nicht[-\s]+(?:wiederverwendbar|mehrweg)", re.I)
 # Soft-drink categories for the small-bottle case in stated_deposit (not beer, not water or juice).
 SOFT_DRINK = re.compile(r"soda|lemonade|limonade|cola|iced-tea|eistee|tea-based|malt|malz|fassbrause|"
                         r"energy|ginger|tonic|bitter-lemon|mate", re.I)
-SAYS_NO_DEPOSIT = re.compile(r"pfandfrei|ohne pfand|deposit.free", re.I)
+SAYS_NO_DEPOSIT = re.compile(
+    r"pfand[-\s]*frei|(?:kein|ohne)[-\s]+pfand|no[-\s]+deposit|deposit[-\s]*free", re.I)
 # A stand-up pouch or a tube bag carries no deposit (§ 46 VerpackDG: "Folien-Standbodenbeutel",
 # "Getränke-Polyethylen-Schlauchbeutel"), even when its data says "Einweg". Found 27.09.2026: a
 # pouch labelled "Einweg-Trinkpäckchen" went out at 0.25. Same words as the app's maker hint
@@ -132,18 +129,26 @@ def flatten(value):
         return " ".join(flatten(v) for v in value.values())
     return str(value)
 
-def stated_deposit(product, volume, categories):
+def stated_deposit(product, volume, categories, name=None):
     """
-    The deposit the data states outright, or None when it says nothing — or two things at once.
+    An amount, EXCLUDED, CONFLICT or None when nothing is stated (C-019).
     "Mehrweg" alone does not give the amount, so the customary split still applies: a German
     glass beer bottle up to 0.5 l is 0.08, everything else reusable is 0.15.
+    name replaces the record's own name in the swing-top check (a nameless record of a known drink).
     """
     text = " ".join(flatten(product.get(k)) for k in
-                    ("labels_tags", "packaging_text", "packaging_recycling_tags", "packaging"))
-    if not text or SAYS_NO_DEPOSIT.search(text) or SAYS_POUCH.search(text):
-        return None
-    reusable, single = bool(SAYS_REUSABLE.search(text)), bool(SAYS_SINGLE_USE.search(text))
-    if reusable == single:            # nothing said, or both said — not a statement
+                    ("labels_tags", "packaging_text", "packaging_recycling_tags", "packaging",
+                     "packaging_tags", "packagings", "product_name"))
+    # Even noisy label text can veto a guess. Keep the stricter amount rule below (C-019).
+    label = flatten(product.get("ingredients_text"))
+    if SAYS_NO_DEPOSIT.search(text) or SAYS_POUCH.search(text) or SAYS_NO_DEPOSIT.search(label):
+        return EXCLUDED
+    # Strip the whole negative phrase before looking for a positive statement (C-019).
+    reusable = SAYS_REUSABLE.search(SAYS_SINGLE_USE.sub(" ", text))
+    single = SAYS_SINGLE_USE.search(text)
+    if reusable and (single or LABEL_SINGLE_USE_25.search(label)):
+        return CONFLICT
+    if not reusable and not single:
         return None
     if single:
         return 25
@@ -151,7 +156,7 @@ def stated_deposit(product, volume, categories):
     # skipped the swing-top check that the derived rules have, and shipped a swing-top beer
     # at 0.08. A stated "Mehrweg" settles THAT it is reusable, not for how much — a swing-top
     # bottle is 0.15, so those brands take the 0.15 branch instead of being dropped.
-    if any(brand in name_of(product).lower() for brand in SWING_TOP) \
+    if any(brand in (name or name_of(product)).lower() for brand in SWING_TOP) \
             or SAYS_SWING_TOP.search(text):
         return 15
     if is_beer(categories) and is_glass_bottle(product) and volume and volume <= 0.5:
@@ -164,17 +169,17 @@ def stated_deposit(product, volume, categories):
     # Reusable and above 1 l, but no glass named: measured 28.09.2026, 1 of 10 such products is really
     # 0.15 — most are single-use PET whose entry says "Mehrweg" by mistake. Not a statement to trust.
     if volume and volume > 1.0 and not is_glass_bottle(product):
-        return None
+        return EXCLUDED
     # Small reusable soft drinks (colas, lemonades, iced tea, malt drinks) without a glass entry: the
     # same pooled 0.08 / 0.15 split as the small glass bottles below. Measured 28.09.2026: 6 of 9 are 0.08.
     if volume and volume <= 0.33 and SOFT_DRINK.search(" ".join(categories)):
-        return None
+        return EXCLUDED
     # Small reusable glass says "Mehrweg" but not how much. Measured 22.09.2026 on bottles with
     # a known deposit: up to 0.33 l, 25 of 32 are 0.08 (colas, lemonades and Kölsch in the pooled
     # bottle), not 0.15. The maintainer decided the same day: do not guess these any more — leave
     # them to the app's question. Above 0.5 l, 36 of 36 are 0.15.
     if is_glass_bottle(product) and volume and volume <= 0.33:
-        return None
+        return EXCLUDED
     return 15
 
 # The label text (ingredients_text, read off the photos by OCR) states the deposit on 69 German
@@ -266,29 +271,60 @@ def pattern_key(code, product, volume):
     material = "glass" if materials & GLASS else "plastic" if materials & PLASTIC else None
     return (code[:7], material, round(volume, 2)) if material else None
 
-def learn_patterns():
+def raw_lines(path, expected):
+    """Check the very bytes consumed on each pass, even across a concurrent harvest (C-036)."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as source:
+        for line in source:
+            digest.update(line)
+            yield line.decode("utf-8")
+    if expected is not None and digest.hexdigest() != expected:
+        sys.exit("Harvest mismatch. Run tools/seed-from-parquet.sh again.")
+
+
+def learn_patterns(expected=None, blocked=None, known_before=None):
     """
     What each maker states for a material and size. Used only where at least PATTERN_MIN of
     its products agree and none disagrees. Measured 22.09.2026 by leaving each stated product
     out and predicting it from the others: 249 of 254 right (98.0 %); it reaches 242 of the
     products the other rules leave open. The maintainer decided the same day to use it.
+    known_before gives a nameless record its earlier name, as in main(), so both passes agree.
     """
-    seen = {}
-    for line in open(RAW, encoding="utf-8"):
+    seen, amounts = {}, {}
+    if blocked is None:
+        blocked = set()
+    for line in raw_lines(RAW, expected):
         try:
             p = json.loads(line)
         except Exception:
             continue
         volume = litres(p.get("quantity"))
         cats = p.get("categories_tags") or []
+        code = norm_code(p.get("code"))
+        name = name_of(p) or (known_before or {}).get(code, (None, ""))[1]
+        stated = stated_deposit(p, volume, cats, name)
+        if code and stated in (EXCLUDED, CONFLICT):
+            # A missing volume on a second record must not hide a veto (C-019).
+            blocked.add(code)
+            continue
         if volume is None or not (0.1 <= volume <= 3.0) or any(c in cats for c in EXCLUDE_CATEGORIES):
             continue
-        stated = stated_deposit(p, volume, cats)
-        key = pattern_key(norm_code(p.get("code")), p, volume)
-        if stated is not None and key:
-            seen.setdefault(key, {}).setdefault(stated, 0)
-            seen[key][stated] += 1
-    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1 and sum(v.values()) >= PATTERN_MIN}
+        if not code or stated is None:
+            continue
+        # A second record must neither undo a veto nor count as another product (C-019, C-020).
+        if amounts.setdefault(code, stated) != stated:
+            blocked.add(code)
+            continue
+        key = pattern_key(code, p, volume)
+        if key:
+            seen.setdefault(key, set()).add(code)
+    patterns = {}
+    for key, codes in seen.items():
+        codes -= blocked
+        votes = {amounts[c] for c in codes}
+        if len(votes) == 1 and len(codes) >= PATTERN_MIN:
+            patterns[key] = votes.pop()
+    return patterns
 
 PATTERN_MIN = 3
 
@@ -303,62 +339,99 @@ def hand_files():
     """Every data/geprueft*.tsv, in name order — a later file wins over an earlier one."""
     return sorted(glob.glob(os.path.join(ROOT, "data", "geprueft*.tsv")))
 
+def hand_lines():
+    for path in hand_files():
+        with open(path, encoding="utf-8") as source:
+            yield from source
+
+
 def hand_rows():
     """{code: (cents, name)} from the hand-checked files (code<TAB>cents<TAB>name<TAB>evidence)."""
     rows = {}
-    for path in hand_files():
-        for line in open(path, encoding="utf-8"):
-            if line.startswith("#") or not line.strip():
-                continue
-            parts = line.rstrip("\n").split("\t")
-            if len(parts) < 3:
-                continue
-            try:
-                rows[parts[0]] = (int(parts[1]), parts[2])
-            except ValueError:
-                continue
+    for line in hand_lines():
+        if line.startswith("#") or not line.strip():
+            continue
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) < 3:
+            continue
+        try:
+            rows[parts[0]] = (int(parts[1]), parts[2])
+        except ValueError:
+            continue
     return rows
 
-def hand_asks():
+def hand_asks(names=None):
     """Codes a hand-checked file marks "?" (cents column): the maintainer decided the app asks for
     these, whatever a rule or a shop says. Kept apart from hand_rows(), which holds amounts only."""
     asks = set()
-    for path in hand_files():
-        for line in open(path, encoding="utf-8"):
-            parts = line.rstrip("\n").split("\t")
-            if not line.startswith("#") and len(parts) >= 2 and parts[1] == "?":
-                asks.add(parts[0])
+    for line in hand_lines():
+        parts = line.rstrip("\n").split("\t")
+        if not line.startswith("#") and len(parts) >= 2 and parts[1] == "?":
+            asks.add(parts[0])
+            if names is not None and len(parts) >= 3 and parts[2]:
+                names[parts[0]] = parts[2]
     return asks
 
-def dairy_jars():
+def earlier_rows():
+    """{code: (cents, name)} of an earlier shipped list that the export has lost since
+    (data/off-earlier.tsv, see its head). Open Food Facts drops a country or a category now and
+    then; the bottle and its deposit stay the same."""
+    path = os.path.join(ROOT, "data", "off-earlier.tsv")
+    rows = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as source:
+            for line in source:
+                if not line.startswith("#") and line.strip():
+                    code, cents, name = line.rstrip("\n").split("\t")
+                    rows[code] = (int(cents), name)
+    return rows
+
+def dairy_jars(expected=None, refused=None):
     """{code: (15, name)} for every dairy jar Open Food Facts marks as reusable glass — the rule the
     app applies to a single barcode (DairyJarCheck), here over the whole export. In the list they
     also give unknown jars of the same maker their 0.15 as a hint (private maker rule, same as the app's MakerHint).
-    Measured 27.09.2026: 102 jars in the German export."""
-    out = {}
-    for line in open(DAIRY_RAW, encoding="utf-8"):
+    Measured 27.09.2026: 102 jars in the German export.
+    Codes with a veto are added to refused."""
+    out, vetoed = {}, set() if refused is None else refused
+    for line in raw_lines(DAIRY_RAW, expected):
         r = json.loads(line)
         packaging = [x for x in (r.get("mats") or []) + (r.get("shapes") or []) + (r.get("recs") or [])
                      + (r.get("packaging_tags") or []) if x]
         names = [n for n in (r.get("names") or []) if n]
+        # A second path through the dairy harvest must respect the same veto (C-019).
+        stated = flatten([packaging, names, r.get("labels_tags"), r.get("product_name")])
+        if SAYS_NO_DEPOSIT.search(stated) or SAYS_SINGLE_USE.search(stated):
+            vetoed.add(norm_code(r.get("code")))
+            continue
         if not dairy_jar_rule.is_deposit_jar(names[0] if names else "", r.get("categories_tags") or [],
                                              packaging, r.get("labels_tags") or []):
             continue
         code, name = norm_code(r.get("code")), name_of(r)
         if code and name:
             out[code] = (15, name)
-    return out
+    # A veto also holds against another record of the same code.
+    return {code: jar for code, jar in out.items() if code not in vetoed}
 
 def main():
     if not os.path.exists(RAW):
         sys.exit(f"keine Rohdaten unter {RAW} — erst tools/seed-from-parquet.sh laufen lassen")
     if not os.path.exists(DAIRY_RAW):
         sys.exit(f"keine Milchprodukte unter {DAIRY_RAW} — erst tools/seed-from-parquet.sh laufen lassen")
-    patterns = learn_patterns()
+    # The producer publishes the pair of hashes last (C-036).
+    try:
+        with open(RAW + ".sha256", encoding="ascii") as stamp:
+            drinks_digest, dairy_digest = stamp.read().split()
+    except (OSError, ValueError):
+        sys.exit("Missing or invalid harvest stamp. Run tools/seed-from-parquet.sh first.")
+    blocked = set()
+    known_before = earlier_rows()
+    patterns = learn_patterns(drinks_digest, blocked, known_before)
+    sources = {}  # The final rule must follow every override (C-035).
 
+    refused = set()  # today's data speaks against a deposit: no earlier entry may bring it back
     rows, stats = {}, {"gelesen": 0, "dose": 0, "bierglas": 0, "uebersprungen": 0}
     reasons = {}
-    for line in open(RAW, encoding="utf-8"):
+    for line in raw_lines(RAW, drinks_digest):
         try:
             p = json.loads(line)
         except Exception:
@@ -367,7 +440,7 @@ def main():
         code = norm_code(p.get("code"))
         cats = p.get("categories_tags") or []
         volume = litres(p.get("quantity"))
-        name = name_of(p)
+        name = name_of(p) or known_before.get(code, (None, ""))[1]
 
         def skip(reason):
             stats["uebersprungen"] += 1
@@ -378,18 +451,24 @@ def main():
         if not name:
             skip("kein Name"); continue
         if any(c in cats for c in EXCLUDE_CATEGORIES):
+            refused.add(code)
             skip("kein Getränk oder pfandfrei (Wein, Spirituose, Kochzutat)"); continue
         if volume is None or not (0.1 <= volume <= 3.0):
             skip("Füllmenge fehlt oder außerhalb 0,1–3 l"); continue
 
-        stated = stated_deposit(p, volume, cats)
+        stated = stated_deposit(p, volume, cats, name)
+        if code in blocked or stated in (EXCLUDED, CONFLICT):
+            skip("Excluded or conflicting statement"); continue
         if stated is not None:
+            sources[code] = "statement"
             rows[code] = (stated, name)
             stats["laut Angabe"] = stats.get("laut Angabe", 0) + 1
         elif label_says_25(p):
+            sources[code] = "label"
             rows[code] = (25, name)
             stats["laut Etikett"] = stats.get("laut Etikett", 0) + 1
         elif is_can(p):
+            sources[code] = "can"
             rows[code] = (25, name); stats["dose"] += 1
         elif is_beer(cats) and is_glass_bottle(p):
             if not code.startswith(("40", "41", "42", "43", "44")):
@@ -398,34 +477,57 @@ def main():
                 skip("Bügelflasche — 0,15 statt 0,08, nicht sicher genug"); continue
             if volume > 0.75:
                 skip("Bierflasche größer als 0,75 l — Pfand uneinheitlich"); continue
+            sources[code] = "beer-glass"
             rows[code] = (8, name); stats["bierglas"] += 1
         elif is_large_plastic_bottle(p, volume):
+            sources[code] = "large-plastic"
             rows[code] = (25, name); stats["pet_gross"] = stats.get("pet_gross", 0) + 1
         elif pattern_key(code, p, volume) in patterns:
+            sources[code] = "maker"
             rows[code] = (patterns[pattern_key(code, p, volume)], name)
             stats["muster"] = stats.get("muster", 0) + 1
         else:
             skip("Verpackung nicht eindeutig (PET, Glas ohne Bier, unbekannt)")
 
-    jars = {c: v for c, v in dairy_jars().items() if c not in rows}
+    jars = {c: v for c, v in dairy_jars(dairy_digest, refused).items() if c not in rows and c not in blocked}
+    sources.update(dict.fromkeys(jars, "dairy"))
     rows.update(jars)
+
+    # Only where the current export settles nothing and objects to nothing.
+    earlier = {c: v for c, v in known_before.items() if c not in rows and c not in blocked | refused}
+    sources.update(dict.fromkeys(earlier, "earlier"))
+    rows.update(earlier)
 
     # The hand-checked entries go in last and win. They are the only ones a person looked at
     # one by one, so neither a rule nor a model answer may quietly replace them.
     hand = hand_rows()
     rows.update(hand)
+    sources.update(dict.fromkeys(hand, "manual"))
     von_hand = len(hand)
 
     # Syrups carry no deposit (see tools/syrup_rule.py). The rule "plastic bottle over 1.0 l =
     # 0.25" put a 1.5 l elderflower syrup in (25.09.2026). Hand-checked entries stay.
     sirup = [c for c, (cents, name) in rows.items() if c not in hand and syrup_rule.is_syrup(name, [])]
     for code in sirup:
-        print(f"Sirup, kein Pfand:     {code} {rows[code][1]}")
+        # Only report the number of exclusions, never names or barcodes (C-017, C-019).
         del rows[code]
 
-    with open(OUT, "w", encoding="utf-8") as f:
+    # Key by code so applying the same override again cannot duplicate a row (C-034).
+    ask_names = {}
+    for code in hand_asks(ask_names):
+        rows[code] = ("?", ask_names.get(code) or rows.get(code, (None, ""))[1])
+        sources[code] = "ask"
+
+    # A fourth column would become part of the product name. In data/, not in res/raw: Android
+    # packs everything there into the app (C-035).
+    source_path = os.path.join(ROOT, "data", "deposits_src.tsv")
+    # Both are complete before either replaces the old one: a failed run must not leave an empty list.
+    with open(OUT + ".tmp", "w", encoding="utf-8") as f, open(source_path + ".tmp", "w", encoding="utf-8") as src:
+        src.write("# code<TAB>rule\n")
+        for line in ODBL_HEAD:
+            src.write(line + "\n")
         f.write("# Pfand Counter — shipped deposit list, built by tools/seed-build.py\n")
-        f.write("# code<TAB>cents<TAB>name   |  25 = single-use can (law), 8 = German glass beer (custom)\n")
+        f.write("# code<TAB>cents<TAB>name   |  ? = always ask, see data/deposits_src.tsv for the rules\n")
         f.write("# 15 on dairy products: Open Food Facts states dairy, glass and reusable (tools/dairy_jar_rule.py)\n")
         # ODbL 4.4a/4.6: a public derived database stays under ODbL and names its source.
         for line in ODBL_HEAD:
@@ -433,6 +535,9 @@ def main():
         for code in sorted(rows):
             cents, name = rows[code]
             f.write(f"{code}\t{cents}\t{name}\n")
+            src.write(f"{code}\t{sources[code]}\n")
+    os.replace(source_path + ".tmp", source_path)
+    os.replace(OUT + ".tmp", OUT)
 
     print(f"Rohsätze gelesen:      {stats['gelesen']}")
     print(f"laut Quellenangabe:    {stats.get('laut Angabe', 0)}")
@@ -442,6 +547,7 @@ def main():
     print(f"PET über 1 l -> 0,25:  {stats.get('pet_gross', 0)}")
     print(f"Herstellermuster:      {stats.get('muster', 0)}  (aus {len(patterns)} einstimmigen Mustern)")
     print(f"Pfandgläser (Milch):   {len(jars)}")
+    print(f"aus früherer Liste:    {len(earlier)}")
     print(f"von Hand geprüft:      {von_hand}")
     print(f"Sirup entfernt:        {len(sirup)}")
     print(f"übersprungen:          {stats['uebersprungen']}")

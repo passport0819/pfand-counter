@@ -24,7 +24,7 @@ final class FastCount {
     /** A typed quantity: a whole number from 1 to 99; anything else is -1. */
     static int quantity(String typed) {
         String t = typed == null ? "" : typed.trim();
-        if (!t.matches("\\d{1,2}")) return -1;
+        if (!t.matches("\\p{Nd}{1,2}")) return -1; // Arabic and Persian digits as well; parseInt reads them
         int n = Integer.parseInt(t);
         return n >= 1 && n <= MAX_QUANTITY ? n : -1;
     }
@@ -113,7 +113,7 @@ final class FastCount {
             for (int i = 0; arr != null && i < arr.length(); i++) {
                 String k = arr.optString(i, "");
                 if (k.isEmpty() || f.pins.contains(k)) {
-                    skipped.entry("pin " + i, null);
+                    skipped.entry();
                     continue;
                 }
                 f.pins.add(k);

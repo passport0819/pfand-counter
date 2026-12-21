@@ -5,6 +5,7 @@ import java.util.*;
  * and the item count, highest deposit first, each value once, empty list → "". Crates come after
  * the bottles, marked with the crate word, and are counted apart (crateCount).
  * Expected: "Aufteilung: 10000 Listen geprüft, 0 Fehler".
+ * Run after the release build with bash tools/run-public-tests.sh (C-040).
  */
 public class BreakdownTest {
     public static void main(String[] a) {

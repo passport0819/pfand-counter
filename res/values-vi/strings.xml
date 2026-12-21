@@ -65,6 +65,8 @@
     <string name="skip_once">Bỏ qua lần quét này</string>
 
     <string name="qty_plus">Thêm một</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">Tối đa %1$d món mỗi dòng. Số lượng không thay đổi.</string>
     <string name="qty_minus">Bớt một</string>
     <string name="change_deposit">Đổi mức tiền cọc</string>
     <string name="remove_line">Xóa dòng</string>
@@ -72,6 +74,7 @@
     <string name="close">Đóng</string>
 
     <string name="forgotten">Đã quên mã vạch — lần sau ứng dụng sẽ hỏi lại.</string>
+    <string name="forgotten_list">Đã quên số tiền đã học. Lần quét tiếp theo sẽ lại tính số tiền trong danh sách (%1$s).</string>
     <string name="no_deposit_toast">Món này không có tiền cọc — không được đếm.</string>
     <string name="unknown_product">Sản phẩm không rõ</string>
     <string name="name_hint">Tên cho sản phẩm này (không bắt buộc)</string>
@@ -79,6 +82,7 @@
     <string name="name_field">Tên sản phẩm</string>
     <string name="scan_again">Quét lại</string>
     <string name="similar_fmt">Giống một mã vạch đã biết: %1$s (%2$s). Đó có phải số trên nhãn không?</string>
+    <string name="say_similar">Có mã vạch tương tự cho %1$s. Đây có phải là sản phẩm của bạn không?</string>
     <string name="similar_use">Có, đếm mã đó</string>
     <string name="learned_open">Mã vạch đã học</string>
     <string name="learned_empty">Chưa học gì. Ứng dụng học một mã vạch khi bạn chọn tiền cọc của nó.</string>
@@ -104,7 +108,8 @@
     <string name="g_q_material">Nó làm bằng gì?</string>
     <string name="g_h_material">Hãy nhìn vỏ rỗng trên tay bạn.</string>
     <string name="g_o_can">Lon</string>
-    <string name="g_d_can">Kim loại, mọi loại đồ uống, mọi cỡ</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">Kim loại, mọi loại đồ uống từ 0,1 đến 3 lít</string>
     <string name="g_o_plastic">Chai nhựa</string>
     <string name="g_d_plastic">Bóp được, nhẹ, thường là PET</string>
     <string name="g_o_glass">Chai thủy tinh</string>
@@ -294,9 +299,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Để tìm tên sản phẩm, ứng dụng gửi mã vạch, một tên ứng dụng và, như mọi yêu cầu qua internet, địa chỉ IP của bạn tới Open Food Facts, một hiệp hội phi lợi nhuận ở Pháp. Nếu không biết sản phẩm, thông tin đó được gửi tiếp tới các cơ sở dữ liệu chị em Open Beauty Facts và Open Products Facts. Khi bật “Chỉ trên điện thoại này” trong Cài đặt, không có gì được gửi đi. Chính sách quyền riêng tư của họ: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Chỉ khi bạn chạm</string>
-    <string name="pv_out">“Chia sẻ” chuyển kết quả đếm dưới dạng văn bản tới ứng dụng bạn chọn. “Siêu thị gần đây” chuyển từ “siêu thị” hoặc “cửa hàng đồ uống” (bạn chọn) tới ứng dụng bản đồ; ứng dụng đó làm gì với vị trí của bạn là do nó quyết định. “Báo lỗi dịch” mở một trang GitHub trong trình duyệt; không có gì được gửi cho đến khi bạn gửi ở đó. “Sao chép mã vạch” và “Mở trên Open Food Facts” chỉ hoạt động khi bạn chạm: mục thứ hai mở trang đó trong trình duyệt của bạn.</string>
+    <string name="pv_out">“Chia sẻ” chuyển kết quả đếm dưới dạng văn bản tới ứng dụng bạn chọn. “Siêu thị gần đây” chuyển từ “siêu thị” hoặc “cửa hàng đồ uống” (bạn chọn) tới ứng dụng bản đồ; ứng dụng đó làm gì với vị trí của bạn là do nó quyết định. “Báo lỗi dịch” mở một trang GitHub trong trình duyệt với ngôn ngữ của ứng dụng đã được điền sẵn; báo cáo chỉ được gửi khi bạn gửi ở đó. “Sao chép mã vạch” và “Mở trên Open Food Facts” chỉ hoạt động khi bạn chạm: mục thứ hai mở trang đó trong trình duyệt của bạn.</string>
     <string name="pv_stored_t">Lưu trên điện thoại của bạn</string>
-    <string name="pv_stored">Trong bộ nhớ riêng của ứng dụng, nơi các ứng dụng khác không đọc được: danh sách của bạn và một bước để hoàn tác, các mã vạch bạn đã dạy, tiền cọc két và kích cỡ két, cài đặt của bạn và trang thống kê. Những dữ liệu này có thể được sao lưu nếu bạn bật sao lưu. Gỡ cài đặt ứng dụng hoặc xóa dữ liệu của nó sẽ xóa mọi thứ. Tên đã lưu của các sản phẩm đã quét cũng vậy (Cài đặt › Tên đã lưu). Nếu bạn dùng, còn có két yêu thích và lịch sử hoàn trả (ngày, tổng, số món, số két): mục mới chỉ khi bật “Lưu lịch sử”, mục đã lưu còn lại đến khi bạn xóa.</string>
+    <string name="pv_stored">Trong bộ nhớ riêng của ứng dụng, nơi các ứng dụng khác không đọc được: danh sách của bạn và một bước để hoàn tác, các mã vạch bạn đã dạy, tiền cọc két và kích cỡ két, cài đặt của bạn và trang thống kê. Những dữ liệu này có thể được sao lưu nếu bạn bật sao lưu. Gỡ cài đặt ứng dụng hoặc xóa dữ liệu của nó sẽ xóa mọi thứ. Tên đã lưu của các sản phẩm đã quét cũng vậy (Cài đặt › Tên đã lưu). Nếu bạn dùng, còn có két yêu thích và lịch sử hoàn trả (ngày, tổng, số món, số két): mục mới chỉ khi bật “Lưu lịch sử”, 500 mục gần nhất được giữ đến khi bạn xóa.</string>
     <string name="pv_not_t">Những gì ứng dụng không làm</string>
     <string name="pv_not">Không quảng cáo, không phân tích, không báo cáo sự cố. Trang thống kê chỉ dành cho bạn; bản thân ứng dụng không gửi nó lên máy chủ nào. Không tài khoản, không vị trí, không danh bạ, không ảnh; về tệp chỉ tệp bạn tự chọn để lưu hoặc tải. Quyền: camera, internet, rung.</string>
     <string name="pv_rights_t">Quyền của bạn</string>
@@ -329,7 +334,8 @@
     <string name="btn_type_code">Nhập mã</string>
     <string name="type_code_title">Nhập mã vạch</string>
     <string name="type_code_field">Các chữ số dưới vạch</string>
-    <string name="type_code_length">Mã vạch có 8, 12 hoặc 13 chữ số.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">Mã vạch có 8, 12, 13 hoặc 14 chữ số.</string>
     <string name="type_code_check">Chữ số cuối không khớp với các số còn lại. Hãy kiểm tra lại số.</string>
     <string name="type_code_case">Số này dành cho cả thùng, không phải một chai.</string>
     <string name="btn_undo_last">Hoàn tác</string>
@@ -352,6 +358,9 @@
     <string name="backup_damaged">Tệp này bị hỏng. Không có gì thay đổi.</string>
     <string name="backup_too_big">Tệp này quá lớn. Không có gì thay đổi.</string>
     <string name="backup_counts">Trong tệp: %1$d\nMới: %2$d\nGiống của bạn: %3$d\nSố tiền khác: %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">Mã mới có tiền cọc khác danh sách có sẵn: %1$d\nSố dòng sẽ thay đổi trong danh sách hiện tại: %2$d\nSố dòng sẽ bị xóa: %3$d</string>
+    <string name="backup_override">%1$s: %2$s → %3$s</string>
     <string name="backup_example">%1$s: của bạn %2$s, trong tệp %3$s</string>
     <string name="backup_nothing_new">Mọi thứ trong tệp đều đã được học.</string>
     <string name="backup_add_new">Chỉ thêm mã mới</string>
@@ -390,7 +399,7 @@
     <string name="history_open">Lịch sử hoàn trả</string>
     <string name="history_title">Lịch sử hoàn trả</string>
     <string name="history_switch">Lưu lịch sử</string>
-    <string name="history_note">Lưu ngày, tổng tiền và số lượng của mỗi danh sách bạn đặt lại, chỉ trên điện thoại này. Tắt: không lưu thêm gì; mục đã lưu vẫn còn cho đến khi bạn xóa.</string>
+    <string name="history_note">Lưu ngày, tổng tiền và số lượng của %1$d lần hoàn trả gần nhất. Bản sao lưu của thiết bị có thể chứa lịch sử này. Khi tắt lịch sử, các mục cũ được giữ lại và không có mục mới nào được thêm.</string>
     <string name="history_empty">Chưa có lần hoàn trả nào được lưu.</string>
     <string name="history_off">Lịch sử đang tắt. Hãy bật trong Cài đặt.</string>
     <string name="history_counts">%1$s, %2$s</string>

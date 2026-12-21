@@ -32,9 +32,23 @@ class StatsChart extends View {
         // scaledDensity is deprecated since Android 14; this follows the font size the same way (F-024).
         text.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 11,
                 ctx.getResources().getDisplayMetrics()));
+        setContentDescription(description(labels, values));
+    }
+
+    // Only the compact chart may round, and never a positive amount below one euro (C-028).
+    static String label(long cents) {
+        if (cents > 0 && cents < 100) return exact(cents);
+        return (cents / 100 + (cents % 100 >= 50 ? 1 : 0)) + "€";
+    }
+
+    static String exact(long cents) {
+        return java.math.BigDecimal.valueOf(cents, 2).toPlainString().replace('.', ',') + "€";
+    }
+
+    static String description(String[] labels, long[] values) {
         StringBuilder said = new StringBuilder();
-        for (int i = 0; i < labels.length; i++) said.append(labels[i]).append(": ").append(shown[i]).append(". ");
-        setContentDescription(said.toString());
+        for (int i = 0; i < labels.length; i++) said.append(labels[i]).append(": ").append(exact(values[i])).append(". ");
+        return said.toString();
     }
 
     @Override protected void onMeasure(int w, int h) {
@@ -62,7 +76,11 @@ class StatsChart extends View {
             if (values[i] > 0) {
                 c.drawRoundRect(new RectF(full.left, bottom - drawn, full.right, bottom), radius, radius, bar);
             }
+            // Leave room between adjacent amounts at large font sizes (C-028).
+            float length = text.measureText(shown[i]);
+            if (length > slot * 0.95f) text.setTextScaleX(slot * 0.95f / length);
             c.drawText(shown[i], mid, bottom - drawn - line * 0.3f, text);
+            text.setTextScaleX(1);
             c.drawText(labels[i], mid, getHeight() - text.descent(), text);
         }
     }

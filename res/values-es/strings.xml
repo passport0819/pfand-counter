@@ -65,6 +65,8 @@
     <string name="skip_once">Omitir este escaneo</string>
 
     <string name="qty_plus">Uno más</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">Máximo de %1$d unidades por fila. Las cantidades no han cambiado.</string>
     <string name="qty_minus">Uno menos</string>
     <string name="change_deposit">Cambiar el importe del depósito</string>
     <string name="remove_line">Eliminar línea</string>
@@ -72,6 +74,7 @@
     <string name="close">Cerrar</string>
 
     <string name="forgotten">Código olvidado — la app volverá a preguntar la próxima vez.</string>
+    <string name="forgotten_list">Se ha olvidado el importe aprendido. El próximo escaneo aplicará el importe de la lista de %1$s.</string>
     <string name="no_deposit_toast">Este no tiene depósito — no se cuenta.</string>
     <string name="unknown_product">Producto desconocido</string>
     <string name="name_hint">Nombre de este producto (opcional)</string>
@@ -79,6 +82,7 @@
     <string name="name_field">Nombre del producto</string>
     <string name="scan_again">Escanear de nuevo</string>
     <string name="similar_fmt">Parecido a un código de barras conocido: %1$s (%2$s). ¿Es ese el número de la etiqueta?</string>
+    <string name="say_similar">Hay un código de barras parecido para %1$s. ¿Es tu producto?</string>
     <string name="similar_use">Sí, contar ese</string>
     <string name="learned_open">Códigos de barras aprendidos</string>
     <string name="learned_empty">Aún no se ha aprendido nada. La app aprende un código de barras cuando eliges su depósito.</string>
@@ -104,7 +108,8 @@
     <string name="g_q_material">¿De qué está hecho?</string>
     <string name="g_h_material">Mira el envase vacío que tienes en la mano.</string>
     <string name="g_o_can">Lata</string>
-    <string name="g_d_can">Metal, cualquier bebida, cualquier tamaño</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">Metal, cualquier bebida, de 0,1 a 3 litros</string>
     <string name="g_o_plastic">Botella de plástico</string>
     <string name="g_d_plastic">Se puede apretar, ligera, normalmente de PET</string>
     <string name="g_o_glass">Botella de vidrio</string>
@@ -299,9 +304,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Para encontrar el nombre de un producto, la app envía el código de barras, un nombre de app y, como en cualquier conexión a internet, tu dirección IP a Open Food Facts, una asociación sin ánimo de lucro de Francia. Si no conoce el producto, lo mismo va a sus bases de datos hermanas Open Beauty Facts y Open Products Facts. Con «Solo en este teléfono» en Ajustes no se envía nada. Su política de privacidad: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Solo cuando tocas</string>
-    <string name="pv_out">«Compartir» pasa tu recuento como texto a la app que elijas. «Supermercado cercano» pasa la palabra «supermercado» o «tienda de bebidas» (tú eliges) a tu app de mapas; lo que haga con tu ubicación depende de esa app. «Reportar error de traducción» abre una página de GitHub en tu navegador; no se envía nada hasta que lo envíes allí. «Copiar código de barras» y «Abrir en Open Food Facts» solo actúan al tocarlos: el segundo abre esa página en tu navegador.</string>
+    <string name="pv_out">«Compartir» pasa tu recuento como texto a la app que elijas. «Supermercado cercano» pasa la palabra «supermercado» o «tienda de bebidas» (tú eliges) a tu app de mapas; lo que haga con tu ubicación depende de esa app. «Reportar error de traducción» abre una página de GitHub en tu navegador con el idioma de la app ya rellenado; el aviso solo se envía cuando lo envíes allí. «Copiar código de barras» y «Abrir en Open Food Facts» solo actúan al tocarlos: el segundo abre esa página en tu navegador.</string>
     <string name="pv_stored_t">Guardado en tu teléfono</string>
-    <string name="pv_stored">En el almacenamiento privado de la app, que otras apps no pueden leer: tu lista y un paso para deshacer, los códigos de barras que enseñaste, el depósito y los tamaños de las cajas, tus ajustes y la página de estadísticas. Todo ello puede copiarse si tienes activadas las copias de seguridad. Desinstalar la app o borrar sus datos lo elimina todo. Lo mismo vale para los nombres guardados de los productos escaneados (Ajustes › Nombres guardados). Si los usas, también tus cajas favoritas y el historial de devoluciones (fecha, total, artículos, cajas): entradas nuevas solo con «Guardar historial» activado; las guardadas quedan hasta que las borres.</string>
+    <string name="pv_stored">En el almacenamiento privado de la app, que otras apps no pueden leer: tu lista y un paso para deshacer, los códigos de barras que enseñaste, el depósito y los tamaños de las cajas, tus ajustes y la página de estadísticas. Todo ello puede copiarse si tienes activadas las copias de seguridad. Desinstalar la app o borrar sus datos lo elimina todo. Lo mismo vale para los nombres guardados de los productos escaneados (Ajustes › Nombres guardados). Si los usas, también tus cajas favoritas y el historial de devoluciones (fecha, total, artículos, cajas): entradas nuevas solo con «Guardar historial» activado; las últimas 500 quedan hasta que las borres.</string>
     <string name="pv_not_t">Lo que la app no hace</string>
     <string name="pv_not">Sin anuncios, sin análisis, sin informes de fallos. La página de estadísticas es solo para ti; la propia app no la envía a ningún servidor. Sin cuenta, sin ubicación, sin contactos, sin fotos, y de archivos solo el que tú eliges para guardar o cargar. Permisos: cámara, internet, vibración.</string>
     <string name="pv_rights_t">Tus derechos</string>
@@ -334,7 +339,8 @@
     <string name="btn_type_code">Teclear</string>
     <string name="type_code_title">Teclear un código de barras</string>
     <string name="type_code_field">Dígitos bajo las barras</string>
-    <string name="type_code_length">Un código de barras tiene 8, 12 o 13 dígitos.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">Un código de barras tiene 8, 12, 13 o 14 dígitos.</string>
     <string name="type_code_check">El último dígito no cuadra con los demás. Revisa el número.</string>
     <string name="type_code_case">Este número es de una caja entera, no de una botella.</string>
     <string name="btn_undo_last">Deshacer</string>
@@ -357,6 +363,9 @@
     <string name="backup_damaged">Este archivo está dañado. No se ha cambiado nada.</string>
     <string name="backup_too_big">Este archivo es demasiado grande. No se ha cambiado nada.</string>
     <string name="backup_counts">En el archivo: %1$d\nNuevos: %2$d\nIguales a los tuyos: %3$d\nOtro importe: %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">Códigos nuevos con otro importe que en la lista incluida: %1$d\nFilas que cambiarán en la lista actual: %2$d\nFilas que se eliminarán: %3$d</string>
+    <string name="backup_override">%1$s: %2$s → %3$s</string>
     <string name="backup_example">%1$s: tuyo %2$s, archivo %3$s</string>
     <string name="backup_nothing_new">Todo lo del archivo ya está aprendido.</string>
     <string name="backup_add_new">Añadir solo los nuevos</string>
@@ -395,7 +404,7 @@
     <string name="history_open">Historial de devoluciones</string>
     <string name="history_title">Historial de devoluciones</string>
     <string name="history_switch">Guardar historial</string>
-    <string name="history_note">Guarda la fecha, el total y los recuentos de cada lista que reinicias, solo en este teléfono. Desactivado: no se guarda nada nuevo; lo ya guardado permanece hasta que lo borres.</string>
+    <string name="history_note">Guarda la fecha, el total y las cantidades de las últimas %1$d devoluciones. La copia de seguridad del dispositivo puede incluir este historial. Al desactivarlo, se conservan las entradas anteriores y no se añaden otras.</string>
     <string name="history_empty">Aún no hay devoluciones guardadas.</string>
     <string name="history_off">El historial está desactivado. Actívalo en los ajustes.</string>
     <string name="history_counts">%1$s, %2$s</string>

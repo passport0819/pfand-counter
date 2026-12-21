@@ -77,8 +77,11 @@ final class MakerHint {
             "mehrweg|reusable|re-usable|returnable|refillable|wiederverwendbar");
     private static final Pattern CAN_OR_PLASTIC = Pattern.compile(
             "(^|[^a-z])(can|cans|dose|aluminium|aluminum|plastic|kunststoff|pet)([^a-z]|$)");
-    private static final Pattern SINGLE_USE = Pattern.compile("einweg|non-returnable|non-reusable|"
-            + "single-use|pfandfrei|kein(-| )pfand|ohne(-| )pfand|no-deposit");
+    // No deposit and single-use mean different things on every material (C-018).
+    private static final Pattern NO_DEPOSIT = Pattern.compile(
+            "pfand[-\\s]*frei|(?:kein|ohne)[-\\s]+pfand|no[-\\s]+deposit|deposit[-\\s]*free");
+    private static final Pattern SINGLE_USE = Pattern.compile(
+            "einweg|no[nt][-\\s]*(?:returnable|re-?usable|refillable)|nicht[-\\s]+(?:wiederverwendbar|mehrweg)|single[-\\s]*use");
     private static final Set<String> WINE_OR_SPIRIT_TAGS = new HashSet<String>(Arrays.asList(
             "en:wines", "en:spirits", "en:liqueurs", "en:distilled-beverages", "en:sparkling-wines",
             "en:fortified-wines", "en:aperitif"));
@@ -205,6 +208,7 @@ final class MakerHint {
         if (volume >= 0 && (volume < 0.1 || volume > 3.0)) return "outside 0.1 to 3 litres";
         String pack = join(packaging);
         String stated = pack + " " + join(labels) + " " + (name == null ? "" : name.toLowerCase(Locale.ROOT));
+        if (NO_DEPOSIT.matcher(stated).find()) return "no deposit";
         if (CARTON.matcher(pack).find() || POUCH.matcher(pack).find()
                 || (PAPER.matcher(pack).find() && !CONTAINER.matcher(pack).find())) {
             return "carton or pouch";
@@ -256,10 +260,12 @@ final class MakerHint {
             return null;
         }
         String stated = pack + " " + join(labels) + " " + (name == null ? "" : name.toLowerCase(Locale.ROOT));
-        if (cents == DepositRules.REUSABLE && PLASTIC.matcher(pack).find() && !glass
-                && (!REUSABLE.matcher(stated).find() || SINGLE_USE.matcher(stated).find())) {
-            return null;
-        }
+        // Remove negated words before looking for reusable ones: "non-reusable" alone
+        // means single-use, but "non-reusable Mehrweg" rules out either suggestion (C-018).
+        boolean single = SINGLE_USE.matcher(stated).find();
+        boolean reusable = REUSABLE.matcher(single ? SINGLE_USE.matcher(stated).replaceAll(" ") : stated).find();
+        if (single && cents != DepositRules.SINGLE_USE || reusable && cents == DepositRules.SINGLE_USE) return null;
+        if (cents == DepositRules.REUSABLE && PLASTIC.matcher(pack).find() && !glass && !reusable) return null;
         double volume = litres(quantity);
         if ((cents == DepositRules.REUSABLE_SMALL && volume > 0.5) || (cents == DepositRules.REUSABLE && volume > 1.0)) {
             return null;

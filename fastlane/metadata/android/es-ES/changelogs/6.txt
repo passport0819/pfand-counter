@@ -1,0 +1,6 @@
+• Antes de cargar un archivo de códigos aprendidos, la app muestra qué importes difieren de su lista y cuántas líneas cambian.
+• Si no se puede guardar, la app lo indica y conserva el último estado guardado.
+• Las correcciones cuentan en el mes en que se contó el artículo.
+• Las devoluciones guardadas conservan su fecha al cambiar de zona horaria.
+• Los códigos e importes también admiten cifras árabes o persas.
+• El gráfico muestra los importes de menos de un euro con céntimos exactos.

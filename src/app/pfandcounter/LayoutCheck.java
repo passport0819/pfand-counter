@@ -11,6 +11,11 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -24,6 +29,31 @@ import java.util.Locale;
  */
 class LayoutCheck {
     static final String TAG = "PfandLayout";
+
+    // Validate before attachBaseContext indexes either array. Allow the phone's own language
+    // (empty) or one of the app's tags. Bound the problem count well below overflow (C-024).
+    static String[] readProgress(File file, String[] languages, int scales) {
+        if (!file.exists()) return null;
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            long length = in.length();
+            if (length <= 64) {
+                byte[] bytes = new byte[(int) length];
+                in.readFully(bytes);
+                String[] parts = new String(bytes, StandardCharsets.UTF_8).split(" ", -1);
+                if (parts.length == 2) parts = new String[]{parts[0], parts[1], ""};
+                if (parts.length == 3 && parts[0].matches("[0-9]+") && parts[1].matches("[0-9]+")
+                        && Integer.parseInt(parts[0]) < languages.length * scales
+                        && Integer.parseInt(parts[1]) <= 1_000_000
+                        && (parts[2].isEmpty() || Arrays.asList(languages).contains(parts[2]))) {
+                    return parts;
+                }
+            }
+        } catch (IOException | NumberFormatException invalid) {
+            // The test may have been interrupted. Discard its progress like any invalid record.
+        }
+        new Store(file.getParentFile()).delete(file.getName());
+        return null;
+    }
 
     static void run(Context base, String[] languages) {
         int problems = 0;
@@ -246,6 +276,17 @@ class LayoutCheck {
         if (v instanceof TextView) ((TextView) v).setText(text);
     }
 
+    private static String idName(View v) {
+        if (v.getId() != View.NO_ID) {
+            try {
+                return v.getResources().getResourceEntryName(v.getId());
+            } catch (android.content.res.Resources.NotFoundException generated) {
+                // an id made at run time (View.generateViewId) has no name
+            }
+        }
+        return "text";
+    }
+
     /** Also used on the app's real windows (MainActivity's page check). */
     static int walk(View v, String where) {
         int n = 0;
@@ -260,7 +301,8 @@ class LayoutCheck {
                 boolean scrolls = g instanceof android.widget.ScrollView || g instanceof android.widget.AbsListView;
                 if (child instanceof TextView && child.getVisibility() == View.VISIBLE && g.getClipChildren() && !scrolls
                         && (child.getTop() < -1 || child.getBottom() > g.getHeight() + 1)) {
-                    Log.w(TAG, where + ": \"" + ((TextView) child).getText() + "\" sticks out of its row ("
+                    // A real window can contain product names and barcodes (C-017).
+                    Log.w(TAG, where + ": " + idName(child) + " sticks out of its row ("
                             + child.getTop() + ".." + child.getBottom() + " in " + g.getHeight() + ")");
                     n++;
                     continue;
@@ -273,14 +315,7 @@ class LayoutCheck {
         TextView t = (TextView) v;
         Layout l = t.getLayout();
         if (l == null || t.getText().length() == 0) return 0;
-        String name = "text";
-        if (v.getId() != View.NO_ID) {
-            try {
-                name = v.getResources().getResourceEntryName(v.getId());
-            } catch (android.content.res.Resources.NotFoundException generated) {
-                // an id made at run time (View.generateViewId) has no name
-            }
-        }
+        String name = idName(v);
         int room = t.getWidth() - t.getTotalPaddingLeft() - t.getTotalPaddingRight();
         String issue = null;
         for (int i = 0; i < l.getLineCount(); i++) {
@@ -319,7 +354,7 @@ class LayoutCheck {
             issue = String.format(Locale.ROOT, "shrinks to %.1f dp", dp);
         }
         if (issue == null) return 0;
-        Log.w(TAG, where + ": " + name + " \"" + t.getText() + "\" " + issue);
+        Log.w(TAG, where + ": " + name + " " + issue);
         return 1;
     }
 }

@@ -1,0 +1,6 @@
+• Przed wczytaniem pliku z nauczonymi kodami aplikacja pokazuje, które kwoty różnią się od jej listy i ile wierszy się zmieni.
+• Gdy zapis się nie uda, aplikacja o tym informuje i zachowuje ostatni stan.
+• Poprawki liczą się w miesiącu, w którym policzono daną sztukę.
+• Zapisane zwroty zachowują datę po zmianie strefy czasowej.
+• Kody i kwoty można wpisywać także cyframi arabskimi lub perskimi.
+• Wykres pokazuje kwoty poniżej jednego euro co do centa.

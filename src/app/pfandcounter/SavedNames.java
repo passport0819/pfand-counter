@@ -93,7 +93,7 @@ class SavedNames {
             String name = e == null ? "" : e.optString("n", "").trim();
             long used = e == null ? -1 : e.optLong("t", 0);
             if (!isCode(code) || name.isEmpty() || name.length() > MAX_NAME || used < 0) {
-                skipped.entry(code, null);
+                skipped.entry();
                 continue;
             }
             Entry next = new Entry(code, name, e.optInt("y", 0) == 1, used);
@@ -150,7 +150,7 @@ class SavedNames {
                 o.put(e.code, v);
             }
         } catch (JSONException e) {
-            Log.w(Store.TAG, "cannot build " + FILE, e);
+            Log.w(Store.TAG, Store.failure("cannot build " + FILE, e));
             return false;
         }
         // Only a write that happened counts (19.11.2026, F-019): after a failed one the next use
@@ -174,6 +174,19 @@ class SavedNames {
     Entry get(String code) {
         String key = keyOf(code);
         return key == null ? null : entries.get(key);
+    }
+
+    /** Applies to both the pre-check and the dialog itself, including alternate codes (C-015). */
+    boolean needsLookup(String code) {
+        return get(code) == null;
+    }
+
+    /** The name may have been edited since the request started (C-016). */
+    String rememberAnswer(String code, String answer) {
+        Entry current = get(code);
+        if (current != null && current.typed) return current.name;
+        if (answer != null) remember(code, answer, false);
+        return answer != null ? answer : current == null ? null : current.name;
     }
 
     /** The saved name, or null. */
@@ -223,19 +236,24 @@ class SavedNames {
     boolean remove(String code) {
         String key = keyOf(code);
         if (key == null) return false;
+        Map<String, Entry> before = new LinkedHashMap<>(entries);
         entries.remove(key);
-        save();
-        store.dropBackup(FILE);
-        return true;
+        return saveDeletion(before, false);
     }
 
     /** "Delete all saved names": the file is emptied and its backup dropped. */
     int clear() {
-        int n = entries.size();
+        Map<String, Entry> before = new LinkedHashMap<>(entries);
         entries.clear();
-        save();
-        store.dropBackup(FILE);
-        return n;
+        return saveDeletion(before, true) ? before.size() : -1;
+    }
+
+    // A later touch must not silently finish a failed deletion (C-006).
+    private boolean saveDeletion(Map<String, Entry> before, boolean all) {
+        if (all ? store.saveAllDeleted(FILE, this::save) : store.saveDeletion(FILE, this::save)) return true;
+        entries.clear();
+        entries.putAll(before);
+        return false;
     }
 
     int size() {

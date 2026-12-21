@@ -3,16 +3,22 @@ package app.pfandcounter;
 import com.google.zxing.BarcodeFormat;
 
 import java.io.BufferedReader;
-import java.io.FileReader;
+import java.io.IOException;
+import java.io.StringReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * ProductCode on the computer: single cases, then every barcode of the shipped list.
  *
- *   javac -cp libs/core-3.5.3.jar -d $TMPDIR/pc src/app/pfandcounter/ProductCode.java tools/ProductCodeTest.java
- *   java -cp libs/core-3.5.3.jar:$TMPDIR/pc app.pfandcounter.ProductCodeTest res/raw/deposits.tsv
+ * Run after the release build with bash tools/run-public-tests.sh (C-040).
  */
 public class ProductCodeTest {
 
+    // Shipped bottle deposits and the explicit ask marker (C-037).
+    private static final Set<String> AMOUNTS = Set.of("8", "15", "25", "?");
     private static int failures = 0;
 
     public static void main(String[] args) throws Exception {
@@ -68,31 +74,62 @@ public class ProductCodeTest {
         same(String.valueOf(ProductCode.typedProblem("14000000000003")), String.valueOf(ProductCode.TYPED_CASE),
                 "typed outer case is called a case");
 
-        if (args.length > 0) list(args[0]);
+        listChecks();
+        Path file = Path.of(args.length == 0 ? "res/raw/deposits.tsv" : args[0]);
+        try (BufferedReader in = Files.newBufferedReader(file)) {
+            System.out.println("Verified list rows: " + list(in));
+        }
 
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " TEST(S) FAILED");
         if (failures > 0) System.exit(1);
     }
 
-    /** Every list barcode with a valid check digit must pass as the kind of code it is printed as. */
-    private static void list(String path) throws Exception {
-        int total = 0, valid = 0, accepted = 0, viaLink = 0;
-        BufferedReader in = new BufferedReader(new FileReader(path));
+    // A bad row must fail the release check, even when all other rows scan correctly (C-037).
+    private static int list(BufferedReader in) throws IOException {
+        Set<String> seen = new HashSet<>();
+        int row = 0;
         for (String line; (line = in.readLine()) != null; ) {
+            row++;
             if (line.isEmpty() || line.startsWith("#")) continue;
-            String code = line.split("\t")[0];
-            total++;
-            if (!ProductCode.isGtin(code)) continue;
-            valid++;
+            String[] fields = line.split("\t", -1);
+            if (fields.length != 3) throw new IllegalArgumentException("Expected three columns at row " + row);
+            String code = fields[0];
+            if ((code.length() != 8 && code.length() != 13) || !ProductCode.isGtin(code))
+                throw new IllegalArgumentException("Invalid code at row " + row);
+            if (!seen.add(code)) throw new IllegalArgumentException("Duplicate code at row " + row);
+            if (!AMOUNTS.contains(fields[1]))
+                throw new IllegalArgumentException("Invalid amount at row " + row);
             BarcodeFormat format = code.length() == 8 ? BarcodeFormat.EAN_8 : BarcodeFormat.EAN_13;
-            if (code.equals(ProductCode.of(format, code))) accepted++;
             String gtin14 = "00000000000000".substring(code.length()) + code;
-            if (code.equals(ProductCode.of(BarcodeFormat.QR_CODE, "https://id.gs1.org/01/" + gtin14))) viaLink++;
+            if (!code.equals(ProductCode.of(format, code)) ||
+                    !code.equals(ProductCode.of(BarcodeFormat.QR_CODE, "https://example.org/01/" + gtin14)))
+                throw new IllegalArgumentException("Scan mismatch at row " + row);
         }
-        in.close();
-        System.out.println("Liste: " + total + " Barcodes, " + valid + " mit gültiger Prüfziffer, davon angenommen "
-                + accepted + ", als Digital Link " + viaLink + "; mit falscher Prüfziffer " + (total - valid));
-        if (accepted != valid || viaLink != valid) failures++;
+        if (seen.isEmpty()) throw new IllegalArgumentException("Empty list");
+        return seen.size();
+    }
+
+    private static void listChecks() throws IOException {
+        String code = "4000000000006";
+        String row = code + "\t25\tSample\n";
+        String ask = code + "\t?\t\n";
+        if (list(new BufferedReader(new StringReader(ask))) != 1) throw new AssertionError("Ask row");
+        rejects("", "Empty list");
+        rejects("# Header\n\n", "Empty list");
+        // Corrupt the check digit only for this negative case (C-037).
+        rejects(code.substring(0, 12) + "7\t25\tSample\n", "Invalid code");
+        rejects(row + ask, "Duplicate code");
+        rejects(code + "\t26\tSample\n", "Invalid amount");
+        rejects(code + "\t25\n", "Expected three columns");
+    }
+
+    private static void rejects(String text, String reason) throws IOException {
+        try {
+            list(new BufferedReader(new StringReader(text)));
+            throw new AssertionError("Expected rejection: " + reason);
+        } catch (IllegalArgumentException ex) {
+            if (!ex.getMessage().startsWith(reason)) throw ex;
+        }
     }
 
     private static void same(String actual, String expected, String what) {

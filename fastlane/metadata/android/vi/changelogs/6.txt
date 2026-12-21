@@ -1,0 +1,6 @@
+• Trước khi tải tệp mã vạch đã học, ứng dụng cho biết số tiền nào khác với danh sách của nó và bao nhiêu dòng sẽ thay đổi.
+• Nếu không lưu được, ứng dụng sẽ báo và giữ trạng thái đã lưu gần nhất.
+• Các chỉnh sửa được tính vào tháng mà món đó đã được đếm.
+• Các lần hoàn trả đã lưu giữ nguyên ngày khi đổi múi giờ.
+• Có thể nhập mã vạch và số tiền bằng chữ số Ả Rập hoặc Ba Tư.
+• Biểu đồ hiển thị số tiền dưới một euro chính xác đến từng cent.

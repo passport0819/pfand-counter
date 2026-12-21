@@ -1,0 +1,6 @@
+• Öğrenilen barkodları içeren bir dosyayı yüklemeden önce uygulama, hangi tutarların kendi listesinden farklı olduğunu ve kaç satırın değişeceğini gösteriyor.
+• Kaydetme başarısız olursa uygulama bunu bildiriyor ve son durumu koruyor.
+• Düzeltmeler, ürünün sayıldığı ayda hesaba katılıyor.
+• Kaydedilen iadeler saat dilimi değişince tarihini koruyor.
+• Barkodlar ve tutarlar Arap veya Fars rakamlarıyla da yazılabiliyor.
+• Grafik, bir avronun altındaki tutarları sentine kadar gösteriyor.

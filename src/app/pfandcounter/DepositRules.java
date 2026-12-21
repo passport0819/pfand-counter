@@ -118,7 +118,7 @@ class DepositRules {
                 }
             }
         } catch (Exception e) {
-            Log.w(Store.TAG, "shipped deposit list unreadable", e);
+            Log.w(Store.TAG, Store.failure("shipped deposit list unreadable", e));
         } finally {
             if (in != null) try { in.close(); } catch (Exception ignored) { }
         }
@@ -145,18 +145,18 @@ class DepositRules {
         for (Iterator<String> it = o.keys(); it.hasNext(); ) {
             String code = it.next();
             if (!SavedNames.isCode(code)) {
-                skipped.entry("key " + code.length() + " chars, not a barcode", null);
+                skipped.entry();
                 continue;
             }
             if (into.size() >= MAX_LEARNED) {
-                skipped.entry(code + ": over " + MAX_LEARNED, null);
+                skipped.entry();
                 continue;
             }
             try {
                 JSONObject e = o.getJSONObject(code);
                 int cents = e.getInt("c");
                 if (cents < 0 || cents > CountSession.MAX_CENTS || e.getDouble("c") != cents) {
-                    skipped.entry(code + ": amount " + e.optString("c", ""), null);
+                    skipped.entry();
                     continue;
                 }
                 // The same article saved under both forms (before keys were matched): the later
@@ -166,7 +166,7 @@ class DepositRules {
                 into.put(code, new Rule(cents, cutName(e.optString("n", "")), true,
                         "crate".equals(e.optString("k", ""))));
             } catch (JSONException | RuntimeException e) {
-                skipped.entry(code, e);
+                skipped.entry();
             }
         }
         return into;
@@ -193,7 +193,7 @@ class DepositRules {
         return n.length() > SavedNames.MAX_NAME ? n.substring(0, SavedNames.MAX_NAME).trim() : n;
     }
 
-    private void save() {
+    private boolean save() {
         JSONObject o = new JSONObject();
         try {
             for (Map.Entry<String, Rule> e : learned.entrySet()) {
@@ -204,10 +204,10 @@ class DepositRules {
                 o.put(e.getKey(), v);
             }
         } catch (JSONException e) {
-            Log.w(Store.TAG, "cannot build rules.json", e);
-            return;
+            Log.w(Store.TAG, Store.failure("cannot build rules.json", e));
+            return false;
         }
-        store.write(FILE, o.toString());
+        return store.write(FILE, o.toString());
     }
 
     /**
@@ -234,9 +234,14 @@ class DepositRules {
         if (key != null) return learned.get(key);
         // Every other bottle is looked up the same way, in one list: one place to look and
         // nothing to keep in step.
-        Rule r = shippedList().get(code);
+        return shippedRule(shippedList(), code);
+    }
+
+    // After an override is forgotten, either form may reveal the original amount (C-032).
+    static Rule shippedRule(Map<String, Rule> list, String code) {
+        Rule r = list.get(code);
         String other = otherForm(code);
-        if (r == null && other != null) r = shippedList().get(other);
+        if (r == null && other != null) r = list.get(other);
         return r;
     }
 
@@ -302,11 +307,11 @@ class DepositRules {
 
     /** Only drops what the user taught; a seeded rule stays. */
     synchronized boolean forget(String code) {
+        Map<String, Rule> before = learnedList();
         boolean had = learned.remove(code) != null;
         String other = otherForm(code);
         if (other != null && learned.remove(other) != null) had = true;
-        if (had) save();
-        return had;
+        return had && saveDeletion(before, false);
     }
 
     /**
@@ -317,6 +322,7 @@ class DepositRules {
      * rewrote the file once per name. Returns how many entries changed.
      */
     synchronized int dropNames(Map<String, String> namesByCode, String blank) {
+        Map<String, Rule> before = learnedList();
         int changed = 0;
         for (Map.Entry<String, String> e : namesByCode.entrySet()) {
             String key = learnedKey(e.getKey());
@@ -326,34 +332,40 @@ class DepositRules {
             learned.put(key, new Rule(r.cents, blank, true, r.crate));
             changed++;
         }
-        if (changed > 0) {
-            save();
-            store.dropBackup(FILE);
-        }
-        return changed;
+        return changed > 0 && !saveDeletion(before, false) ? -1 : changed;
     }
 
     /**
      * Entries from a backup file (LearnedBackup), all in one write: each goes under the key the
      * article is already learned under, so it never shows twice. The caller has decided what may
-     * replace a learned amount; nothing else is checked here. A new barcode past MAX_LEARNED stays
-     * out: parse() would drop it at the next start anyway (F-006). Returns how many new barcodes
-     * went in; replaced ones are not counted.
+     * replace a learned amount; nothing else is checked here.
+     * Only entries that fit and reached disk may affect the list (C-008).
      */
-    synchronized int putAll(Map<String, Rule> entries) {
-        int added = 0;
-        boolean put = false;
+    synchronized Map<String, Rule> putAll(Map<String, Rule> entries) {
+        Map<String, Rule> before = learnedList();
+        Map<String, Rule> accepted = accept(learned, entries);
+        if (!accepted.isEmpty() && !save()) {
+            learned.clear();
+            learned.putAll(before);
+            return null;
+        }
+        return accepted;
+    }
+
+    static Map<String, Rule> accept(Map<String, Rule> target, Map<String, Rule> entries) {
+        Map<String, Rule> accepted = new LinkedHashMap<>();
         for (Map.Entry<String, Rule> e : entries.entrySet()) {
             Rule r = e.getValue();
-            if (r == null || !SavedNames.isCode(e.getKey())) continue;
-            String key = learnedKey(e.getKey());
-            if (key == null && learned.size() >= MAX_LEARNED) continue;
-            learned.put(key != null ? key : e.getKey(), new Rule(r.cents, cutName(r.name), true, r.crate));
-            put = true;
-            if (key == null) added++;
+            String key = e.getKey();
+            if (r == null || !SavedNames.isCode(key)) continue;
+            String other = otherForm(key);
+            if (!target.containsKey(key) && other != null && target.containsKey(other)) key = other;
+            if (!target.containsKey(key) && target.size() >= MAX_LEARNED) continue;
+            Rule rule = new Rule(r.cents, cutName(r.name), true, r.crate);
+            target.put(key, rule);
+            accepted.put(key, rule);
         }
-        if (put) save();
-        return added;
+        return accepted;
     }
 
     synchronized boolean isLearned(String code) {
@@ -366,10 +378,18 @@ class DepositRules {
     }
 
     /** "Forget all learned": the shipped list stays. */
-    synchronized void forgetAll() {
+    synchronized boolean forgetAll() {
+        Map<String, Rule> before = learnedList();
         learned.clear();
-        save();
-        store.dropBackup(FILE);
+        return saveDeletion(before, true);
+    }
+
+    // Keep the in-memory rules in sync with the surviving file (C-006).
+    private boolean saveDeletion(Map<String, Rule> before, boolean all) {
+        if (all ? store.saveAllDeleted(FILE, this::save) : store.saveDeletion(FILE, this::save)) return true;
+        learned.clear();
+        learned.putAll(before);
+        return false;
     }
 
     /**

@@ -8,6 +8,11 @@ import java.util.Locale;
  * it can be tested on the computer (F-013, 19.11.2026).
  */
 final class ProductName {
+    // A name can itself contain a barcode. Keep it out of the spoken hint (C-029).
+    static String spoken(String name, String fallback) {
+        return name == null || name.matches("(?s).*\\p{Nd}{8,}.*") ? fallback : name;
+    }
+
 
     private ProductName() {
     }

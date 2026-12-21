@@ -58,12 +58,15 @@
     <string name="cancel">İptal</string>
     <string name="skip_once">Bu taramayı atla</string>
     <string name="qty_plus">Bir tane daha</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">Satır başına en fazla %1$d adet. Miktarlar değişmedi.</string>
     <string name="qty_minus">Bir tane azalt</string>
     <string name="change_deposit">Depozito tutarını değiştir</string>
     <string name="remove_line">Satırı kaldır</string>
     <string name="forget_code">Bu barkod hakkında uygulamaya öğrettiklerimi unut</string>
     <string name="close">Kapat</string>
     <string name="forgotten">Barkod unutuldu — uygulama bir dahaki sefere yeniden soracak.</string>
+    <string name="forgotten_list">Öğrenilen tutar unutuldu. Sonraki taramada yine listedeki tutar (%1$s) sayılacak.</string>
     <string name="no_deposit_toast">Bunun depozitosu yok — sayılmadı.</string>
     <string name="unknown_product">Bilinmeyen ürün</string>
     <string name="name_hint">Bu ürün için ad (isteğe bağlı)</string>
@@ -71,6 +74,7 @@
     <string name="name_field">Ürün adı</string>
     <string name="scan_again">Tekrar tara</string>
     <string name="similar_fmt">Bilinen bir barkoda benziyor: %1$s (%2$s). Etiketteki numara bu mu?</string>
+    <string name="say_similar">%1$s için benzer bir barkod var. Bu senin ürünün mü?</string>
     <string name="similar_use">Evet, bunu say</string>
     <string name="learned_open">Öğrenilen barkodlar</string>
     <string name="learned_empty">Henüz öğrenilen bir şey yok. Bir barkodun depozitosunu seçtiğinde uygulama onu öğrenir.</string>
@@ -94,7 +98,8 @@
     <string name="g_q_material">Neyden yapılmış?</string>
     <string name="g_h_material">Elindeki boş ambalaja bak.</string>
     <string name="g_o_can">Kutu</string>
-    <string name="g_d_can">Metal, her içecek, her boy</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">Metal, her içecek, 0,1 ile 3 litre arası</string>
     <string name="g_o_plastic">Plastik şişe</string>
     <string name="g_d_plastic">Sıkılabilir, hafif, genelde PET</string>
     <string name="g_o_glass">Cam şişe</string>
@@ -210,7 +215,7 @@
     <string name="c_value_half">%1$s — ikiye ayrılan kasanın yarısı</string>
     <string name="c_value_other">Başka tutar</string>
     <string name="c_value_hint">€ olarak tutar, ör. 3,00</string>
-    <string name="c_value_invalid">Bir tutar girin, ör. 1,50</string>
+    <string name="c_value_invalid">Bir tutar gir, ör. 1,50</string>
     <string name="c_empty">+1 boş kasa · %1$s</string>
     <string name="c_full">Dolu kasa</string>
     <string name="c_full_hint">Kasa ve içindeki tüm şişeler tek dokunuşla.</string>
@@ -222,12 +227,12 @@
     <string name="c_juice">Meyve suyu</string>
     <string name="c_own_add">+ Kendi kasa boyutumu kaydet</string>
     <string name="c_help">Karar vermeme yardım et</string>
-    <string name="c_barcode_hint">Kasanın kendi barkodu var mı? Onu tarayın ve “kasa”yı seçin — uygulama hatırlar.</string>
+    <string name="c_barcode_hint">Kasanın kendi barkodu var mı? Onu tara ve “kasa”yı seç — uygulama hatırlar.</string>
     <string name="c_own_title">Kendi kasa boyutum</string>
     <string name="c_own_name">Ad, ör. Limonata</string>
     <string name="c_own_count">Kasadaki şişe sayısı</string>
     <string name="c_own_crate">€ olarak kasa depozitosu</string>
-    <string name="c_own_invalid">Lütfen bir ad, 1 ile 60 arası şişe ve bir tutar girin.</string>
+    <string name="c_own_invalid">Lütfen bir ad, 1 ile 60 arası şişe ve bir tutar gir.</string>
     <string name="c_own_delete">Sil</string>
     <string name="c_h_title">Kasa: karar vermeme yardım et</string>
     <string name="c_h_intro">Kasada depozitosunu gösteren bir işaret yoktur. Tutarı dolum yapan firma belirler; çoğu kasa 1,50€\'dur.</string>
@@ -239,9 +244,9 @@
     <string name="c_h_split_d">Birbirine takılan iki yarım</string>
     <string name="c_h_split_why">Böyle bir kasanın her yarısı depozitonun yarısını geri verir; kasanın tamamı 1,50€.</string>
     <string name="c_h_use">%1$s kullan</string>
-    <string name="c_h_note">Makine veya mağaza başka bir tutar öderse “Başka tutar”ı seçip yazın.</string>
+    <string name="c_h_note">Makine veya mağaza başka bir tutar öderse “Başka tutar”ı seçip yaz.</string>
     <string name="c_h_single_t">Kasada tek kullanımlık şişeler</string>
-    <string name="c_h_single">Bazı kasalarda genellikle PET-Cycle işaretli tek kullanımlık plastik şişeler bulunur. Her biri 0,25€: „Şişe başına depozito“ altında 0,25€ seçin.</string>
+    <string name="c_h_single">Bazı kasalarda genellikle PET-Cycle işaretli tek kullanımlık plastik şişeler bulunur. Her biri 0,25€: “Şişe başına depozito” altında 0,25€ seç.</string>
     <string name="c_h_broken_t">Bir şişe mi kırıldı?</string>
     <string name="c_h_broken">Mağaza kasayı yine de geri almak zorundadır. Yalnızca kırık şişenin depozitosunu alıkoyabilir.</string>
     <string name="c_h_source">Kaynaklar: Wikipedia “Getränkekiste”; tüketici danışma merkezi, “Mehrweg oder Einweg”.</string>
@@ -283,9 +288,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Ürün adını bulmak için uygulama barkodu, bir uygulama adını ve her internet isteğinde olduğu gibi IP adresini, Fransa\'da kâr amacı gütmeyen bir dernek olan Open Food Facts\'e gönderir. Ürünü tanımazsa aynı bilgiler kardeş veritabanları Open Beauty Facts ve Open Products Facts\'e gider. Ayarlar\'da “Yalnızca bu telefonda” açıksa hiçbir şey gönderilmez. Gizlilik politikaları: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Yalnızca dokunduğunda</string>
-    <string name="pv_out">“Paylaş” sayımını metin olarak seçtiğin uygulamaya verir. “Yakındaki süpermarket” “süpermarket” ya da “içecek mağazası” (sen seçersin) kelimesini harita uygulamana verir; konumunla ne yapacağı o uygulamaya kalmıştır. “Çeviri hatası bildir” tarayıcında bir GitHub sayfası açar; sen orada göndermedikçe hiçbir şey gönderilmez. “Barkodu kopyala” ve “Open Food Facts\'te aç” yalnızca dokunduğunda çalışır: ikincisi o sayfayı tarayıcında açar.</string>
+    <string name="pv_out">“Paylaş” sayımını metin olarak seçtiğin uygulamaya verir. “Yakındaki süpermarket” “süpermarket” ya da “içecek mağazası” (sen seçersin) kelimesini harita uygulamana verir; konumunla ne yapacağı o uygulamaya kalmıştır. “Çeviri hatası bildir” tarayıcında uygulamanın dili önceden doldurulmuş bir GitHub sayfası açar; bildirim ancak sen orada gönderdiğinde gönderilir. “Barkodu kopyala” ve “Open Food Facts\'te aç” yalnızca dokunduğunda çalışır: ikincisi o sayfayı tarayıcında açar.</string>
     <string name="pv_stored_t">Telefonunda saklananlar</string>
-    <string name="pv_stored">Uygulamanın, başka uygulamaların okuyamadığı özel depolama alanında: listen ve geri almak için bir adım, öğrettiğin barkodlar, kasa depozitosu ve kasa boyutları, ayarların ve istatistik sayfası. Yedeklemeyi açtıysan bunlar yedeklenebilir. Uygulamayı kaldırmak veya verilerini silmek her şeyi siler. Taranan ürünlerin kayıtlı adları da aynı şekilde saklanır (Ayarlar › Kayıtlı adlar). Kullanırsan ayrıca favori kasaların ve iade geçmişi (tarih, toplam, adet, kasa): yeni kayıtlar yalnızca “Geçmişi sakla” açıkken eklenir, kaydedilenler sen silene kadar kalır.</string>
+    <string name="pv_stored">Uygulamanın, başka uygulamaların okuyamadığı özel depolama alanında: listen ve geri almak için bir adım, öğrettiğin barkodlar, kasa depozitosu ve kasa boyutları, ayarların ve istatistik sayfası. Yedeklemeyi açtıysan bunlar yedeklenebilir. Uygulamayı kaldırmak veya verilerini silmek her şeyi siler. Taranan ürünlerin kayıtlı adları da aynı şekilde saklanır (Ayarlar › Kayıtlı adlar). Kullanırsan ayrıca favori kasaların ve iade geçmişi (tarih, toplam, adet, kasa): yeni kayıtlar yalnızca “Geçmişi sakla” açıkken eklenir, son 500 kayıt sen silene kadar kalır.</string>
     <string name="pv_not_t">Uygulamanın yapmadıkları</string>
     <string name="pv_not">Reklam yok, analiz yok, çökme raporu yok. İstatistik sayfası yalnızca senin içindir; uygulamanın kendisi onu hiçbir sunucuya göndermez. Hesap yok, konum yok, kişiler yok, fotoğraf yok; dosya olarak yalnızca kaydetmek veya yüklemek için kendi seçtiğin dosya. İzinler: kamera, internet, titreşim.</string>
     <string name="pv_rights_t">Hakların</string>
@@ -318,7 +323,8 @@
     <string name="btn_type_code">Kod gir</string>
     <string name="type_code_title">Barkod gir</string>
     <string name="type_code_field">Çizgilerin altındaki rakamlar</string>
-    <string name="type_code_length">Bir barkodda 8, 12 veya 13 rakam olur.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">Bir barkodda 8, 12, 13 veya 14 rakam olur.</string>
     <string name="type_code_check">Son rakam diğerleriyle uyuşmuyor. Numarayı kontrol et.</string>
     <string name="type_code_case">Bu numara tek bir şişenin değil, bütün bir kolinin.</string>
     <string name="btn_undo_last">Geri al</string>
@@ -337,11 +343,14 @@
     <string name="backup_save_failed">Dosya kaydedilemedi.</string>
     <string name="backup_read_failed">Dosya okunamadı. Hiçbir şey değiştirilmedi.</string>
     <string name="backup_not_ours">Bu, bu uygulamaya ait bir öğrenilmiş barkod dosyası değil. Hiçbir şey değiştirilmedi.</string>
-    <string name="backup_newer">Bu dosya uygulamanın daha yeni bir sürümünden. Önce uygulamayı güncelleyin. Hiçbir şey değiştirilmedi.</string>
+    <string name="backup_newer">Bu dosya uygulamanın daha yeni bir sürümünden. Önce uygulamayı güncelle. Hiçbir şey değiştirilmedi.</string>
     <string name="backup_damaged">Bu dosya bozuk. Hiçbir şey değiştirilmedi.</string>
     <string name="backup_too_big">Bu dosya çok büyük. Hiçbir şey değiştirilmedi.</string>
-    <string name="backup_counts">Dosyada: %1$d\nYeni: %2$d\nSizinkiyle aynı: %3$d\nFarklı tutar: %4$d</string>
-    <string name="backup_example">%1$s: sizdeki %2$s, dosyada %3$s</string>
+    <string name="backup_counts">Dosyada: %1$d\nYeni: %2$d\nSeninkiyle aynı: %3$d\nFarklı tutar: %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">Yerleşik listedekinden farklı depozitolu yeni kodlar: %1$d\nMevcut listede değişecek satırlar: %2$d\nSilinecek satırlar: %3$d</string>
+    <string name="backup_override">%1$s: %2$s → %3$s</string>
+    <string name="backup_example">%1$s: sendeki %2$s, dosyada %3$s</string>
     <string name="backup_nothing_new">Dosyadaki her şey zaten öğrenilmiş.</string>
     <string name="backup_add_new">Yalnızca yenileri ekle</string>
     <string name="backup_add_all">Dosyadakilerin hepsini al</string>
@@ -349,10 +358,10 @@
     <string name="q_title_fmt">Birkaç tane ekle · %1$s</string>
     <string name="q_custom">Başka sayı (1–99)</string>
     <string name="q_add">Ekle</string>
-    <string name="q_invalid">1 ile 99 arasında bir tam sayı yazın.</string>
+    <string name="q_invalid">1 ile 99 arasında bir tam sayı yaz.</string>
     <string name="q_plus_fmt">%1$d ekle</string>
     <string name="q_long_press">Birkaç tane ekle</string>
-    <string name="c_empty_hint">Karışık kasa: boş kasayı buraya ekleyin, sonra şişeleri tek tek tarayın.</string>
+    <string name="c_empty_hint">Karışık kasa: boş kasayı buraya ekle, sonra şişeleri tek tek tara.</string>
     <string name="c_fav">Sabitlenenler ve son kullanılan</string>
     <string name="c_all">Tüm kasalar</string>
     <string name="c_pin_fmt">Üste sabitle: %1$s</string>
@@ -379,7 +388,7 @@
     <string name="history_open">İade geçmişi</string>
     <string name="history_title">İade geçmişi</string>
     <string name="history_switch">Geçmişi sakla</string>
-    <string name="history_note">Sıfırladığın her listenin tarihini, toplamını ve sayılarını yalnızca bu telefonda saklar. Kapalıyken yeni bir şey kaydedilmez; kayıtlı girdiler sen silene kadar kalır.</string>
+    <string name="history_note">Son %1$d iadenin tarihini, toplamını ve adetlerini kaydeder. Cihaz yedeklemesi bu geçmişi içerebilir. Geçmişi kapattığında eski kayıtlar korunur ve yeni kayıt eklenmez.</string>
     <string name="history_empty">Henüz kayıtlı iade yok.</string>
     <string name="history_off">Geçmiş kapalı. Ayarlardan aç.</string>
     <string name="history_counts">%1$s, %2$s</string>

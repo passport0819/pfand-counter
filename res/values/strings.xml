@@ -79,6 +79,8 @@
     <string name="skip_once">Skip this scan</string>
 
     <string name="qty_plus">One more</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">Up to %1$d items per row. Quantities unchanged.</string>
     <string name="qty_minus">One less</string>
     <string name="change_deposit">Change deposit value</string>
     <string name="remove_line">Remove line</string>
@@ -86,6 +88,7 @@
     <string name="close">Close</string>
 
     <string name="forgotten">Barcode forgotten — the app will ask again next time.</string>
+    <string name="forgotten_list">Learned amount forgotten. The next scan will use the list amount of %1$s.</string>
     <string name="no_deposit_toast">No deposit on this one — not counted.</string>
     <string name="unknown_product">Unknown product</string>
     <string name="name_hint">Name for this product (optional)</string>
@@ -93,6 +96,7 @@
     <string name="name_field">Product name</string>
     <string name="scan_again">Scan again</string>
     <string name="similar_fmt">Similar to a known barcode: %1$s (%2$s). Is that the number on the label?</string>
+    <string name="say_similar">A similar barcode belongs to %1$s. Is this your product?</string>
     <string name="similar_use">Yes, count that one</string>
     <string name="learned_open">Learned barcodes</string>
     <string name="learned_empty">Nothing learned yet. The app learns a barcode when you choose its deposit.</string>
@@ -119,7 +123,8 @@
     <string name="g_q_material">What is it made of?</string>
     <string name="g_h_material">Look at the empty container in your hand.</string>
     <string name="g_o_can">Can</string>
-    <string name="g_d_can">Metal, any drink, any size</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">Metal, any drink, 0.1 to 3 litres</string>
     <string name="g_o_plastic">Plastic bottle</string>
     <string name="g_d_plastic">Squeezable, light, usually PET</string>
     <string name="g_o_glass">Glass bottle</string>
@@ -321,9 +326,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">To find a product name, the app sends the barcode, an app name and, as with any internet request, your IP address to Open Food Facts, a non-profit association in France. If it does not know the product, the same goes to its sister databases Open Beauty Facts and Open Products Facts. With “Only on this phone” in Settings, nothing is sent. Their privacy policy: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Only when you tap</string>
-    <string name="pv_out">“Share” hands your count as text to the app you pick. “Supermarket nearby” hands the word “supermarket” or “beverage store” (you choose) to your map app; what it does with your location is up to that app. “Report a translation mistake” opens a GitHub page in your browser; nothing is sent until you send it there. “Copy barcode” and “Open on Open Food Facts” work only when you tap: the second opens that page in your browser.</string>
+    <string name="pv_out">“Share” hands your count as text to the app you pick. “Supermarket nearby” hands the word “supermarket” or “beverage store” (you choose) to your map app; what it does with your location is up to that app. “Report a translation mistake” opens a GitHub page in your browser with the language of the app already filled in; the report is sent only when you send it there. “Copy barcode” and “Open on Open Food Facts” work only when you tap: the second opens that page in your browser.</string>
     <string name="pv_stored_t">Stored on your phone</string>
-    <string name="pv_stored">In the app\'s private storage, which other apps cannot read: your list and one step for undo, the barcodes you taught, crate deposit and crate sizes, your settings and the statistics page. They may be backed up if you turned backups on. Uninstalling the app or clearing its data deletes everything. The same goes for the saved names of scanned products (Settings › Saved names). If you use them, also your starred crates and the return history (date, total, items, crates): new entries only while “Keep a history” is on, saved ones stay until you delete them.</string>
+    <string name="pv_stored">In the app\'s private storage, which other apps cannot read: your list and one step for undo, the barcodes you taught, crate deposit and crate sizes, your settings and the statistics page. They may be backed up if you turned backups on. Uninstalling the app or clearing its data deletes everything. The same goes for the saved names of scanned products (Settings › Saved names). If you use them, also your starred crates and the return history (date, total, items, crates): new entries only while “Keep a history” is on, the latest 500 stay until you delete them.</string>
     <string name="pv_not_t">What the app does not do</string>
     <string name="pv_not">No ads, no analytics, no crash reports. The statistics page is only for you; the app itself sends it to no server. No account, no location, no contacts, no photos, and of files only the one you pick yourself to save or load. Permissions: camera, internet, vibration.</string>
     <string name="pv_rights_t">Your rights</string>
@@ -356,7 +361,8 @@
     <string name="btn_type_code">Type code</string>
     <string name="type_code_title">Type a barcode</string>
     <string name="type_code_field">Digits under the stripes</string>
-    <string name="type_code_length">A barcode has 8, 12 or 13 digits.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">A barcode has 8, 12, 13 or 14 digits.</string>
     <string name="type_code_check">The last digit does not fit the others. Please check the number.</string>
     <string name="type_code_case">This number is for a whole case, not one bottle.</string>
     <string name="btn_undo_last">Undo last</string>
@@ -379,6 +385,9 @@
     <string name="backup_damaged">This file is damaged. Nothing was changed.</string>
     <string name="backup_too_big">This file is too large. Nothing was changed.</string>
     <string name="backup_counts">In the file: %1$d\nNew: %2$d\nSame as yours: %3$d\nDifferent amount: %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">New codes with a different deposit from the built-in list: %1$d\nCurrent rows changed: %2$d\nRows removed: %3$d</string>
+    <string name="backup_override">%1$s: %2$s → %3$s</string>
     <string name="backup_example">%1$s: yours %2$s, file %3$s</string>
     <string name="backup_nothing_new">Everything in the file is already learned.</string>
     <string name="backup_add_new">Add new only</string>
@@ -417,7 +426,7 @@
     <string name="history_open">Return history</string>
     <string name="history_title">Return history</string>
     <string name="history_switch">Keep a history</string>
-    <string name="history_note">Saves the date, total and counts of every list you reset, on this phone only. Off: nothing new is saved; entries already saved stay until you delete them.</string>
+    <string name="history_note">Keeps the date, total and counts of your latest %1$d returns. Device backups may include this history. Turning it off stops new entries and keeps existing ones.</string>
     <string name="history_empty">No returns saved yet.</string>
     <string name="history_off">The history is off. Turn it on in Settings.</string>
     <!-- %1$s is the plural "items" ("3 items"), %2$s the plural "crates" ("1 crate"); only the separator is translated. -->

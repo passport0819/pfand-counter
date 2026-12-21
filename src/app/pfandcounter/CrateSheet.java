@@ -106,6 +106,7 @@ final class CrateSheet {
     /** Upper bound for a typed amount: no crate costs more than this. */
     private static final int MAX_CENTS = 5000;
     private static final int MAX_BOTTLES = 60;
+    private static final int MAX_NAME = 40;
     private static final int[] BOTTLE_VALUES = {DepositRules.REUSABLE_SMALL, DepositRules.REUSABLE,
             DepositRules.SINGLE_USE};
 
@@ -377,14 +378,18 @@ final class CrateSheet {
                             remove.setBackgroundTintList(ColorStateList.valueOf(context.getColor(R.color.bad_dim)));
                             remove.setTextColor(context.getColor(R.color.text));
                         } else {
+                            int at = own.indexOf(p);
                             own.remove(p);
-                            saveOwn();
+                            // Deleted on purpose: a recovery from the backup must not bring it back (F-029).
+                            if (!store.saveDeletion(PACKS_FILE, CrateSheet.this::saveOwn)) {
+                                own.add(at, p); // still in the file: shown until it can be deleted
+                                fillRows();
+                                return;
+                            }
                             if (favs.pinned(p.key) || p.key.equals(favs.last)) {
                                 favs.forget(p.key);
                                 saveFavourites();
                             }
-                            // Deleted on purpose: a recovery from the backup must not bring it back (F-029).
-                            store.dropBackup(PACKS_FILE);
                             fillRows();
                         }
                     }
@@ -406,6 +411,8 @@ final class CrateSheet {
         final EditText name = new TextInputEditText(context);
         name.setSingleLine(true);
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        // Stops at the limit instead of refusing on "Save" with a message that does not name it (21.12.2026).
+        name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(MAX_NAME)});
         host.addView(MainActivity.boxed(context, name, R.string.c_own_name), full(6));
         final EditText count = new TextInputEditText(context);
         count.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -440,13 +447,17 @@ final class CrateSheet {
                     bottles = 0;
                 }
                 int c = cents(crate.getText().toString());
-                if (n.isEmpty() || n.length() > 40 || bottles < 1 || bottles > MAX_BOTTLES || c < 0 || c > MAX_CENTS) {
+                if (n.isEmpty() || n.length() > MAX_NAME || bottles < 1 || bottles > MAX_BOTTLES || c < 0 || c > MAX_CENTS) {
                     problem.setVisibility(View.VISIBLE);
                     return;
                 }
                 int bottle = BOTTLE_VALUES[bottlePick[0]];
-                own.add(new Pack("own" + System.currentTimeMillis(), n, bottles, 0, bottle, c));
-                saveOwn();
+                Pack added = new Pack("own" + System.currentTimeMillis(), n, bottles, 0, bottle, c);
+                own.add(added);
+                if (!saveOwn()) {   // the store has said why; the form stays, nothing typed is lost
+                    own.remove(added);
+                    return;
+                }
                 showMain();
             }
         });
@@ -478,13 +489,13 @@ final class CrateSheet {
                 }
                 packs.add(new Pack(o.getString("key"), name, n, 0, b, c));
             } catch (JSONException | RuntimeException e) {
-                skipped.entry("pack " + i, e);
+                skipped.entry();
             }
         }
         return packs;
     }
 
-    private void saveOwn() {
+    private boolean saveOwn() {
         JSONArray arr = new JSONArray();
         try {
             for (Pack p : own) {
@@ -497,10 +508,10 @@ final class CrateSheet {
                 arr.put(o);
             }
         } catch (JSONException e) {
-            Log.w(Store.TAG, "cannot build packs.json", e);
-            return;
+            Log.w(Store.TAG, Store.failure("cannot build packs.json", e));
+            return false;
         }
-        store.write(PACKS_FILE, arr.toString());
+        return store.write(PACKS_FILE, arr.toString());
     }
 
     // --- help me decide -------------------------------------------------------
@@ -565,6 +576,8 @@ final class CrateSheet {
         TextView back = text(R.string.g_back, 14, R.color.text_dim);
         MainActivity.speakPlain(back);
         back.setPadding(0, dp(14), 0, dp(4));
+        back.setMinHeight(dp(48)); // Keep the whole target reachable even with small text (C-030).
+        back.setFocusable(true);
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 showHelp();
@@ -629,7 +642,16 @@ final class CrateSheet {
 
     /** "1,50" → 150; "" or nonsense → -1. Comma or point, up to two decimals. */
     static int cents(String typed) {
-        String t = typed == null ? "" : typed.trim().replace('€', ' ').trim().replace(',', '.');
+        if (typed == null) return -1;
+        // Parse decimal digits in any script, including pasted amounts with an Arabic separator (C-031).
+        StringBuilder digits = new StringBuilder(typed.length());
+        for (int i = 0; i < typed.length();) {
+            int cp = typed.codePointAt(i);
+            i += Character.charCount(cp);
+            int digit = Character.digit(cp, 10);
+            digits.appendCodePoint(digit >= 0 ? '0' + digit : cp);
+        }
+        String t = digits.toString().replaceAll("[€\\p{Z}]", " ").trim().replace(',', '.').replace('٫', '.');
         if (!t.matches("\\d{1,3}(\\.\\d{0,2})?")) return -1;
         return (int) Math.round(Double.parseDouble(t.endsWith(".") ? t + "0" : t) * 100);
     }
@@ -640,10 +662,9 @@ final class CrateSheet {
 
     private EditText amountField() {
         EditText e = new TextInputEditText(context);
-        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        // The number keyboard offers only a point on some phones; a comma is read the same way.
-        e.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789,."));
         e.setSingleLine(true);
+        // Ask for a decimal keyboard without filtering out non-Latin digits before validation (C-031).
+        e.setRawInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         return e;
     }
 
@@ -651,6 +672,8 @@ final class CrateSheet {
         TextView back = text(R.string.g_back, 14, R.color.text_dim);
         MainActivity.speakPlain(back);
         back.setPadding(0, dp(14), 0, dp(4));
+        back.setMinHeight(dp(48)); // Keep the whole target reachable even with small text (C-030).
+        back.setFocusable(true);
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 showMain();

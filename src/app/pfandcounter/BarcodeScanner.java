@@ -54,7 +54,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
         boolean isKnown(String code);
     }
 
-    /** Why the camera does not work; the raw text goes to the log only. */
+    /** Why the camera does not work. The UI shows a translated reason. */
     static final int CAM_NONE = 0, CAM_BUSY = 1, CAM_DISABLED = 2, CAM_PERMISSION = 3,
             CAM_PREVIEW = 4, CAM_ERROR = 5;
 
@@ -95,7 +95,8 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     private DeviceCallback opening;
     private CameraCaptureSession session;
     private CaptureRequest.Builder request;
-    private ImageReader imageReader;
+    /** Set on the main thread; the camera thread reads it to drop frames of a reader given up. */
+    private volatile ImageReader imageReader;
     private Size frameSize;
     /** The camera's mounting angle (SENSOR_ORIENTATION); 90 on nearly every phone. */
     private int sensorOrientation = 90;
@@ -120,14 +121,40 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     /** Bumped by start() and stop(); only the settle runnable of the current start clears settling. */
     private int settleToken;
 
-    private volatile boolean paused;
+    // Check delivery on the main thread, before starting either cooldown. A dialog can open
+    // and close again while a frame is still being decoded (C-012).
+    static final class Delivery {
+        volatile int generation;
+        volatile boolean paused;
+        String lastCode;
+        private long lastCodeAt;
+        private long lastOtherAt;
+
+        void pause(boolean value) {
+            if (value != paused) {
+                paused = value;
+                generation++;
+            }
+        }
+
+        boolean accept(int frame, boolean started, String code, long now) {
+            if (!started || paused || frame != generation) return false;
+            if (code == null) {
+                if (now - lastOtherAt < OTHER_CODE_COOLDOWN_MS) return false;
+                lastOtherAt = now;
+            } else {
+                if (code.equals(lastCode) && now - lastCodeAt < SAME_CODE_COOLDOWN_MS) return false;
+                lastCode = code;
+                lastCodeAt = now;
+            }
+            return true;
+        }
+    }
+
+    private final Delivery delivery = new Delivery();
     /** Set by a problem, cleared by the next frame — so a short outage does not leave its notice behind. */
     private volatile boolean troubled;
     private long lastDecodeAt;
-    /** Written on the camera thread, cleared on the main thread: volatile (F-021, 19.11.2026). */
-    private volatile String lastCode;
-    private long lastCodeAt;
-    private long lastOtherAt;
     private String candidate;
     private long candidateAt;
     private int agreeing;
@@ -143,6 +170,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     /** Main thread. */
     void start() {
         if (started) return;
+        delivery.generation++;
         started = true;
         StartTiming.scannerStarted();
         waiting = false;
@@ -172,6 +200,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     /** Main thread. Safe to call twice, and while the camera is still opening. */
     void stop() {
         started = false;
+        delivery.generation++;
         StartTiming.abandoned();
         waiting = false;
         settleToken++;
@@ -195,7 +224,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
 
     /** True while the UI is busy (a dialog is up) — frames are then dropped, not queued. */
     void setPaused(boolean paused) {
-        this.paused = paused;
+        delivery.pause(paused);
     }
 
     boolean isTorchAvailable() {
@@ -213,7 +242,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
 
     /** Lets the same barcode be scanned again right away (after the user edits a line). */
     void forgetLastCode() {
-        lastCode = null;
+        delivery.lastCode = null;
     }
 
     // --- camera plumbing ---------------------------------------------------
@@ -252,7 +281,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                 problem(CAM_ERROR, "camera has no usable frame size");
                 return;
             }
-            if (imageReader != null) imageReader.close();
+            closeReader();
             imageReader = ImageReader.newInstance(frameSize.getWidth(), frameSize.getHeight(),
                     ImageFormat.YUV_420_888, 2);
             imageReader.setOnImageAvailableListener(onFrame, background);
@@ -265,15 +294,15 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
             opening = null;
             waiting = true; // disabled or in use: try again once it is free
             lastReason = accessReason(e);
-            Log.w(Store.TAG, "openCamera failed", e);
+            Log.w(Store.TAG, Store.failure("openCamera failed", e));
             problem(lastReason, "openCamera: reason " + e.getReason());
         } catch (SecurityException e) {
             opening = null;
-            Log.w(Store.TAG, "openCamera failed", e);
+            Log.w(Store.TAG, Store.failure("openCamera failed", e));
             problem(CAM_PERMISSION, "openCamera: no permission");
         } catch (IllegalArgumentException e) {
             opening = null;
-            Log.w(Store.TAG, "openCamera failed", e);
+            Log.w(Store.TAG, Store.failure("openCamera failed", e));
             problem(CAM_ERROR, "openCamera: bad argument");
         }
     }
@@ -325,6 +354,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     private void forgetDevice() {
         torchOn = false;
         sessionGen++; // a session still configuring for it only cleans up
+        delivery.generation++; // a frame of it still being decoded no longer counts (C-012)
         session = null; // closed with its device
         releasePreview();
         camera = null;
@@ -496,6 +526,11 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
         if (preview != previewSurface) preview.release();
     }
 
+    // Only the current session may close the camera and spend a retry (C-013).
+    static boolean current(boolean started, int generation, int expected, boolean sameDevice) {
+        return started && generation == expected && sameDevice;
+    }
+
     /** Camera thread. The session callbacks come back on the main thread. */
     private void configureSession(final CameraDevice device, final Surface preview, Surface frames,
             final int gen) {
@@ -508,7 +543,7 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
             device.createCaptureSession(Arrays.asList(preview, frames),
                     new CameraCaptureSession.StateCallback() {
                         @Override public void onConfigured(CameraCaptureSession configured) {
-                            if (gen != sessionGen || !started || camera != device) {
+                            if (!current(started, gen, sessionGen, camera == device)) {
                                 configured.close(); // stopped, lost or replaced meanwhile
                                 dropped(preview);
                                 return;
@@ -524,31 +559,38 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                             configuredAt = SystemClock.elapsedRealtime();
                             StartTiming.configured();
                             main.removeCallbacks(fallback);
-                            repeat();
+                            // The first request is part of startup. A failed one leaves no frames
+                            // and may never trigger a device error on its own (C-013).
+                            if (!repeat() && current(started, gen, sessionGen, camera == device)) {
+                                giveUpDevice(CAM_PREVIEW, "first preview request failed");
+                            }
                         }
 
                         @Override public void onConfigureFailed(CameraCaptureSession configured) {
                             configured.close();
                             dropped(preview);
-                            if (gen != sessionGen || !started || camera != device) return;
+                            if (!current(started, gen, sessionGen, camera == device)) return;
                             giveUpDevice(CAM_PREVIEW, "configure failed");
                         }
                     }, main);
         } catch (final CameraAccessException e) {
-            Log.w(Store.TAG, "createSession failed", e);
+            Log.w(Store.TAG, Store.failure("createSession failed", e));
             main.post(new Runnable() {
                 @Override public void run() {
                     dropped(preview);
-                    if (gen == sessionGen && started && camera == device) {
+                    if (current(started, gen, sessionGen, camera == device)) {
                         giveUpDevice(accessReason(e), "createSession: reason " + e.getReason());
                     }
                 }
             });
         } catch (IllegalStateException | IllegalArgumentException e) {
-            Log.w(Store.TAG, "createSession on a closed camera", e);
+            Log.w(Store.TAG, Store.failure("createSession failed", e));
             main.post(new Runnable() {
                 @Override public void run() {
                     dropped(preview);
+                    if (current(started, gen, sessionGen, camera == device)) {
+                        giveUpDevice(CAM_PREVIEW, "invalid preview session");
+                    }
                 }
             });
         }
@@ -571,16 +613,26 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
         }
     }
 
-    private void repeat() {
-        if (session == null || request == null) return;
+    private boolean repeat() {
+        if (session == null || request == null) return false;
+        // The timing results come on the main thread: on the camera thread a running decode
+        // would hold them back and make the picture look later settled than it was.
+        return submit(() -> session.setRepeatingRequest(request.build(), new TimingCallback(), main),
+                e -> Log.w(Store.TAG, Store.failure("setRepeatingRequest failed", e)));
+    }
+
+    interface PreviewRequest {
+        void send() throws CameraAccessException;
+    }
+
+    // Rejected requests need the same startup recovery as a camera access failure (C-013).
+    static boolean submit(PreviewRequest request, java.util.function.Consumer<Exception> failed) {
         try {
-            // The timing results come on the main thread: on the camera thread a running decode
-            // would hold them back and make the picture look later settled than it was.
-            session.setRepeatingRequest(request.build(), new TimingCallback(), main);
-        } catch (CameraAccessException e) {
-            Log.w(Store.TAG, "setRepeatingRequest failed", e);
-        } catch (IllegalStateException e) {
-            Log.w(Store.TAG, "session already closed", e);
+            request.send();
+            return true;
+        } catch (CameraAccessException | IllegalStateException | IllegalArgumentException e) {
+            failed.accept(e);
+            return false;
         }
     }
 
@@ -590,10 +642,19 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
         if (camera != null) camera.close();
         forgetDevice();
         configuredAt = -1;
-        if (imageReader != null) {
-            imageReader.close();
-            imageReader = null;
-        }
+        closeReader();
+    }
+
+    /**
+     * Main thread. The reader closes on the camera thread, after the frame being decoded there:
+     * closing it frees the picture's memory, and reading that afterwards ends the app without an
+     * exception to catch (Image.close: "undefined behavior"; 21.12.2026).
+     */
+    private void closeReader() {
+        final ImageReader old = imageReader;
+        imageReader = null;
+        if (old == null) return;
+        if (background == null || !background.post(old::close)) old.close();
     }
 
     /** For the test intent: the same path a real camera error takes. */
@@ -623,6 +684,10 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
 
     private final ImageReader.OnImageAvailableListener onFrame = new ImageReader.OnImageAvailableListener() {
         @Override public void onImageAvailable(ImageReader source) {
+            final int frame = delivery.generation;
+            // Closed only after this frame (closeReader): after a quick restart a late one would pass
+            // for the new run's. Checked after the generation, so a restart in between is caught too.
+            if (source != imageReader) return;
             Image image = null;
             try {
                 image = source.acquireLatestImage();
@@ -639,17 +704,15 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                 // Intervals on the monotonic clock: a wall-clock jump back (time sync) froze the
                 // cooldowns (F-021, 19.11.2026).
                 long now = SystemClock.elapsedRealtime();
-                if (paused || now - lastDecodeAt < DECODE_INTERVAL_MS) return;
+                if (delivery.paused || now - lastDecodeAt < DECODE_INTERVAL_MS) return;
                 lastDecodeAt = now;
                 Result read = decode(image);
                 if (read == null) return;
                 String code = ProductCode.of(read.getBarcodeFormat(), read.getText());
                 if (code == null) {
-                    if (now - lastOtherAt < OTHER_CODE_COOLDOWN_MS) return;
-                    lastOtherAt = now;
                     main.post(new Runnable() {
                         @Override public void run() {
-                            if (started) listener.onOtherCode();
+                            if (delivery.accept(frame, started, null, now)) listener.onOtherCode();
                         }
                     });
                     return;
@@ -668,24 +731,16 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
                 candidateAt = now;
                 if (agreeing < AGREE_KNOWN) return;
                 if (agreeing < AGREE_UNKNOWN && !listener.isKnown(code)) return;
-                if (code.equals(lastCode) && now - lastCodeAt < SAME_CODE_COOLDOWN_MS) return;
-                lastCode = code;
-                lastCodeAt = now;
                 final String found = code;
                 main.post(new Runnable() {
                     @Override public void run() {
-                        // Read just before stop(), delivered after it: dropped, and the same bottle
-                        // may be read again at once on return (F-005, 19.11.2026).
-                        if (!started) {
-                            forgetLastCode();
-                            return;
-                        }
+                        if (!delivery.accept(frame, started, found, now)) return;
                         StartTiming.read();
                         listener.onCode(found);
                     }
                 });
             } catch (IllegalStateException e) {
-                Log.w(Store.TAG, "frame dropped", e);
+                Log.w(Store.TAG, Store.failure("frame dropped", e));
             } finally {
                 if (image != null) image.close();
             }
@@ -738,6 +793,29 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
     /** Every new preview frame; the first camera frame after a start ends the timing. */
     @Override public void onSurfaceTextureUpdated(SurfaceTexture texture) {
         StartTiming.frame();
+        // Turned from one long side to the other the view keeps its size, so nothing else tells.
+        if (rotation() != shownRotation) configureTransform(view.getWidth(), view.getHeight());
+    }
+
+    /** The screen's rotation the preview was last fitted to (Surface.ROTATION_…). */
+    private int shownRotation;
+
+    private int rotation() {
+        android.view.Display display = view.getDisplay();
+        return display == null ? Surface.ROTATION_0 : display.getRotation();
+    }
+
+    /**
+     * {scale x, scale y, degrees} that fill the view with an upright, undistorted picture. The
+     * system turns the picture for the phone's natural position only. Android 16 no longer keeps
+     * the app upright on tablets and unfolded phones (600 dp and more), so a turned screen is
+     * turned back here (21.12.2026).
+     */
+    static float[] fit(float viewWidth, float viewHeight, float bufferWidth, float bufferHeight, int rotation) {
+        boolean sideways = rotation % 2 != 0;
+        float scale = Math.max(viewWidth / (sideways ? bufferHeight : bufferWidth),
+                viewHeight / (sideways ? bufferWidth : bufferHeight));
+        return new float[]{bufferWidth * scale / viewWidth, bufferHeight * scale / viewHeight, -90f * rotation};
     }
 
     /**
@@ -751,10 +829,11 @@ class BarcodeScanner implements TextureView.SurfaceTextureListener {
         boolean turned = sensorOrientation % 180 != 0;
         float bufferWidth = turned ? frameSize.getHeight() : frameSize.getWidth();
         float bufferHeight = turned ? frameSize.getWidth() : frameSize.getHeight();
-        float scale = Math.max(viewWidth / bufferWidth, viewHeight / bufferHeight);
+        shownRotation = rotation();
+        float[] fit = fit(viewWidth, viewHeight, bufferWidth, bufferHeight, shownRotation);
         Matrix matrix = new Matrix();
-        matrix.setScale((bufferWidth * scale) / viewWidth, (bufferHeight * scale) / viewHeight,
-                viewWidth / 2f, viewHeight / 2f);
+        matrix.setScale(fit[0], fit[1], viewWidth / 2f, viewHeight / 2f);
+        matrix.postRotate(fit[2], viewWidth / 2f, viewHeight / 2f);
         final Matrix result = matrix;
         main.post(new Runnable() {
             @Override public void run() {

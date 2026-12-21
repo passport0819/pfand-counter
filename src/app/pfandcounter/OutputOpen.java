@@ -20,6 +20,17 @@ final class OutputOpen {
         OutputStream open(String mode) throws IOException;
     }
 
+    interface Writer {
+        void write(OutputStream out) throws IOException, org.json.JSONException;
+    }
+
+    // Some providers report a failed export only on close (C-002).
+    static void write(Opener opener, Writer writer) throws IOException, org.json.JSONException {
+        try (OutputStream out = open(opener)) {
+            writer.write(out);
+        }
+    }
+
     static OutputStream open(Opener opener) throws IOException {
         OutputStream out = null;
         try {

@@ -65,6 +65,8 @@
     <string name="skip_once">Pomiń ten skan</string>
 
     <string name="qty_plus">O jedną więcej</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">Maksymalnie %1$d sztuk w wierszu. Ilości pozostają bez zmian.</string>
     <string name="qty_minus">O jedną mniej</string>
     <string name="change_deposit">Zmień wartość kaucji</string>
     <string name="remove_line">Usuń pozycję</string>
@@ -72,6 +74,7 @@
     <string name="close">Zamknij</string>
 
     <string name="forgotten">Kod zapomniany — następnym razem aplikacja zapyta ponownie.</string>
+    <string name="forgotten_list">Usunięto zapamiętaną kwotę. Przy następnym skanowaniu znów zostanie naliczona kwota z listy (%1$s).</string>
     <string name="no_deposit_toast">Na tym nie ma kaucji — nie doliczono.</string>
     <string name="unknown_product">Nieznany produkt</string>
     <string name="name_hint">Nazwa tego produktu (opcjonalnie)</string>
@@ -79,11 +82,12 @@
     <string name="name_field">Nazwa produktu</string>
     <string name="scan_again">Zeskanuj ponownie</string>
     <string name="similar_fmt">Podobny do znanego kodu kreskowego: %1$s (%2$s). Czy to ten numer jest na etykiecie?</string>
+    <string name="say_similar">Podobny kod kreskowy ma produkt %1$s. Czy to Twój produkt?</string>
     <string name="similar_use">Tak, policz ten</string>
     <string name="learned_open">Zapamiętane kody kreskowe</string>
     <string name="learned_empty">Jeszcze nic nie nauczono. Aplikacja uczy się kodu, gdy wybierzesz jego kaucję.</string>
     <string name="forget_all">Zapomnij wszystkie nauczone</string>
-    <string name="forget_all_q">Zapomnieć wszystko, czego nauczyłeś aplikację? Nauczone kody kreskowe: %1$d. Lista dołączona do aplikacji zostaje. Tego nie można cofnąć.</string>
+    <string name="forget_all_q">Zapomnieć wszystko, czego nauczyła się aplikacja? Nauczone kody kreskowe: %1$d. Lista dołączona do aplikacji zostaje. Tego nie można cofnąć.</string>
     <string name="forget_all_yes">Zapomnij wszystkie</string>
     <string name="forget_all_done">Wszystkie nauczone kody zapomniane</string>
     <string name="scanned_fmt">%1$s · %2$s</string>
@@ -104,7 +108,8 @@
     <string name="g_q_material">Z czego to jest zrobione?</string>
     <string name="g_h_material">Obejrzyj puste opakowanie, które trzymasz w ręce.</string>
     <string name="g_o_can">Puszka</string>
-    <string name="g_d_can">Metal, dowolny napój, dowolna wielkość</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">Metal, dowolny napój, od 0,1 do 3 litrów</string>
     <string name="g_o_plastic">Butelka plastikowa</string>
     <string name="g_d_plastic">Da się zgnieść, lekka, zwykle z PET</string>
     <string name="g_o_glass">Butelka szklana</string>
@@ -301,9 +306,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Aby znaleźć nazwę produktu, aplikacja wysyła kod kreskowy, nazwę aplikacji i — jak przy każdym połączeniu z internetem — Twój adres IP do Open Food Facts, stowarzyszenia non-profit we Francji. Jeśli nie zna ono produktu, te same dane trafiają do siostrzanych baz Open Beauty Facts i Open Products Facts. Przy włączonym „Tylko na tym telefonie” w Ustawieniach nic nie jest wysyłane. Ich polityka prywatności: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Tylko gdy stukniesz</string>
-    <string name="pv_out">„Udostępnij” przekazuje Twój wynik jako tekst do wybranej przez Ciebie aplikacji. „Supermarket w pobliżu” przekazuje słowo „supermarket” lub „sklep z napojami” (do wyboru) Twojej aplikacji z mapami; co zrobi z Twoją lokalizacją, zależy od tej aplikacji. „Zgłoś błąd tłumaczenia” otwiera stronę GitHub w przeglądarce; nic nie zostanie wysłane, dopóki tego tam nie wyślesz. „Kopiuj kod kreskowy” i „Otwórz w Open Food Facts” działają tylko po dotknięciu: drugi otwiera tę stronę w twojej przeglądarce.</string>
+    <string name="pv_out">„Udostępnij” przekazuje Twój wynik jako tekst do wybranej przez Ciebie aplikacji. „Supermarket w pobliżu” przekazuje słowo „supermarket” lub „sklep z napojami” (do wyboru) Twojej aplikacji z mapami; co zrobi z Twoją lokalizacją, zależy od tej aplikacji. „Zgłoś błąd tłumaczenia” otwiera stronę GitHub w przeglądarce z już wpisanym językiem aplikacji; zgłoszenie zostanie wysłane dopiero, gdy je tam wyślesz. „Kopiuj kod kreskowy” i „Otwórz w Open Food Facts” działają tylko po dotknięciu: drugi otwiera tę stronę w Twojej przeglądarce.</string>
     <string name="pv_stored_t">Zapisane na Twoim telefonie</string>
-    <string name="pv_stored">W prywatnej pamięci aplikacji, której inne aplikacje nie mogą odczytać: Twoja lista i jeden krok do cofnięcia, kody kreskowe nauczone przez Ciebie, kaucja za skrzynkę i rozmiary skrzynek, Twoje ustawienia oraz strona statystyk. Mogą trafić do kopii zapasowej, jeśli kopie zapasowe są włączone. Odinstalowanie aplikacji lub wyczyszczenie jej danych usuwa wszystko. Tak samo zapisane nazwy zeskanowanych produktów (Ustawienia › Zapisane nazwy). Jeśli z nich korzystasz, także ulubione skrzynki i historia zwrotów (data, suma, sztuki, skrzynki): nowe wpisy tylko przy włączonym „Zapisuj historię”, zapisane zostają, dopóki ich nie usuniesz.</string>
+    <string name="pv_stored">W prywatnej pamięci aplikacji, której inne aplikacje nie mogą odczytać: Twoja lista i jeden krok do cofnięcia, kody kreskowe nauczone przez Ciebie, kaucja za skrzynkę i rozmiary skrzynek, Twoje ustawienia oraz strona statystyk. Mogą trafić do kopii zapasowej, jeśli kopie zapasowe są włączone. Odinstalowanie aplikacji lub wyczyszczenie jej danych usuwa wszystko. Tak samo zapisane nazwy zeskanowanych produktów (Ustawienia › Zapisane nazwy). Jeśli z nich korzystasz, także ulubione skrzynki i historia zwrotów (data, suma, sztuki, skrzynki): nowe wpisy tylko przy włączonym „Zapisuj historię”, ostatnie 500 zostaje, dopóki ich nie usuniesz.</string>
     <string name="pv_not_t">Czego aplikacja nie robi</string>
     <string name="pv_not">Bez reklam, bez analityki, bez raportów o awariach. Strona statystyk jest tylko dla Ciebie; sama aplikacja nie wysyła jej na żaden serwer. Bez konta, bez lokalizacji, bez kontaktów, bez zdjęć, a z plików tylko ten, który sam wybierzesz do zapisu lub wczytania. Uprawnienia: aparat, internet, wibracje.</string>
     <string name="pv_rights_t">Twoje prawa</string>
@@ -336,7 +341,8 @@
     <string name="btn_type_code">Wpisz kod</string>
     <string name="type_code_title">Wpisz kod kreskowy</string>
     <string name="type_code_field">Cyfry pod paskami</string>
-    <string name="type_code_length">Kod kreskowy ma 8, 12 lub 13 cyfr.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">Kod kreskowy ma 8, 12, 13 lub 14 cyfr.</string>
     <string name="type_code_check">Ostatnia cyfra nie pasuje do pozostałych. Sprawdź numer.</string>
     <string name="type_code_case">Ten numer dotyczy całej zgrzewki, nie jednej butelki.</string>
     <string name="btn_undo_last">Cofnij</string>
@@ -358,8 +364,11 @@
     <string name="backup_newer">Ten plik pochodzi z nowszej wersji aplikacji. Najpierw zaktualizuj aplikację. Nic nie zostało zmienione.</string>
     <string name="backup_damaged">Ten plik jest uszkodzony. Nic nie zostało zmienione.</string>
     <string name="backup_too_big">Ten plik jest za duży. Nic nie zostało zmienione.</string>
-    <string name="backup_counts">W pliku: %1$d\nNowe: %2$d\nTakie same jak u ciebie: %3$d\nInna kwota: %4$d</string>
-    <string name="backup_example">%1$s: twoja %2$s, plik %3$s</string>
+    <string name="backup_counts">W pliku: %1$d\nNowe: %2$d\nTakie same jak u Ciebie: %3$d\nInna kwota: %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">Nowe kody z inną kaucją niż na wbudowanej liście: %1$d\nZmienione wiersze bieżącej listy: %2$d\nUsunięte wiersze: %3$d</string>
+    <string name="backup_override">%1$s: %2$s → %3$s</string>
+    <string name="backup_example">%1$s: Twoja %2$s, plik %3$s</string>
     <string name="backup_nothing_new">Wszystko z pliku jest już zapamiętane.</string>
     <string name="backup_add_new">Dodaj tylko nowe</string>
     <string name="backup_add_all">Przejmij wszystko z pliku</string>
@@ -380,7 +389,7 @@
     <string name="check_title">Sprawdzenie kaucji</string>
     <string name="check_deposit_fmt">Kaucja: %1$s</string>
     <string name="check_none">Brak kaucji</string>
-    <string name="check_origin_learned">Źródło: nauczone przez ciebie</string>
+    <string name="check_origin_learned">Źródło: nauczone przez Ciebie</string>
     <string name="check_origin_list">Źródło: lista w aplikacji</string>
     <string name="check_unknown">Nieznany. Aplikacja nie ma kaucji dla tego kodu kreskowego. Nic nie zostało policzone ani zapisane.</string>
     <string name="check_off">Tryb sprawdzania wyłączony</string>
@@ -397,7 +406,7 @@
     <string name="history_open">Historia zwrotów</string>
     <string name="history_title">Historia zwrotów</string>
     <string name="history_switch">Zapisuj historię</string>
-    <string name="history_note">Zapisuje datę, sumę i liczby każdej wyzerowanej listy, tylko na tym telefonie. Wyłączone: nic nowego nie jest zapisywane; zapisane wpisy zostają, dopóki ich nie usuniesz.</string>
+    <string name="history_note">Zapisuje datę, sumę i liczbę opakowań z ostatnich %1$d zwrotów. Kopia zapasowa urządzenia może zawierać tę historię. Po wyłączeniu historii dotychczasowe wpisy zostają, a nowe nie są dodawane.</string>
     <string name="history_empty">Brak zapisanych zwrotów.</string>
     <string name="history_off">Historia jest wyłączona. Włącz ją w ustawieniach.</string>
     <string name="history_counts">%1$s, %2$s</string>

@@ -1,0 +1,6 @@
+• Bevor du eine Datei mit gelernten Barcodes lädst, zeigt die App, welche Beträge von ihrer Liste abweichen und wie viele Zeilen sich ändern.
+• Scheitert das Speichern, sagt die App es und behält den letzten Stand.
+• Korrekturen zählen in dem Monat, in dem das Stück gezählt wurde.
+• Gespeicherte Rückgaben behalten ihr Datum, auch in einer anderen Zeitzone.
+• Barcodes und Beträge gehen auch mit arabischen oder persischen Ziffern.
+• Das Diagramm zeigt Beträge unter einem Euro auf den Cent genau.

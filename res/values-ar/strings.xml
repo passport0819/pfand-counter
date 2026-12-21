@@ -65,6 +65,8 @@
     <string name="skip_once">تخطَّ هذا المسح</string>
 
     <string name="qty_plus">واحدة إضافية</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">الحد الأقصى لكل صف هو %1$d. بقيت الكميات كما هي.</string>
     <string name="qty_minus">واحدة أقل</string>
     <string name="change_deposit">تغيير قيمة التأمين</string>
     <string name="remove_line">حذف السطر</string>
@@ -72,6 +74,7 @@
     <string name="close">إغلاق</string>
 
     <string name="forgotten">تم نسيان الباركود — سيسألك التطبيق مرة أخرى في المرة القادمة.</string>
+    <string name="forgotten_list">نُسي المبلغ المتعلَّم. سيستخدم المسح التالي مبلغ القائمة من جديد (%1$s).</string>
     <string name="no_deposit_toast">لا يوجد تأمين على هذه — لم تُحسب.</string>
     <string name="unknown_product">منتج غير معروف</string>
     <string name="name_hint">اسم لهذا المنتج (اختياري)</string>
@@ -79,6 +82,7 @@
     <string name="name_field">اسم المنتج</string>
     <string name="scan_again">امسح مرة أخرى</string>
     <string name="similar_fmt">يشبه رمزًا شريطيًا معروفًا: %1$s (%2$s). هل هذا هو الرقم على الملصق؟</string>
+    <string name="say_similar">يوجد رمز شريطي مشابه للمنتج %1$s. هل هذا هو منتجك؟</string>
     <string name="similar_use">نعم، احسب هذا</string>
     <string name="learned_open">الرموز الشريطية المُتعلَّمة</string>
     <string name="learned_empty">لم يُتعلَّم شيء بعد. يتعلّم التطبيق الرمز الشريطي عندما تختار قيمة التأمين له.</string>
@@ -104,7 +108,8 @@
     <string name="g_q_material">مِمّ هي مصنوعة؟</string>
     <string name="g_h_material">انظر إلى العبوة الفارغة التي في يدك.</string>
     <string name="g_o_can">علبة معدنية</string>
-    <string name="g_d_can">معدن، أي مشروب، أي حجم</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">معدن، أي مشروب من 0.1 إلى 3 لترات</string>
     <string name="g_o_plastic">زجاجة بلاستيكية</string>
     <string name="g_d_plastic">قابلة للضغط، خفيفة، عادةً من PET</string>
     <string name="g_o_glass">زجاجة زجاجية</string>
@@ -278,7 +283,7 @@
     <string name="stats_months">حسب الشهر</string>
     <string name="stats_more">المزيد</string>
     <string name="stats_learned">الباركودات التي علّمتها للتطبيق: %1$d</string>
-    <string name="stats_note">يُعدّ على هذا الهاتف فقط، ابتداءً من هذا الإصدار. إعادة ضبط القائمة لا تغيّر هذه الأرقام؛ أما − وحذف سطر فيُنقصانها.</string>
+    <string name="stats_note">يُعدّ على هذا الهاتف فقط، ابتداءً من هذا الإصدار. تصفير القائمة لا يغيّر هذه الأرقام؛ أما − وحذف سطر فيُنقصانها.</string>
     <string name="stats_reset">إعادة ضبط الإحصاءات</string>
     <string name="stats_reset_q">تبدأ كل الأرقام في هذه الصفحة من الصفر من جديد. تبقى قائمتك والباركودات التي علّمتها. لا يمكن التراجع عن ذلك.</string>
     <string name="stats_reset_yes">إعادة الضبط</string>
@@ -305,9 +310,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">للعثور على اسم المنتج، يرسل التطبيق الباركود واسم التطبيق، وكما في أي اتصال بالإنترنت، عنوان IP الخاص بك إلى Open Food Facts، وهي جمعية غير ربحية في فرنسا. إن لم تعرف المنتج، يُرسَل الشيء نفسه إلى قاعدتي البيانات الشقيقتين Open Beauty Facts و Open Products Facts. عند تشغيل «على هذا الهاتف فقط» في الإعدادات لا يُرسل شيء. سياسة الخصوصية لديها: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">فقط عندما تضغط</string>
-    <string name="pv_out">«مشاركة» تمرّر عدّك كنص إلى التطبيق الذي تختاره. «سوبرماركت قريب» يمرّر كلمة «سوبرماركت» أو «متجر مشروبات» (حسب اختيارك) إلى تطبيق الخرائط لديك؛ وما يفعله بموقعك يعود إلى ذلك التطبيق. «الإبلاغ عن خطأ في الترجمة» يفتح صفحة GitHub في متصفحك؛ لا يُرسَل شيء حتى ترسله أنت من هناك. «نسخ الباركود» و«فتح في Open Food Facts» يعملان عند الضغط فقط: الثاني يفتح تلك الصفحة في متصفحك.</string>
+    <string name="pv_out">«مشاركة» تمرّر عدّك كنص إلى التطبيق الذي تختاره. «سوبرماركت قريب» يمرّر كلمة «سوبرماركت» أو «متجر مشروبات» (حسب اختيارك) إلى تطبيق الخرائط لديك؛ وما يفعله بموقعك يعود إلى ذلك التطبيق. «الإبلاغ عن خطأ في الترجمة» يفتح صفحة GitHub في متصفحك مع لغة التطبيق معبّأة مسبقًا؛ لا يُرسَل البلاغ إلا عندما ترسله أنت من هناك. «نسخ الباركود» و«فتح في Open Food Facts» يعملان عند الضغط فقط: الثاني يفتح تلك الصفحة في متصفحك.</string>
     <string name="pv_stored_t">مخزّن على هاتفك</string>
-    <string name="pv_stored">في مساحة التخزين الخاصة بالتطبيق، التي لا تستطيع التطبيقات الأخرى قراءتها: قائمتك وخطوة واحدة للتراجع، والباركودات التي علّمتها، وتأمين الصندوق وأحجام الصناديق، وإعداداتك، وصفحة الإحصاءات. قد يُنسخ ذلك احتياطيًا إذا فعّلت النسخ الاحتياطي. إلغاء تثبيت التطبيق أو مسح بياناته يحذف كل شيء. وكذلك الأسماء المحفوظة للمنتجات الممسوحة (الإعدادات › الأسماء المحفوظة). وإن استخدمتها: صناديقك المفضلة وسجل الإرجاع (التاريخ، المجموع، العبوات، الصناديق): تُضاف إدخالات جديدة فقط عند تشغيل «حفظ السجل»، وتبقى المحفوظة حتى تحذفها.</string>
+    <string name="pv_stored">في مساحة التخزين الخاصة بالتطبيق، التي لا تستطيع التطبيقات الأخرى قراءتها: قائمتك وخطوة واحدة للتراجع، والباركودات التي علّمتها، وتأمين الصندوق وأحجام الصناديق، وإعداداتك، وصفحة الإحصاءات. قد يُنسخ ذلك احتياطيًا إذا فعّلت النسخ الاحتياطي. إلغاء تثبيت التطبيق أو مسح بياناته يحذف كل شيء. وكذلك الأسماء المحفوظة للمنتجات الممسوحة (الإعدادات › الأسماء المحفوظة). وإن استخدمتها: صناديقك المفضلة وسجل الإرجاع (التاريخ، المجموع، العبوات، الصناديق): تُضاف إدخالات جديدة فقط عند تشغيل «الاحتفاظ بسجل»، وتبقى آخر 500 إدخال حتى تحذفها.</string>
     <string name="pv_not_t">ما لا يفعله التطبيق</string>
     <string name="pv_not">بلا إعلانات، بلا تحليلات، بلا تقارير أعطال. صفحة الإحصاءات لك وحدك، والتطبيق نفسه لا يرسلها إلى أي خادم. بلا حساب، بلا موقع، بلا جهات اتصال، بلا صور، ومن الملفات فقط الملف الذي تختاره بنفسك للحفظ أو التحميل. الأذونات: الكاميرا، الإنترنت، الاهتزاز.</string>
     <string name="pv_rights_t">حقوقك</string>
@@ -340,7 +345,8 @@
     <string name="btn_type_code">إدخال الرمز</string>
     <string name="type_code_title">إدخال الباركود يدويًا</string>
     <string name="type_code_field">الأرقام تحت الخطوط</string>
-    <string name="type_code_length">للباركود 8 أو 12 أو 13 رقمًا.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">للباركود 8 أو 12 أو 13 أو 14 رقمًا.</string>
     <string name="type_code_check">الرقم الأخير لا يتوافق مع بقية الأرقام. تحقّق من الرقم.</string>
     <string name="type_code_case">هذا الرقم لصندوق كامل، وليس لزجاجة واحدة.</string>
     <string name="btn_undo_last">تراجع</string>
@@ -363,6 +369,9 @@
     <string name="backup_damaged">هذا الملف تالف. لم يتغيّر شيء.</string>
     <string name="backup_too_big">هذا الملف كبير جدًا. لم يتغيّر شيء.</string>
     <string name="backup_counts">في الملف: %1$d\nجديدة: %2$d\nمطابقة لما لديك: %3$d\nمبلغ مختلف: %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">رموز جديدة بقيمة تأمين مختلفة عن القائمة المرفقة: %1$d\nصفوف ستتغيّر في القائمة الحالية: %2$d\nصفوف ستُحذف: %3$d</string>
+    <string name="backup_override">%1$s: %2$s ← %3$s</string>
     <string name="backup_example">%1$s: لديك %2$s، في الملف %3$s</string>
     <string name="backup_nothing_new">كل ما في الملف مُتعلَّم من قبل.</string>
     <string name="backup_add_new">إضافة الجديدة فقط</string>
@@ -401,7 +410,7 @@
     <string name="history_open">سجل الإرجاع</string>
     <string name="history_title">سجل الإرجاع</string>
     <string name="history_switch">الاحتفاظ بسجل</string>
-    <string name="history_note">يحفظ تاريخ كل قائمة تعيد ضبطها ومجموعها وأعدادها، على هذا الهاتف فقط. عند الإيقاف: لا يُحفظ شيء جديد؛ تبقى المدخلات المحفوظة حتى تحذفها.</string>
+    <string name="history_note">يحفظ التاريخ والمجموع والأعداد لآخر %1$d عملية إرجاع. قد تتضمن النسخة الاحتياطية للجهاز هذا السجل. عند إيقاف السجل تبقى الإدخالات السابقة ولا تُضاف إدخالات جديدة.</string>
     <string name="history_empty">لا توجد عمليات إرجاع محفوظة بعد.</string>
     <string name="history_off">السجل متوقف. شغّله من الإعدادات.</string>
     <string name="history_counts">%1$s، %2$s</string>

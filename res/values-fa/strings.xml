@@ -65,6 +65,8 @@
     <string name="skip_once">رد کردن این اسکن</string>
 
     <string name="qty_plus">یکی بیشتر</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">حداکثر %1$d قلم در هر ردیف. تعدادها تغییر نکرد.</string>
     <string name="qty_minus">یکی کمتر</string>
     <string name="change_deposit">تغییر مقدار ودیعه</string>
     <string name="remove_line">حذف ردیف</string>
@@ -72,6 +74,7 @@
     <string name="close">بستن</string>
 
     <string name="forgotten">بارکد فراموش شد — دفعه‌ی بعد برنامه دوباره می‌پرسد.</string>
+    <string name="forgotten_list">مبلغ یادگرفته فراموش شد. اسکن بعدی دوباره از مبلغ فهرست استفاده می‌کند (%1$s).</string>
     <string name="no_deposit_toast">این یکی ودیعه ندارد — شمرده نشد.</string>
     <string name="unknown_product">محصول ناشناخته</string>
     <string name="name_hint">نام این محصول (اختیاری)</string>
@@ -79,6 +82,7 @@
     <string name="name_field">نام محصول</string>
     <string name="scan_again">دوباره اسکن کن</string>
     <string name="similar_fmt">شبیه یک بارکد شناخته‌شده: %1$s (%2$s). آیا این همان شمارهٔ روی برچسب است؟</string>
+    <string name="say_similar">بارکدی مشابه برای %1$s وجود دارد. آیا این همان محصول شماست؟</string>
     <string name="similar_use">بله، همین را بشمار</string>
     <string name="learned_open">بارکدهای یادگرفته‌شده</string>
     <string name="learned_empty">هنوز چیزی یاد گرفته نشده. برنامه وقتی ودیعهٔ یک بارکد را انتخاب کنید آن را یاد می‌گیرد.</string>
@@ -104,7 +108,8 @@
     <string name="g_q_material">از چه جنسی است؟</string>
     <string name="g_h_material">به ظرف خالی که در دست دارید نگاه کنید.</string>
     <string name="g_o_can">قوطی</string>
-    <string name="g_d_can">فلزی، هر نوشیدنی، هر اندازه</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">فلزی، هر نوشیدنی از 0.1 تا 3 لیتر</string>
     <string name="g_o_plastic">بطری پلاستیکی</string>
     <string name="g_d_plastic">نرم و فشردنی، سبک، معمولاً از جنس PET</string>
     <string name="g_o_glass">بطری شیشه‌ای</string>
@@ -240,7 +245,7 @@
     <string name="c_own_name">نام، مثلاً لیموناد</string>
     <string name="c_own_count">تعداد بطری در جعبه</string>
     <string name="c_own_crate">ودیعهٔ جعبه به یورو</string>
-    <string name="c_own_invalid">لطفاً یک نام، ۱ تا ۶۰ بطری و یک مبلغ وارد کنید.</string>
+    <string name="c_own_invalid">لطفاً یک نام، 1 تا 60 بطری و یک مبلغ وارد کنید.</string>
     <string name="c_own_delete">حذف</string>
     <string name="c_h_title">جعبه: کمک به تصمیم</string>
     <string name="c_h_intro">روی جعبه هیچ نشانه‌ای نیست که ودیعه‌اش را نشان دهد. پرکنندهٔ نوشیدنی آن را تعیین می‌کند؛ بیشتر جعبه‌ها 1,50€ دارند.</string>
@@ -269,7 +274,7 @@
     <string name="stats_months">ماهانه</string>
     <string name="stats_more">موارد دیگر</string>
     <string name="stats_learned">بارکدهایی که به برنامه یاد داده‌اید: %1$d</string>
-    <string name="stats_note">فقط روی همین گوشی و از همین نسخه به بعد شمرده می‌شود. بازنشانی فهرست این اعداد را تغییر نمی‌دهد؛ − و حذف یک سطر آن‌ها را کم می‌کنند.</string>
+    <string name="stats_note">فقط روی همین گوشی و از همین نسخه به بعد شمرده می‌شود. صفر کردن فهرست این اعداد را تغییر نمی‌دهد؛ − و حذف یک سطر آن‌ها را کم می‌کنند.</string>
     <string name="stats_reset">بازنشانی آمار</string>
     <string name="stats_reset_q">همهٔ اعداد این صفحه دوباره از صفر شروع می‌شوند. فهرست شما و بارکدهای یادداده‌شده می‌مانند. این کار برگشت‌پذیر نیست.</string>
     <string name="stats_reset_yes">بازنشانی</string>
@@ -296,9 +301,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">برای پیدا کردن نام محصول، برنامه بارکد، نام برنامه و، مانند هر درخواست اینترنتی، نشانی IP شما را به Open Food Facts، یک انجمن غیرانتفاعی در فرانسه، می‌فرستد. اگر محصول را نشناسد، همین اطلاعات به پایگاه‌های داده‌ی خواهرش Open Beauty Facts و Open Products Facts فرستاده می‌شود. اگر «فقط روی همین گوشی» در تنظیمات روشن باشد، چیزی فرستاده نمی‌شود. سیاست حفظ حریم خصوصی آن‌ها: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">فقط وقتی که می‌زنید</string>
-    <string name="pv_out">«ارسال» شمارش شما را به‌صورت متن به برنامه‌ای که انتخاب می‌کنید می‌دهد. «سوپرمارکت در این نزدیکی» واژه‌ی «سوپرمارکت» یا «فروشگاه نوشیدنی» (به انتخاب شما) را به برنامه‌ی نقشه‌ی شما می‌دهد؛ اینکه آن برنامه با موقعیت مکانی شما چه می‌کند، به خودش بستگی دارد. «گزارش اشتباه ترجمه» یک صفحه‌ی GitHub را در مرورگر شما باز می‌کند؛ تا وقتی خودتان آنجا ارسال نکنید، چیزی فرستاده نمی‌شود. «کپی بارکد» و «باز کردن در Open Food Facts» فقط با لمس شما کار می‌کنند: دومی آن صفحه را در مرورگر شما باز می‌کند.</string>
+    <string name="pv_out">«ارسال» شمارش شما را به‌صورت متن به برنامه‌ای که انتخاب می‌کنید می‌دهد. «سوپرمارکت در این نزدیکی» واژه‌ی «سوپرمارکت» یا «فروشگاه نوشیدنی» (به انتخاب شما) را به برنامه‌ی نقشه‌ی شما می‌دهد؛ اینکه آن برنامه با موقعیت مکانی شما چه می‌کند، به خودش بستگی دارد. «گزارش اشتباه ترجمه» یک صفحه‌ی GitHub را در مرورگر شما باز می‌کند که زبان برنامه در آن از پیش پر شده است؛ گزارش فقط وقتی فرستاده می‌شود که خودتان آنجا ارسالش کنید. «کپی بارکد» و «باز کردن در Open Food Facts» فقط با لمس شما کار می‌کنند: دومی آن صفحه را در مرورگر شما باز می‌کند.</string>
     <string name="pv_stored_t">ذخیره‌شده روی گوشی شما</string>
-    <string name="pv_stored">در فضای ذخیره‌سازی خصوصی برنامه، که برنامه‌های دیگر نمی‌توانند آن را بخوانند: فهرست شما و یک گام برای برگرداندن، بارکدهایی که یاد داده‌اید، ودیعه‌ی جعبه و اندازه‌ی جعبه‌ها، تنظیمات شما و صفحه‌ی آمار. این‌ها ممکن است پشتیبان‌گیری شوند، اگر پشتیبان‌گیری را روشن کرده باشید. حذف برنامه یا پاک کردن داده‌های آن همه چیز را پاک می‌کند. نام‌های ذخیره‌شده‌ی محصولات اسکن‌شده هم همین‌طور (تنظیمات › نام‌های ذخیره‌شده). اگر از آن‌ها استفاده کنید، جعبه‌های سنجاق‌شده و تاریخچه‌ی بازگشت (تاریخ، جمع، تعداد، جعبه‌ها): ورودی تازه فقط با روشن بودن «ذخیره‌ی تاریخچه»، و ذخیره‌شده‌ها تا وقتی پاکشان کنید می‌مانند.</string>
+    <string name="pv_stored">در فضای ذخیره‌سازی خصوصی برنامه، که برنامه‌های دیگر نمی‌توانند آن را بخوانند: فهرست شما و یک گام برای برگرداندن، بارکدهایی که یاد داده‌اید، ودیعه‌ی جعبه و اندازه‌ی جعبه‌ها، تنظیمات شما و صفحه‌ی آمار. این‌ها ممکن است پشتیبان‌گیری شوند، اگر پشتیبان‌گیری را روشن کرده باشید. حذف برنامه یا پاک کردن داده‌های آن همه چیز را پاک می‌کند. نام‌های ذخیره‌شده‌ی محصولات اسکن‌شده هم همین‌طور (تنظیمات › نام‌های ذخیره‌شده). اگر از آن‌ها استفاده کنید، جعبه‌های سنجاق‌شده و سابقهٔ بازگرداندن (تاریخ، جمع، تعداد، جعبه‌ها): ورودی تازه فقط با روشن بودن «نگه‌داشتن سابقه»، و 500 ورودی آخر تا وقتی پاکشان کنید می‌مانند.</string>
     <string name="pv_not_t">آنچه برنامه انجام نمی‌دهد</string>
     <string name="pv_not">بدون تبلیغات، بدون تحلیل، بدون گزارش خرابی. صفحه‌ی آمار فقط برای شماست؛ خود برنامه آن را به هیچ سروری نمی‌فرستد. بدون حساب کاربری، بدون موقعیت مکانی، بدون مخاطبان، بدون عکس، و از فایل‌ها فقط همانی که خودتان برای ذخیره یا بارگذاری انتخاب می‌کنید. مجوزها: دوربین، اینترنت، لرزش.</string>
     <string name="pv_rights_t">حقوق شما</string>
@@ -331,7 +336,8 @@
     <string name="btn_type_code">تایپ کد</string>
     <string name="type_code_title">تایپ بارکد</string>
     <string name="type_code_field">عددهای زیر خط‌ها</string>
-    <string name="type_code_length">بارکد 8، 12 یا 13 رقم دارد.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">بارکد 8، 12، 13 یا 14 رقم دارد.</string>
     <string name="type_code_check">رقم آخر با بقیه جور نیست. شماره را بررسی کنید.</string>
     <string name="type_code_case">این شماره مال یک جعبهٔ کامل است، نه یک بطری.</string>
     <string name="btn_undo_last">برگرداندن</string>
@@ -354,6 +360,9 @@
     <string name="backup_damaged">این فایل خراب است. چیزی تغییر نکرد.</string>
     <string name="backup_too_big">این فایل خیلی بزرگ است. چیزی تغییر نکرد.</string>
     <string name="backup_counts">در فایل: %1$d\nجدید: %2$d\nمثل مال شما: %3$d\nمبلغ متفاوت: %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">کدهای جدید با ودیعه متفاوت از فهرست داخلی: %1$d\nردیف‌های تغییر یافته در فهرست فعلی: %2$d\nردیف‌هایی که حذف می‌شوند: %3$d</string>
+    <string name="backup_override">%1$s: %2$s ← %3$s</string>
     <string name="backup_example">%1$s: مال شما %2$s، در فایل %3$s</string>
     <string name="backup_nothing_new">همهٔ موارد فایل از قبل یاد گرفته شده‌اند.</string>
     <string name="backup_add_new">فقط جدیدها را اضافه کن</string>
@@ -375,7 +384,7 @@
     <string name="check_title">بررسی ودیعه</string>
     <string name="check_deposit_fmt">ودیعه: %1$s</string>
     <string name="check_none">بدون ودیعه</string>
-    <string name="check_origin_learned">منبع: خودتان آموخته‌اید</string>
+    <string name="check_origin_learned">منبع: خودتان یاد داده‌اید</string>
     <string name="check_origin_list">منبع: فهرست داخل برنامه</string>
     <string name="check_unknown">ناشناخته. برنامه برای این بارکد ودیعه‌ای ندارد. چیزی شمرده یا ذخیره نشد.</string>
     <string name="check_off">حالت بررسی خاموش شد</string>
@@ -392,7 +401,7 @@
     <string name="history_open">سابقهٔ بازگرداندن</string>
     <string name="history_title">سابقهٔ بازگرداندن</string>
     <string name="history_switch">نگه‌داشتن سابقه</string>
-    <string name="history_note">تاریخ، مجموع و تعداد هر فهرستی را که بازنشانی می‌کنید فقط روی همین گوشی ذخیره می‌کند. خاموش: چیز جدیدی ذخیره نمی‌شود؛ موارد ذخیره‌شده تا زمان حذف باقی می‌مانند.</string>
+    <string name="history_note">برای %1$d بازگرداندن اخیر، تاریخ، مجموع و تعداد اقلام را ذخیره می‌کند. نسخهٔ پشتیبان دستگاه ممکن است شامل این سابقه باشد. با خاموش کردن سابقه، موارد پیشین می‌مانند و مورد جدیدی اضافه نمی‌شود.</string>
     <string name="history_empty">هنوز بازگرداندنی ذخیره نشده است.</string>
     <string name="history_off">سابقه خاموش است. آن را در تنظیمات روشن کنید.</string>
     <string name="history_counts">%1$s، %2$s</string>

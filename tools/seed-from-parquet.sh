@@ -45,7 +45,15 @@ if [ ! -s "$LOCAL" ]; then          # kein Platz, kein Download: notfalls doch Ã
            SET http_retries = 12; SET http_retry_wait_ms = 3000; SET http_retry_backoff = 2;"
 fi
 
-SQL_SOURCE=$(sqlq "$SOURCE"); SQL_OUT=$(sqlq "$OUT"); SQL_OUT_DAIRY=$(sqlq "$OUT_DAIRY")
+# Stage both exports privately. Their hashes must describe this run even if a second
+# harvest publishes to the same paths while we are still preparing the files (C-036).
+DRINKS=$(mktemp "$OUT.XXXXXX")
+DAIRY=""
+STAMP=""
+trap 'rm -f "$DRINKS" "$DAIRY" "$STAMP"' EXIT
+DAIRY=$(mktemp "$OUT_DAIRY.XXXXXX")
+STAMP=$(mktemp "$OUT.sha256.XXXXXX")
+SQL_SOURCE=$(sqlq "$SOURCE"); SQL_OUT=$(sqlq "$DRINKS"); SQL_OUT_DAIRY=$(sqlq "$DAIRY")
 "$DUCK" -c "
 $PRELUDE
 SET enable_progress_bar = true;
@@ -62,7 +70,7 @@ COPY (
     AND list_contains(categories_tags, 'en:beverages')
 ) TO '$SQL_OUT' (FORMAT JSON);
 "
-wc -l "$OUT"
+wc -l "$DRINKS"
 
 # Reusable dairy jars are no beverages, so they need a query of their own. Only candidates are
 # pulled (a dairy word in a category); tools/dairy_jar_rule.py decides, exactly as the app does.
@@ -80,4 +88,9 @@ COPY (
           t -> regexp_matches(t, 'dair|yog|milk|milch|cream|sahne|quark|kefir|skyr|joghurt'))) > 0
 ) TO '$SQL_OUT_DAIRY' (FORMAT JSON);
 "
-wc -l "$OUT_DAIRY"
+wc -l "$DAIRY"
+sha256sum < "$DRINKS" | cut -d ' ' -f 1 > "$STAMP"
+sha256sum < "$DAIRY" | cut -d ' ' -f 1 >> "$STAMP"
+mv -f "$DRINKS" "$OUT"
+mv -f "$DAIRY" "$OUT_DAIRY"
+mv -f "$STAMP" "$OUT.sha256"

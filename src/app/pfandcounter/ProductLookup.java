@@ -164,7 +164,7 @@ class ProductLookup {
     }
 
     /**
-     * Called exactly once per ask, on the main thread. info is null only when no answer came
+     * Called once on the main thread unless forgotten (C-016). info is null only when no answer came
      * (network error, timeout, deadline, unreadable or oversized answer, budget used up, database
      * paused, not a barcode of 8 to 14 digits); a later ask tries again. A barcode
      * that every database answered "no such product" for comes back as a not-found Info
@@ -176,7 +176,6 @@ class ProductLookup {
 
     /** Idle threads end after 30 s, so an activity rebuilt with a new instance leaves none behind. */
     private final ThreadPoolExecutor pool = newPool();
-    private final Handler main = new Handler(Looper.getMainLooper());
     /** Least recently used answers drop out past CACHE_MAX; main thread only. */
     private final Map<String, Info> cache = new LinkedHashMap<String, Info>(64, 0.75f, true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Info> eldest) {
@@ -200,7 +199,7 @@ class ProductLookup {
     }
 
     /** One barcode on its way: everyone waiting, and whether anyone waits for more than a name. */
-    private static final class Pending {
+    static final class Pending {
         final List<InfoCallback> callbacks = new ArrayList<InfoCallback>();
         /** Read on the pool thread: a lookup only names wait for gives way to the dialog's. */
         volatile boolean patient;
@@ -228,13 +227,20 @@ class ProductLookup {
         return cache.get(code);
     }
 
-    /** A saved name was deleted (Saved names page): the answer kept for this run goes too. */
+    /** A changed or deleted name invalidates the request as well as the cached answer (C-016). */
     void forget(String code) {
         cache.remove(code);
+        pending.remove(code);
+        String other = DepositRules.otherForm(code);
+        if (other != null) {
+            cache.remove(other);
+            pending.remove(other);
+        }
     }
 
     void forgetAll() {
         cache.clear();
+        pending.clear();
     }
 
     /** True for the answer "none of the databases knows this barcode". */
@@ -292,18 +298,30 @@ class ProductLookup {
         mine.callbacks.add(callback);
         mine.patient = patient;
         pending.put(code, mine);
+        dispatch(code, mine);
+    }
+
+    // Keep the worker separate so a test can return answers in any order, offline (C-016).
+    void dispatch(final String code, final Pending mine) {
+        Handler main = new Handler(Looper.getMainLooper());
         pool.execute(new Runnable() {
             @Override public void run() {
                 final Info info = fetchAnywhere(code, mine);
                 main.post(new Runnable() {
                     @Override public void run() {
-                        if (info != null) cache.put(code, info);
-                        Pending all = pending.remove(code);
-                        if (all != null) for (InfoCallback c : all.callbacks) c.onInfo(code, info);
+                        finish(code, mine, info);
                     }
                 });
             }
         });
+    }
+
+    // The Pending instance is this request's generation. A fresh request for the same code
+    // must keep its own callbacks when an older answer arrives after deletion (C-016).
+    void finish(String code, Pending mine, Info info) {
+        if (!pending.remove(code, mine)) return;
+        if (info != null) cache.put(code, info);
+        for (InfoCallback c : mine.callbacks) c.onInfo(code, info);
     }
 
     private Info fetchAnywhere(String code, Pending asked) {
@@ -454,14 +472,13 @@ class ProductLookup {
             if (tags != null) {
                 for (int i = 0; i < tags.length(); i++) categories.add(tags.optString(i));
             }
-            String name = ProductName.compose(p.optString("brands", ""), p.optString("product_name", ""),
-                    p.optString("quantity", ""));
+            String name = ProductName.compose(text(p, "brands"), text(p, "product_name"), text(p, "quantity"));
             if (name == null && categories.isEmpty()) return null;
             Info info = new Info(name, categories, source);
             info.summaryText = describe(p, categories);
             info.packaging = packagingTags(p);
-            info.productName = p.optString("product_name", "");
-            info.quantity = p.optString("quantity", "");
+            info.productName = text(p, "product_name");
+            info.quantity = text(p, "quantity");
             JSONArray labels = p.optJSONArray("labels_tags");
             if (labels != null) {
                 for (int i = 0; i < labels.length(); i++) info.labels.add(labels.optString(i));
@@ -471,7 +488,7 @@ class ProductLookup {
             // Stopped while waiting its turn: keep the interrupt for the thread's owner, ask no further.
             Thread.currentThread().interrupt();
             return null;
-        } catch (Exception e) {
+        } catch (Exception | StackOverflowError e) { // an answer nested too deep must not end the app
             // The class name only: a message may quote the URL, and with it the barcode.
             Log.i(Store.TAG, source.label + " lookup failed: " + e.getClass().getSimpleName());
             return null;
@@ -491,7 +508,7 @@ class ProductLookup {
             if (parts == null) break;
             for (int i = 0; i < parts.length(); i++) {
                 JSONObject part = parts.optJSONObject(i);
-                String value = part == null ? "" : part.optString(field, "");
+                String value = part == null ? "" : text(part, field);
                 if (!value.isEmpty()) out.add(value);
             }
         }
@@ -508,9 +525,9 @@ class ProductLookup {
      * a product name, because then there is nothing to read.
      */
     static String describe(JSONObject p, List<String> categories) {
-        String brands = p.optString("brands", "");
+        String brands = text(p, "brands");
         String brand = (brands.contains(",") ? brands.substring(0, brands.indexOf(',')) : brands).trim();
-        String name = p.optString("product_name", "").trim();
+        String name = text(p, "product_name").trim();
         // Locale.ROOT: in Turkish "I" is no capital "i" (F-013, 19.11.2026).
         if (!brand.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(brand.toLowerCase(Locale.ROOT))) {
             name = (brand + " " + name).trim();
@@ -519,7 +536,7 @@ class ProductLookup {
         if (name.length() > 46) name = name.substring(0, 46);
         if (name.isEmpty()) return null;
         StringBuilder line = new StringBuilder(name);
-        String quantity = p.optString("quantity", "").trim();
+        String quantity = text(p, "quantity").trim();
         if (!quantity.isEmpty()) line.append(" — ").append(quantity);
 
         List<String> words = new ArrayList<String>();
@@ -529,7 +546,7 @@ class ProductLookup {
                 JSONObject part = parts.optJSONObject(i);
                 if (part == null) continue;
                 for (String field : new String[]{"shape", "material", "recycling"}) {
-                    String value = part.optString(field, "");
+                    String value = text(part, field);
                     if (!value.isEmpty()) words.add(tagWord(value));
                 }
             }
@@ -555,6 +572,11 @@ class ProductLookup {
         }
         if (!english.isEmpty()) line.append(" — category: ").append(join(english));
         return line.toString();
+    }
+
+    /** A text field; "" when missing or null, for which Android's optString gives the word "null". */
+    static String text(JSONObject o, String field) {
+        return o.isNull(field) ? "" : o.optString(field, "");
     }
 
     /** "en:clear-glass" → "clear glass" */

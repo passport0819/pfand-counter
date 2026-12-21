@@ -155,6 +155,8 @@ final class DepositGuide {
         TextView back = text(R.string.g_back, 14, R.color.text_dim);
         MainActivity.speakPlain(back);
         back.setPadding(0, dp(14), 0, dp(4));
+        back.setMinHeight(dp(48)); // Keep the whole target reachable even with small text (C-030).
+        back.setFocusable(true);
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { back(); }
         });

@@ -138,10 +138,10 @@ final class LearnedBackup {
         JSONObject o;
         try {
             o = new JSONObject(raw);
-        } catch (JSONException e) {
+        } catch (JSONException | StackOverflowError e) { // nested too deep for the reader: not ours either
             // Something else altogether (a photo, a text) is not ours; broken JSON may be.
             throw new BadFile(raw.trim().startsWith("{") && raw.contains(FORMAT) ? DAMAGED : NOT_OURS,
-                    String.valueOf(e.getMessage()));
+                    "invalid JSON"); // The parser message can include the file contents (C-017).
         }
         if (!FORMAT.equals(o.opt("format"))) throw new BadFile(NOT_OURS, "format");
         Object version = o.opt("version");
@@ -170,7 +170,7 @@ final class LearnedBackup {
             }
             Object crate = e.opt("crate");
             if (crate != null && !(crate instanceof Boolean)) throw new BadFile(DAMAGED, "entry " + i + ": crate");
-            String key = (String) code;
+            String key = normalized((String) code);
             String other = DepositRules.otherForm(key);
             if (other != null) into.remove(other);
             into.remove(key);   // a repeated code: the later one, at its own place
@@ -187,7 +187,13 @@ final class LearnedBackup {
      * since a file from outside may hold anything.
      */
     static boolean isCode(String code) {
-        return SavedNames.isCode(code) && (ProductCode.isGtin(code) || ProductCode.isUpcE(code));
+        return normalized(code) != null;
+    }
+
+    // Match typed GTINs, including padded ones, and retain valid camera-only UPC-E (C-009).
+    static String normalized(String code) {
+        String typed = ProductCode.typed(code);
+        return typed != null ? typed : ProductCode.isUpcE(code) ? code : null;
     }
 
     /** A file held against what is learned now. Keys of `same` and `differ` are the learned keys. */
@@ -200,6 +206,45 @@ final class LearnedBackup {
         final Map<String, DepositRules.Rule> differ = new LinkedHashMap<String, DepositRules.Rule>();
         /** For each of `differ`: what is learned now. */
         final Map<String, DepositRules.Rule> mine = new LinkedHashMap<String, DepositRules.Rule>();
+    }
+
+    // Only accepted codes can affect rows. Save once after the complete import (C-008, C-014).
+    static boolean updateList(Map<String, DepositRules.Rule> accepted,
+                              java.util.function.BiPredicate<String, DepositRules.Rule> update,
+                              java.util.function.BooleanSupplier save) {
+        boolean changed = false;
+        for (Map.Entry<String, DepositRules.Rule> e : accepted.entrySet()) {
+            changed |= update.test(e.getKey(), e.getValue());
+        }
+        return !changed || save.getAsBoolean();
+    }
+
+    static final class Impact {
+        final Map<String, DepositRules.Rule> overrides = new LinkedHashMap<>();
+        int changed;
+        int removed;
+    }
+
+    // Preview only the new codes that fit. Count affected rows before any are folded (C-004).
+    static Impact impact(Map<String, DepositRules.Rule> apply, Map<String, DepositRules.Rule> learned, CountSession list,
+                         java.util.function.Function<String, DepositRules.Rule> lookup) {
+        Impact impact = new Impact();
+        Map<String, DepositRules.Rule> accepted = DepositRules.accept(new LinkedHashMap<>(learned), apply);
+        for (Map.Entry<String, DepositRules.Rule> e : accepted.entrySet()) {
+            DepositRules.Rule old = lookup.apply(e.getKey());
+            if (old != null && !old.learned && (old.cents != e.getValue().cents || old.crate != e.getValue().crate)) {
+                impact.overrides.put(e.getKey(), old);
+            }
+        }
+        for (CountSession.Line line : list.lines()) {
+            DepositRules.Rule rule = accepted.get(line.code);
+            if (rule == null) rule = accepted.get(DepositRules.otherForm(line.code));
+            if (rule == null) continue;
+            if (line.cents == rule.cents && line.crate == rule.crate) continue; // as linesFollow
+            if (rule.cents == DepositRules.NONE) impact.removed++;
+            else impact.changed++;
+        }
+        return impact;
     }
 
     static Preview compare(Map<String, DepositRules.Rule> learned, Map<String, DepositRules.Rule> file) {

@@ -6,10 +6,10 @@
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_accent</item>
         <item name="colorPrimaryContainer">@color/accent_dim</item>
-        <item name="colorOnPrimaryContainer">@color/text</item>
+        <item name="colorOnPrimaryContainer">@color/on_accent_dim</item>
         <item name="colorSecondary">@color/accent</item>
         <item name="colorSecondaryContainer">@color/accent_dim</item>
-        <item name="colorOnSecondaryContainer">@color/text</item>
+        <item name="colorOnSecondaryContainer">@color/on_accent_dim</item>
         <item name="colorSurface">?attr/pfandSurface</item>
         <item name="colorOnSurface">@color/text</item>
         <item name="colorOnSurfaceVariant">@color/text_dim</item>

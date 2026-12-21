@@ -1,0 +1,6 @@
+• Before you load a file with learned barcodes, the app shows which amounts differ from its own list and how many rows change.
+• If saving fails, the app says so and keeps the last saved state.
+• Corrections count in the month in which the item was counted.
+• Saved returns keep their date when the time zone changes.
+• Barcodes and amounts can also be typed with Arabic or Persian digits.
+• The statistics chart shows amounts under one euro to the cent.

@@ -56,10 +56,19 @@ class Store {
             this.file = file;
         }
 
-        void entry(String what, Exception why) {
+        // Count only. Even a parser error can quote a barcode or a whole file (C-017).
+        void entry() {
             count++;
-            Log.w(TAG, file + ": skipped " + what + (why != null ? " (" + why + ")" : ""));
         }
+
+        String summary() {
+            return file + ": invalid entries skipped: " + count;
+        }
+    }
+
+    /** No message, cause or stack trace from a file or document provider (C-017). */
+    static String failure(String operation, Throwable error) {
+        return operation + ": " + error.getClass().getSimpleName();
     }
 
     private final File dir;
@@ -84,9 +93,57 @@ class Store {
         try {
             return readOrThrow(name);
         } catch (IOException e) {
-            Log.w(TAG, "cannot read " + name, e);
+            Log.w(TAG, failure("cannot read " + name, e));
             return null;
         }
+    }
+
+    // A missing switch is off. On damage, block lookups and avoid keeping new history (C-003).
+    boolean switchOn(String name, boolean onDamage) {
+        try {
+            if (Files.notExists(new File(dir, name).toPath())) return false;
+            String value = readOrThrow(name);
+            if (value != null && "0".equals(value.trim())) return false;
+            if (value != null && "1".equals(value.trim())) return true;
+        } catch (IOException | SecurityException ignored) {
+            // The safer default below also covers malformed settings.
+        }
+        return onDamage;
+    }
+
+    // Deletions must survive recovery without destroying the fallback on a failed write (C-006).
+    boolean saveDeletion(String name, java.util.function.BooleanSupplier save) {
+        synchronized (LOCK) {
+            if (!save.getAsBoolean()) return false;
+            dropBackup(name);
+            return true;
+        }
+    }
+
+    /** Everything in the file deleted: copies kept aside from a damaged one hold the same data and go too. */
+    boolean saveAllDeleted(String name, java.util.function.BooleanSupplier save) {
+        synchronized (LOCK) {
+            if (!saveDeletion(name, save)) return false;
+            for (int i = 1; i < 100; i++) {
+                File f = new File(dir, name + DAMAGED + (i == 1 ? "" : "." + i));
+                if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f.getName());
+            }
+            return true;
+        }
+    }
+
+    // For additions the list goes first. Reverse for a decrease so a crash can only undercount (C-007).
+    static boolean saveCount(long before, long after, java.util.function.BooleanSupplier list,
+                             java.util.function.BooleanSupplier numbers) {
+        return after < before ? numbers.getAsBoolean() && list.getAsBoolean()
+                : list.getAsBoolean() && numbers.getAsBoolean();
+    }
+
+    // Do not discard the only copy when either half of reset or undo fails (C-001).
+    boolean replaceList(java.util.function.BooleanSupplier saveFirst, Runnable afterSave) {
+        if (!saveFirst.getAsBoolean()) return false;
+        afterSave.run();
+        return true;
     }
 
     /** Null only for a missing file; a file that is there but unreadable or oversized throws. */
@@ -131,17 +188,20 @@ class Store {
                 Log.w(TAG, name + " missing, trying " + name + BACKUP);
             }
         } catch (IOException e) {
-            Log.w(TAG, name + " unreadable", e);
+            Log.w(TAG, failure(name + " unreadable", e));
             raw = null;
         }
         if (raw != null) {
             Skipped skipped = new Skipped(name);
             try {
                 T content = parser.parse(raw, skipped);
-                if (skipped.count > 0) keepCopy(name);
+                if (skipped.count > 0) {
+                    Log.w(TAG, skipped.summary());
+                    keepCopy(name);
+                }
                 return content;
-            } catch (Exception e) {
-                Log.w(TAG, name + " invalid", e);
+            } catch (Exception | StackOverflowError e) { // nested too deep: damaged like any other
+                Log.w(TAG, failure(name + " invalid", e));
             }
         }
         if (!missing) keepDamaged(name);
@@ -152,7 +212,9 @@ class Store {
                 Log.w(TAG, name + ": no backup, starting empty");
                 return null;
             }
-            T content = parser.parse(old, new Skipped(bak));
+            Skipped skipped = new Skipped(bak);
+            T content = parser.parse(old, skipped);
+            if (skipped.count > 0) Log.w(TAG, skipped.summary());
             Log.w(TAG, name + ": loaded from " + bak);
             // Back under its own name, or the next start would find the file missing and start empty
             // (rules, stats and packs are saved only when they change; found by a review, 18.11.2026).
@@ -162,12 +224,12 @@ class Store {
                 syncedCopy(new File(dir, bak), back);
                 if (!back.renameTo(new File(dir, name))) throw new IOException("rename failed");
             } catch (IOException e) {
-                Log.w(TAG, "cannot put " + bak + " back as " + name, e);
-                if (back.exists() && !back.delete()) Log.w(TAG, "cannot delete " + back);
+                Log.w(TAG, failure("cannot put " + bak + " back as " + name, e));
+                if (back.exists() && !back.delete()) Log.w(TAG, "cannot delete " + back.getName());
             }
             return content;
-        } catch (Exception e) {
-            Log.w(TAG, name + ": backup unusable too, starting empty", e);
+        } catch (Exception | StackOverflowError e) {
+            Log.w(TAG, failure(name + ": backup unusable too, starting empty", e));
             return null;
         }
     }
@@ -198,7 +260,7 @@ class Store {
             Files.copy(from.toPath(), to.toPath());
             Log.w(TAG, name + " copied to " + to.getName() + " (entries skipped)");
         } catch (IOException e) {
-            Log.w(TAG, "cannot keep a copy of " + name, e);
+            Log.w(TAG, failure("cannot keep a copy of " + name, e));
         }
     }
 
@@ -249,18 +311,18 @@ class Store {
                     syncedCopy(target, bakTmp);
                     if (!bakTmp.renameTo(new File(dir, name + BACKUP))) throw new IOException("rename failed");
                 } catch (IOException e) {
-                    if (bakTmp.exists() && !bakTmp.delete()) Log.w(TAG, "cannot delete " + bakTmp);
+                    if (bakTmp.exists() && !bakTmp.delete()) Log.w(TAG, "cannot delete " + bakTmp.getName());
                     // The new content still goes in: losing it would be worse than an older backup.
-                    Log.w(TAG, "cannot back up " + name, e);
+                    Log.w(TAG, failure("cannot back up " + name, e));
                 }
             }
             ok = tmp.renameTo(target);
-            if (!ok) Log.w(TAG, "cannot rename " + tmp + " to " + target);
+            if (!ok) Log.w(TAG, "cannot rename " + tmp.getName() + " to " + name);
         } catch (IOException e) {
-            Log.w(TAG, "cannot write " + name, e);
+            Log.w(TAG, failure("cannot write " + name, e));
         } finally {
             if (out != null) try { out.close(); } catch (IOException ignored) { }
-            if (!ok && tmp.exists() && !tmp.delete()) Log.w(TAG, "cannot delete " + tmp);
+            if (!ok && tmp.exists() && !tmp.delete()) Log.w(TAG, "cannot delete " + tmp.getName());
         }
         if (!ok && onWriteFailed != null) onWriteFailed.run();
         return ok;
@@ -285,7 +347,7 @@ class Store {
     void dropBackup(String name) {
         synchronized (LOCK) {
             File f = new File(dir, name + BACKUP);
-            if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f);
+            if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f.getName());
         }
     }
 
@@ -295,7 +357,7 @@ class Store {
             // The backup first: a crash in between must not leave a lone .bak that load() brings back.
             for (String n : new String[]{name + BACKUP, name}) {
                 File f = new File(dir, n);
-                if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f);
+                if (f.exists() && !f.delete()) Log.w(TAG, "cannot delete " + f.getName());
             }
         }
     }

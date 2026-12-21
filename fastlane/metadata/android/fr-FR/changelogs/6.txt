@@ -1,0 +1,6 @@
+• Avant de charger un fichier de codes appris, l'appli montre les montants différents de sa liste et le nombre de lignes modifiées.
+• Si l'enregistrement échoue, l'appli le signale et garde le dernier état.
+• Les corrections comptent dans le mois où l'article a été compté.
+• Les retours enregistrés gardent leur date si le fuseau horaire change.
+• Codes et montants se saisissent aussi en chiffres arabes ou persans.
+• Le graphique affiche les montants de moins d'un euro au centime près.

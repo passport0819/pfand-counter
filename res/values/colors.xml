@@ -6,7 +6,8 @@
          system_* colours do not exist below API 34 and would stop the app at start (F-001,
          19.11.2026; the green fallback is the user's choice). Red, warning, the camera labels and
          the icon stay fixed. -->
-    <color name="accent">#FF1E8449</color>
+    <!-- A little darker than that green since 21.12.2026: small headings reach a contrast of 4.5 on every surface. -->
+    <color name="accent">#FF1A7340</color>
     <color name="on_accent">#FFFFFFFF</color>
     <color name="accent_dim">#FFBDE5CB</color>
     <color name="on_accent_dim">#FF002110</color>

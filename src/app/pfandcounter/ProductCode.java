@@ -2,6 +2,8 @@ package app.pfandcounter;
 
 import com.google.zxing.BarcodeFormat;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -20,10 +22,11 @@ final class ProductCode {
     }
 
     /** GS1 Digital Link, the new QR code on packs: ".../01/04012345678901/...". */
-    private static final Pattern DIGITAL_LINK = Pattern.compile("/01/(\\d{8,14})(?:[/?#]|$)");
+    private static final Pattern DIGITAL_LINK = Pattern.compile("/01/([0-9]{8,14})(?:/|$)");
 
     /** A GS1 element string as a Data Matrix or QR code carries it: "01" + 14 digits first. */
-    private static final Pattern ELEMENT_STRING = Pattern.compile("^(?:\\]d2|\\]Q3|\\]C1)?\\(?01\\)?(\\d{14})");
+    private static final Pattern ELEMENT_STRING = Pattern.compile(
+            "^(?:\\]d2|\\]Q3|\\]C1)?(?:\\(01\\)|01)([0-9]{14})(?=$|\\u001d|\\([0-9]{2,4}\\)|[0-9]{2})");
 
     /**
      * The product number in a read, or null when the read holds none. Product numbers come back
@@ -60,8 +63,23 @@ final class ProductCode {
     /** What is wrong with a barcode typed by hand (18.11.2026): nothing, its length, its last digit, or it names a case. */
     static final int TYPED_OK = 0, TYPED_LENGTH = 1, TYPED_CHECK = 2, TYPED_CASE = 3;
 
+    // A numeric key listener may silently strip pasted digits or letters. Keep invalid
+    // characters for validation and accept grouped decimal digits in any script (C-023).
+    static String normalizeInput(String input) {
+        if (input == null) return "";
+        StringBuilder out = new StringBuilder(input.length());
+        for (int i = 0; i < input.length();) {
+            int c = input.codePointAt(i);
+            i += Character.charCount(c);
+            if (Character.isSpaceChar(c) || Character.isWhitespace(c)) continue; // a pasted line break too
+            int digit = Character.digit(c, 10);
+            out.appendCodePoint(digit >= 0 ? '0' + digit : c);
+        }
+        return out.toString();
+    }
+
     static int typedProblem(String digits) {
-        String d = digits == null ? "" : digits.trim();
+        String d = normalizeInput(digits);
         int n = d.length();
         if (!allDigits(d) || (n != 8 && n != 12 && n != 13 && n != 14)) return TYPED_LENGTH;
         if (!isGtin(d)) return TYPED_CHECK;
@@ -75,7 +93,7 @@ final class ProductCode {
      */
     static String typed(String digits) {
         if (typedProblem(digits) != TYPED_OK) return null;
-        String d = digits.trim();
+        String d = normalizeInput(digits);
         return d.length() == 14 ? fromGs1("01" + d) : d;
     }
 
@@ -119,10 +137,17 @@ final class ProductCode {
      */
     static String fromGs1(String text) {
         String gtin = null;
-        Matcher link = DIGITAL_LINK.matcher(text);
-        // "HTTPS://ID.GS1.ORG/01/…" too: a QR code in its compact mode holds capitals only (F-022, 19.11.2026).
-        if (text.regionMatches(true, 0, "http", 0, 4) && link.find()) {
-            gtin = link.group(1);
+        // A query or fragment can quote someone else's product URL (C-022).
+        if (text.regionMatches(true, 0, "http", 0, 4)) {
+            try {
+                URI uri = new URI(text);
+                if (uri.getHost() == null || !("http".equalsIgnoreCase(uri.getScheme())
+                        || "https".equalsIgnoreCase(uri.getScheme()))) return null;
+                Matcher link = DIGITAL_LINK.matcher(uri.getRawPath());
+                if (link.find()) gtin = link.group(1);
+            } catch (URISyntaxException ignored) {
+                return null;
+            }
         } else {
             Matcher element = ELEMENT_STRING.matcher(text);
             if (element.find()) gtin = element.group(1);

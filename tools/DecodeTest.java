@@ -12,8 +12,7 @@ import java.util.Random;
  * grey-scale plane the way the phone's sensor delivers one (sideways, with a row stride and a bit
  * of noise), and push it through exactly the Decoder the app uses.
  *
- *   javac -cp libs/core-3.5.3.jar -d /tmp/dt src/app/pfandcounter/Decoder.java src/app/pfandcounter/ProductCode.java tools/DecodeTest.java
- *   java -cp libs/core-3.5.3.jar:/tmp/dt app.pfandcounter.DecodeTest
+ * Run after the release build with bash tools/run-public-tests.sh (C-040).
  */
 public class DecodeTest {
 

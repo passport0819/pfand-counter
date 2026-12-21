@@ -65,6 +65,8 @@
     <string name="skip_once">Ignorer ce scan</string>
 
     <string name="qty_plus">Un de plus</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">Maximum de %1$d articles par ligne. Les quantités restent inchangées.</string>
     <string name="qty_minus">Un de moins</string>
     <string name="change_deposit">Changer le montant de la consigne</string>
     <string name="remove_line">Supprimer la ligne</string>
@@ -72,6 +74,7 @@
     <string name="close">Fermer</string>
 
     <string name="forgotten">Code-barres oublié — l\'app redemandera la prochaine fois.</string>
+    <string name="forgotten_list">Montant appris oublié. Au prochain scan, le montant de la liste sera de nouveau appliqué (%1$s).</string>
     <string name="no_deposit_toast">Pas de consigne sur cet article — non compté.</string>
     <string name="unknown_product">Produit inconnu</string>
     <string name="name_hint">Nom de ce produit (facultatif)</string>
@@ -79,6 +82,7 @@
     <string name="name_field">Nom du produit</string>
     <string name="scan_again">Scanner à nouveau</string>
     <string name="similar_fmt">Ressemble à un code-barres connu : %1$s (%2$s). Est-ce le numéro sur l’étiquette ?</string>
+    <string name="say_similar">Un code-barres similaire correspond à %1$s. Est-ce votre produit ?</string>
     <string name="similar_use">Oui, compter celui-ci</string>
     <string name="learned_open">Codes-barres appris</string>
     <string name="learned_empty">Rien d’appris pour l’instant. L’appli apprend un code-barres quand vous choisissez sa consigne.</string>
@@ -104,7 +108,8 @@
     <string name="g_q_material">En quoi est-ce fait ?</string>
     <string name="g_h_material">Regardez le contenant vide que vous avez en main.</string>
     <string name="g_o_can">Canette</string>
-    <string name="g_d_can">Métal, toute boisson, toute taille</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">Métal, toute boisson, de 0,1 à 3 litres</string>
     <string name="g_o_plastic">Bouteille en plastique</string>
     <string name="g_d_plastic">Souple, légère, généralement en PET</string>
     <string name="g_o_glass">Bouteille en verre</string>
@@ -299,9 +304,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Pour trouver le nom d\'un produit, l\'appli envoie le code-barres, un nom d\'application et, comme pour toute requête sur Internet, votre adresse IP à Open Food Facts, une association à but non lucratif en France. Si elle ne connaît pas le produit, les mêmes données partent vers ses bases sœurs Open Beauty Facts et Open Products Facts. Avec « Seulement sur ce téléphone » dans les Paramètres, rien n\'est envoyé. Leur politique de confidentialité : https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Seulement quand vous appuyez</string>
-    <string name="pv_out">« Partager » transmet votre décompte sous forme de texte à l\'application de votre choix. « Supermarché à proximité » transmet le mot « supermarché » ou « magasin de boissons » (selon votre choix) à votre application de cartes ; ce qu\'elle fait de votre position dépend de cette application. « Erreur de traduction ? » ouvre une page GitHub dans votre navigateur ; rien n\'est envoyé tant que vous ne l\'envoyez pas là-bas. « Copier le code-barres » et « Ouvrir sur Open Food Facts » n\'agissent qu\'au toucher : le second ouvre cette page dans votre navigateur.</string>
+    <string name="pv_out">« Partager » transmet votre décompte sous forme de texte à l\'application de votre choix. « Supermarché à proximité » transmet le mot « supermarché » ou « magasin de boissons » (selon votre choix) à votre application de cartes ; ce qu\'elle fait de votre position dépend de cette application. « Erreur de traduction ? » ouvre une page GitHub dans votre navigateur, avec la langue de l\'application déjà remplie ; le signalement n\'est envoyé que lorsque vous l\'envoyez là-bas. « Copier le code-barres » et « Ouvrir sur Open Food Facts » n\'agissent qu\'au toucher : le second ouvre cette page dans votre navigateur.</string>
     <string name="pv_stored_t">Stocké sur votre téléphone</string>
-    <string name="pv_stored">Dans le stockage privé de l\'appli, que les autres applications ne peuvent pas lire : votre liste et une étape d\'annulation, les codes-barres que vous avez appris à l\'appli, la consigne et la taille des casiers, vos paramètres et la page de statistiques. Ces données peuvent être sauvegardées si vous avez activé les sauvegardes. Désinstaller l\'appli ou effacer ses données supprime tout. De même pour les noms enregistrés des produits scannés (Paramètres › Noms enregistrés). Si vous les utilisez, aussi vos casiers favoris et l\'historique des retours (date, total, articles, casiers) : de nouvelles entrées seulement avec « Garder un historique » activé, celles enregistrées restent jusqu\'à ce que vous les supprimiez.</string>
+    <string name="pv_stored">Dans le stockage privé de l\'appli, que les autres applications ne peuvent pas lire : votre liste et une étape d\'annulation, les codes-barres que vous avez appris à l\'appli, la consigne et la taille des casiers, vos paramètres et la page de statistiques. Ces données peuvent être sauvegardées si vous avez activé les sauvegardes. Désinstaller l\'appli ou effacer ses données supprime tout. De même pour les noms enregistrés des produits scannés (Paramètres › Noms enregistrés). Si vous les utilisez, aussi vos casiers favoris et l\'historique des retours (date, total, articles, casiers) : de nouvelles entrées seulement avec « Garder un historique » activé, les 500 dernières restent jusqu\'à ce que vous les supprimiez.</string>
     <string name="pv_not_t">Ce que l\'appli ne fait pas</string>
     <string name="pv_not">Pas de publicité, pas de mesure d\'audience, pas de rapports de plantage. La page de statistiques est uniquement pour vous ; l\'appli elle-même ne l\'envoie à aucun serveur. Pas de compte, pas de localisation, pas de contacts, pas de photos, et comme fichier seulement celui que vous choisissez pour enregistrer ou charger. Autorisations : caméra, Internet, vibreur.</string>
     <string name="pv_rights_t">Vos droits</string>
@@ -334,7 +339,8 @@
     <string name="btn_type_code">Saisir</string>
     <string name="type_code_title">Saisir un code-barres</string>
     <string name="type_code_field">Chiffres sous les barres</string>
-    <string name="type_code_length">Un code-barres a 8, 12 ou 13 chiffres.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">Un code-barres a 8, 12, 13 ou 14 chiffres.</string>
     <string name="type_code_check">Le dernier chiffre ne correspond pas aux autres. Vérifiez le numéro.</string>
     <string name="type_code_case">Ce numéro désigne un carton entier, pas une bouteille.</string>
     <string name="btn_undo_last">Annuler</string>
@@ -357,6 +363,9 @@
     <string name="backup_damaged">Ce fichier est endommagé. Rien n\'a été modifié.</string>
     <string name="backup_too_big">Ce fichier est trop volumineux. Rien n\'a été modifié.</string>
     <string name="backup_counts">Dans le fichier : %1$d\nNouveaux : %2$d\nIdentiques aux vôtres : %3$d\nAutre montant : %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">Nouveaux codes avec une consigne différente de la liste intégrée : %1$d\nLignes modifiées dans la liste actuelle : %2$d\nLignes supprimées : %3$d</string>
+    <string name="backup_override">%1$s : %2$s → %3$s</string>
     <string name="backup_example">%1$s : le vôtre %2$s, fichier %3$s</string>
     <string name="backup_nothing_new">Tout le contenu du fichier est déjà appris.</string>
     <string name="backup_add_new">Ajouter seulement les nouveaux</string>
@@ -395,9 +404,9 @@
     <string name="history_open">Historique des retours</string>
     <string name="history_title">Historique des retours</string>
     <string name="history_switch">Garder un historique</string>
-    <string name="history_note">Enregistre la date, le total et les nombres de chaque liste remise à zéro, uniquement sur ce téléphone. Désactivé : rien de nouveau n\'est enregistré ; les entrées déjà enregistrées restent jusqu\'à ce que tu les supprimes.</string>
+    <string name="history_note">Enregistre la date, le total et les quantités des %1$d derniers retours. La sauvegarde de l’appareil peut inclure cet historique. Le désactiver conserve les entrées existantes et empêche tout nouvel ajout.</string>
     <string name="history_empty">Aucun retour enregistré pour l\'instant.</string>
-    <string name="history_off">L\'historique est désactivé. Activez-le dans les réglages.</string>
+    <string name="history_off">L\'historique est désactivé. Activez-le dans les Paramètres.</string>
     <string name="history_counts">%1$s, %2$s</string>
     <string name="history_csv">Enregistrer en CSV</string>
     <string name="history_pdf">Enregistrer en PDF</string>
@@ -410,6 +419,6 @@
     <string name="history_col_date">Date</string>
     <string name="history_col_total">Total</string>
     <string name="history_col_items">Articles</string>
-    <string name="history_col_crates">Caisses</string>
+    <string name="history_col_crates">Casiers</string>
     <string name="history_sum">Somme</string>
 </resources>

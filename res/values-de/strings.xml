@@ -58,12 +58,15 @@
     <string name="cancel">Abbrechen</string>
     <string name="skip_once">Diesen Scan überspringen</string>
     <string name="qty_plus">Eins mehr</string>
+    <!-- Keep existing quantities when a row is full (C-027). -->
+    <string name="qty_limit">Höchstens %1$d Stück je Zeile. Die Mengen bleiben unverändert.</string>
     <string name="qty_minus">Eins weniger</string>
     <string name="change_deposit">Pfandbetrag ändern</string>
     <string name="remove_line">Zeile entfernen</string>
     <string name="forget_code">Vergessen, was ich der App über diesen Strichcode beigebracht habe</string>
     <string name="close">Schließen</string>
     <string name="forgotten">Strichcode vergessen – die App fragt beim nächsten Mal wieder.</string>
+    <string name="forgotten_list">Gelernter Betrag vergessen. Beim nächsten Scan zählt wieder der Listenbetrag von %1$s.</string>
     <string name="no_deposit_toast">Kein Pfand drauf – nicht gezählt.</string>
     <string name="unknown_product">Unbekanntes Produkt</string>
     <string name="name_hint">Name für dieses Produkt (freiwillig)</string>
@@ -71,6 +74,7 @@
     <string name="name_field">Produktname</string>
     <string name="scan_again">Nochmal scannen</string>
     <string name="similar_fmt">Ähnlich wie ein bekannter Barcode: %1$s (%2$s). Steht diese Zahl auf dem Etikett?</string>
+    <string name="say_similar">Ein ähnlicher Barcode gehört zu %1$s. Ist das dein Produkt?</string>
     <string name="similar_use">Ja, diesen zählen</string>
     <string name="learned_open">Gelernte Barcodes</string>
     <string name="learned_empty">Noch nichts gelernt. Die App lernt einen Barcode, wenn du sein Pfand auswählst.</string>
@@ -94,7 +98,8 @@
     <string name="g_q_material">Woraus ist es?</string>
     <string name="g_h_material">Schau dir die leere Verpackung in deiner Hand an.</string>
     <string name="g_o_can">Dose</string>
-    <string name="g_d_can">Metall, jedes Getränk, jede Größe</string>
+    <!-- Match the size range in the explanation (C-021). -->
+    <string name="g_d_can">Metall, jedes Getränk, 0,1 bis 3 Liter</string>
     <string name="g_o_plastic">Plastikflasche</string>
     <string name="g_d_plastic">Lässt sich zusammendrücken, leicht, meist PET</string>
     <string name="g_o_glass">Glasflasche</string>
@@ -283,9 +288,9 @@
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Für den Produktnamen schickt die App den Barcode, einen App-Namen und, wie bei jedem Internetzugriff, deine IP-Adresse an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Kennt er das Produkt nicht, geht dasselbe an die Schwesterdatenbanken Open Beauty Facts und Open Products Facts. Mit „Nur auf dem Handy“ in den Einstellungen wird nichts gesendet. Deren Datenschutzerklärung: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Nur wenn du tippst</string>
-    <string name="pv_out">„Teilen“ gibt deine Zählung als Text an die App, die du auswählst. „Supermarkt in der Nähe“ gibt das Wort „Supermarkt“ oder „Getränkemarkt“ (du wählst) an deine Karten-App; was sie mit deinem Standort macht, entscheidet diese App. „Übersetzungsfehler melden“ öffnet eine GitHub-Seite in deinem Browser; verschickt wird erst, wenn du dort absendest. „Barcode kopieren“ und „Auf Open Food Facts öffnen“ wirken nur auf dein Tippen: Letzteres öffnet die Seite in deinem Browser.</string>
+    <string name="pv_out">„Teilen“ gibt deine Zählung als Text an die App, die du auswählst. „Supermarkt in der Nähe“ gibt das Wort „Supermarkt“ oder „Getränkemarkt“ (du wählst) an deine Karten-App; was sie mit deinem Standort macht, entscheidet diese App. „Übersetzungsfehler melden“ öffnet eine GitHub-Seite in deinem Browser, die Sprache der App ist dort schon eingetragen; die Meldung geht erst ab, wenn du sie dort absendest. „Barcode kopieren“ und „Auf Open Food Facts öffnen“ wirken nur auf dein Tippen: Letzteres öffnet die Seite in deinem Browser.</string>
     <string name="pv_stored_t">Auf deinem Handy gespeichert</string>
-    <string name="pv_stored">Im privaten Speicher der App, den andere Apps nicht lesen können: deine Liste und ein Schritt zum Rückgängigmachen, die Barcodes, die du beigebracht hast, Kastenpfand und Kastengrößen, deine Einstellungen und die Statistik-Seite. Das kann mitgesichert werden, wenn du Sicherungen eingeschaltet hast. Deinstallieren oder App-Daten löschen entfernt alles. Ebenso die gemerkten Namen gescannter Produkte (Einstellungen › Gemerkte Namen). Wenn du sie nutzt, auch deine markierten Kästen und der Rückgabe-Verlauf (Datum, Summe, Artikel, Kästen): Neue Einträge nur bei eingeschaltetem „Verlauf speichern“, gespeicherte bleiben, bis du sie löschst.</string>
+    <string name="pv_stored">Im privaten Speicher der App, den andere Apps nicht lesen können: deine Liste und ein Schritt zum Rückgängigmachen, die Barcodes, die du beigebracht hast, Kastenpfand und Kastengrößen, deine Einstellungen und die Statistik-Seite. Das kann mitgesichert werden, wenn du Sicherungen eingeschaltet hast. Deinstallieren oder App-Daten löschen entfernt alles. Ebenso die gemerkten Namen gescannter Produkte (Einstellungen › Gemerkte Namen). Wenn du sie nutzt, auch deine markierten Kästen und der Rückgabe-Verlauf (Datum, Summe, Artikel, Kästen): Neue Einträge nur bei eingeschaltetem „Verlauf speichern“, die letzten 500 bleiben, bis du sie löschst.</string>
     <string name="pv_not_t">Was die App nicht tut</string>
     <string name="pv_not">Keine Werbung, keine Analyse, keine Absturzberichte. Die Statistik-Seite ist nur für dich; die App selbst schickt sie an keinen Server. Kein Konto, kein Standort, keine Kontakte, keine Fotos, und von Dateien nur die eine, die du selbst zum Sichern oder Laden auswählst. Berechtigungen: Kamera, Internet, Vibration.</string>
     <string name="pv_rights_t">Deine Rechte</string>
@@ -318,7 +323,8 @@
     <string name="btn_type_code">Eintippen</string>
     <string name="type_code_title">Strichcode eintippen</string>
     <string name="type_code_field">Ziffern unter den Strichen</string>
-    <string name="type_code_length">Ein Strichcode hat 8, 12 oder 13 Ziffern.</string>
+    <!-- Include all accepted lengths (C-023). -->
+    <string name="type_code_length">Ein Strichcode hat 8, 12, 13 oder 14 Ziffern.</string>
     <string name="type_code_check">Die letzte Ziffer passt nicht zu den anderen. Prüf bitte die Nummer.</string>
     <string name="type_code_case">Diese Nummer gilt für einen ganzen Karton, nicht für eine Flasche.</string>
     <string name="btn_undo_last">Rückgängig</string>
@@ -341,6 +347,9 @@
     <string name="backup_damaged">Diese Datei ist beschädigt. Nichts wurde geändert.</string>
     <string name="backup_too_big">Diese Datei ist zu groß. Nichts wurde geändert.</string>
     <string name="backup_counts">In der Datei: %1$d\nNeu: %2$d\nGleich wie bei dir: %3$d\nAnderer Betrag: %4$d</string>
+    <!-- Show what takes precedence over the built-in list (C-004). -->
+    <string name="backup_impact">Neue Codes mit anderem Pfand als in der mitgelieferten Liste: %1$d\nGeänderte Zeilen der aktuellen Liste: %2$d\nEntfallende Zeilen: %3$d</string>
+    <string name="backup_override">%1$s: %2$s → %3$s</string>
     <string name="backup_example">%1$s: bei dir %2$s, in der Datei %3$s</string>
     <string name="backup_nothing_new">Alles in der Datei ist schon gelernt.</string>
     <string name="backup_add_new">Nur neue hinzufügen</string>
@@ -379,7 +388,7 @@
     <string name="history_open">Rückgabe-Verlauf</string>
     <string name="history_title">Rückgabe-Verlauf</string>
     <string name="history_switch">Verlauf speichern</string>
-    <string name="history_note">Speichert Datum, Summe und Anzahl jeder zurückgesetzten Liste, nur auf diesem Handy. Aus: nichts Neues wird gespeichert; schon gespeicherte Einträge bleiben, bis du sie löschst.</string>
+    <string name="history_note">Speichert Datum, Summe und Stückzahlen der jüngsten %1$d Rückgaben. Die Gerätesicherung kann diesen Verlauf enthalten. Wenn du den Verlauf ausschaltest, bleiben vorhandene Einträge erhalten und es kommen keine neuen hinzu.</string>
     <string name="history_empty">Noch keine Rückgaben gespeichert.</string>
     <string name="history_off">Der Verlauf ist aus. Schalte ihn in den Einstellungen ein.</string>
     <string name="history_counts">%1$s, %2$s</string>

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Runs the laptop tests that need nothing but the compiled app: BreakdownTest, CrateTest,
-# DecodeTest, GuideTest, OutputOpenTest, ProductCodeTest, VolumeTest. Used by .github/workflows/build.yml after
-# `./gradlew assembleRelease`, and by hand the same way (F-014, 19.11.2026).
+# Run the offline Java and synthetic list-builder checks after the release build (C-040).
+# Requires a JDK with --release 17, Python 3.11+, unzip, mkfifo and the cached build dependencies.
 #
 #   ./gradlew --no-daemon assembleRelease && bash tools/run-public-tests.sh
 #
@@ -24,7 +23,8 @@ ANDROID_JAR=$(find "$SDK/platforms" -maxdepth 2 -name android.jar 2>/dev/null | 
 ZXING=$(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2" -name 'core-3.5.3.jar' 2>/dev/null | head -n1)
 [ -f "$ZXING" ] || fail "no core-3.5.3.jar in the Gradle cache"
 
-W=$(mktemp -d "${TMPDIR:-/tmp}/public-tests.XXXXXX") || exit 1
+# Keep test data out of other runs, even if TMPDIR is unset (C-039, C-040).
+W=$(mktemp -d "${TMPDIR:-$PWD/build-gradle}/public-tests.XXXXXX") || exit 1
 trap 'rm -rf "$W"' EXIT
 # CrateSheet and others name Material and AppCompat classes in their signatures, so the JVM wants
 # them even for a pure function: take each library's classes.jar out of its .aar in the Gradle cache.
@@ -37,21 +37,33 @@ done < <(find "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" \(
 LIBS=$(find "$W/libs" -name '*.jar' | tr '\n' ':')
 CP="$CLASSES:$R_JAR:$ANDROID_JAR:$ZXING:$LIBS"
 
-javac -d "$W" -cp "$CP" tools/BreakdownTest.java tools/CrateTest.java tools/DecodeTest.java \
-  tools/GuideTest.java tools/OutputOpenTest.java tools/ProductCodeTest.java tools/VolumeTest.java > "$W/javac.log" 2>&1 \
+# Keep the public test list explicit: a missing program must fail compilation (C-040).
+tests=(SaveTest ListTest CameraLookupTest RulesTest HistoryDayTest QuantityTest UiTest
+       BreakdownTest CrateTest DecodeTest GuideTest OutputOpenTest VolumeTest ProductCodeTest)
+sources=()
+for t in "${tests[@]}"; do sources+=("tools/$t.java"); done
+javac --release 17 -d "$W" -cp "$CP" tools/fixtures/*.java "${sources[@]}" > "$W/javac.log" 2>&1 \
   || { cat "$W/javac.log"; fail "the tests do not compile"; }
 
-# Each test prints its own success line; a missing line counts as a failure.
-expect() { case $1 in BreakdownTest) echo "Aufteilung: 10000 Listen geprüft, 0 Fehler";; CrateTest) echo "Kasten und Statistik: 0 Fehler";;
-  DecodeTest|OutputOpenTest|ProductCodeTest|VolumeTest) echo "ALL TESTS PASSED";; GuideTest) echo "Pfade: [0-9]+";; esac; }
-for t in BreakdownTest CrateTest DecodeTest GuideTest OutputOpenTest VolumeTest; do
-  java -cp "$W:$CP" "app.pfandcounter.$t" > "$W/$t.out" 2>&1 || { tail -n 20 "$W/$t.out"; fail "$t exited with an error"; }
-  grep -qiE '^(FAIL|falsch|FEHLER)|Exception' "$W/$t.out" && { tail -n 20 "$W/$t.out"; fail "$t reported a failure"; }
-  grep -qxE "$(expect "$t")" "$W/$t.out" || { tail -n 20 "$W/$t.out"; fail "$t did not print '$(expect "$t")'"; }
+# Each test prints its own success line. Keep the diagnostics for failing runs.
+for t in "${tests[@]}"; do
+  work="$W/work-$t"
+  mkdir -p "$work" || fail "cannot create test directory"
+  argument="$work"
+  expect='ALL TESTS PASSED'
+  case "$t" in
+    BreakdownTest) expect='Aufteilung: 10000 Listen geprüft, 0 Fehler' ;;
+    CrateTest) expect='Kasten und Statistik: 0 Fehler' ;;
+    GuideTest) expect='Pfade: [0-9]+' ;;
+    ProductCodeTest) argument=res/raw/deposits.tsv ;;
+  esac
+  log="$W/$t.out"
+  TMPDIR="$work" java -Djava.io.tmpdir="$work" -cp "$W:$CP" "app.pfandcounter.$t" "$argument" > "$log" 2>&1 \
+    || { tail -n 20 "$log"; fail "$t exited with an error"; }
+  grep -qiE '^(FAIL|falsch|FEHLER)|Exception' "$log" && { tail -n 20 "$log"; fail "$t reported a failure"; }
+  grep -qxE "$expect" "$log" || { tail -n 20 "$log"; fail "$t did not print '$expect'"; }
+  grep -E '^(Verified list rows:|Pfade:|Long digit and space runs:|Aufteilung:)' "$log" || true
   echo "$t OK"
 done
-java -cp "$W:$CP" app.pfandcounter.ProductCodeTest res/raw/deposits.tsv > "$W/ProductCodeTest.out" 2>&1 \
-  || { tail -n 20 "$W/ProductCodeTest.out"; fail "ProductCodeTest exited with an error"; }
-grep -qxE "$(expect ProductCodeTest)" "$W/ProductCodeTest.out" || { tail -n 20 "$W/ProductCodeTest.out"; fail "ProductCodeTest did not print its success line"; }
-echo "ProductCodeTest OK"
+TMPDIR="$W" python3 -B tools/seed_build_test.py || fail "seed build tests"
 echo "TESTS OK"
