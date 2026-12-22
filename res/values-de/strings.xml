@@ -187,7 +187,7 @@
     <string name="p_crate_t">Kästen</string>
     <string name="p_crate">Ein Kasten hat sein eigenes Pfand, zusätzlich zu den Flaschen darin, oft 1,50€. Das legt der Abfüller fest.</string>
     <string name="p_none_t">Kein Pfand</string>
-    <string name="p_none">Getränkekartons und Trinkbeutel; Wein, Sekt und Spirituosen; Milch, Saft und Nektar in Glas oder Karton; Getränke für Babys. Aber in der Plastikflasche oder Dose haben auch Milch und Saft 0,25€ Pfand.</string>
+    <string name="p_none">Getränkekartons und Trinkbeutel; Wein, Sekt und Spirituosen; Milch, Saft und Nektar in Glas oder Karton; Getränke für Babys. Aber in der Plastikflasche oder Dose haben auch Milch, Saft, Wein, Sekt und Spirituosen 0,25€ Pfand.</string>
     <string name="p_return_t">Wo du Leergut zurückgibst</string>
     <string name="p_return">Jeder Laden, der Einweg-Getränke im selben Material (Plastik, Glas oder Dose) verkauft, muss sie zurücknehmen – egal, wo du sie gekauft hast. Läden unter 200 m² nehmen nur die Marken zurück, die sie selbst verkaufen. Mehrwegflaschen gibst du in Läden zurück, die sie verkaufen.</string>
     <string name="p_receipt_t">Der Pfandbon</string>
@@ -282,19 +282,19 @@
     <string name="map_query">Supermarkt</string>
     <string name="no_map_app">Keine Karten-App gefunden. Installiere eine, um Läden in der Nähe zu suchen.</string>
     <string name="pv_short_t">Kurz gesagt</string>
-    <string name="pv_short">Kein Konto, keine Werbung, kein Tracking und kein eigener Server. Deine Zählung bleibt auf deinem Handy. Nur der gescannte Barcode geht an die offene Datenbank Open Food Facts, damit der Produktname angezeigt werden kann.</string>
+    <string name="pv_short">Kein Konto, keine Werbung, kein Tracking und kein eigener Server. Deine Zählung bleibt auf deinem Handy. Von selbst sendet die App nur den gescannten Barcode, an die offene Datenbank Open Food Facts, damit der Produktname angezeigt werden kann.</string>
     <string name="pv_camera_t">Kamera</string>
     <string name="pv_camera">Die Kamera liest nur Barcodes. Die Bilder werden im Arbeitsspeicher des Handys ausgewertet; es wird kein Foto gespeichert oder verschickt.</string>
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Für den Produktnamen schickt die App den Barcode, einen App-Namen und, wie bei jedem Internetzugriff, deine IP-Adresse an Open Food Facts, einen gemeinnützigen Verein in Frankreich. Kennt er das Produkt nicht, geht dasselbe an die Schwesterdatenbanken Open Beauty Facts und Open Products Facts. Mit „Nur auf dem Handy“ in den Einstellungen wird nichts gesendet. Deren Datenschutzerklärung: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Nur wenn du tippst</string>
-    <string name="pv_out">„Teilen“ gibt deine Zählung als Text an die App, die du auswählst. „Supermarkt in der Nähe“ gibt das Wort „Supermarkt“ oder „Getränkemarkt“ (du wählst) an deine Karten-App; was sie mit deinem Standort macht, entscheidet diese App. „Übersetzungsfehler melden“ öffnet eine GitHub-Seite in deinem Browser, die Sprache der App ist dort schon eingetragen; die Meldung geht erst ab, wenn du sie dort absendest. „Barcode kopieren“ und „Auf Open Food Facts öffnen“ wirken nur auf dein Tippen: Letzteres öffnet die Seite in deinem Browser.</string>
+    <string name="pv_out">„Teilen“ gibt deine Zählung als Text an die App, die du auswählst. „Supermarkt in der Nähe“ gibt das Wort „Supermarkt“ oder „Getränkemarkt“ (du wählst) an deine Karten-App; was sie mit deinem Standort macht, entscheidet diese App. „Übersetzungsfehler melden“ öffnet eine GitHub-Seite in deinem Browser, die Sprache der App ist dort schon eingetragen; die Meldung geht erst ab, wenn du sie dort absendest. „Barcode kopieren“ und „Auf Open Food Facts öffnen“ wirken nur auf dein Tippen: Letzteres öffnet die Seite in deinem Browser. „Zur Liste beitragen“ gibt beigebrachte Barcodes mit Pfand und Produktname an deine Mail-App; gesendet werden sie erst, wenn du diese E-Mail absendest.</string>
     <string name="pv_stored_t">Auf deinem Handy gespeichert</string>
     <string name="pv_stored">Im privaten Speicher der App, den andere Apps nicht lesen können: deine Liste und ein Schritt zum Rückgängigmachen, die Barcodes, die du beigebracht hast, Kastenpfand und Kastengrößen, deine Einstellungen und die Statistik-Seite. Das kann mitgesichert werden, wenn du Sicherungen eingeschaltet hast. Deinstallieren oder App-Daten löschen entfernt alles. Ebenso die gemerkten Namen gescannter Produkte (Einstellungen › Gemerkte Namen). Wenn du sie nutzt, auch deine markierten Kästen und der Rückgabe-Verlauf (Datum, Summe, Artikel, Kästen): Neue Einträge nur bei eingeschaltetem „Verlauf speichern“, die letzten 500 bleiben, bis du sie löschst.</string>
     <string name="pv_not_t">Was die App nicht tut</string>
     <string name="pv_not">Keine Werbung, keine Analyse, keine Absturzberichte. Die Statistik-Seite ist nur für dich; die App selbst schickt sie an keinen Server. Kein Konto, kein Standort, keine Kontakte, keine Fotos, und von Dateien nur die eine, die du selbst zum Sichern oder Laden auswählst. Berechtigungen: Kamera, Internet, Vibration.</string>
     <string name="pv_rights_t">Deine Rechte</string>
-    <string name="pv_rights">Der Entwickler erhält von der App keine Daten, hat also nichts herauszugeben oder zu löschen. Die Daten auf deinem Handy löschst du selbst; für Daten bei Open Food Facts wende dich an diese. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</string>
+    <string name="pv_rights">Der Entwickler erhält von der App keine Daten, außer du schickst selbst einen Beitrag zur Liste per E-Mail; du kannst verlangen, dass diese E-Mail gelöscht wird. Die Daten auf deinem Handy löschst du selbst; für Daten bei Open Food Facts wende dich an diese. Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</string>
     <string name="pv_contact">Fragen: pfand-counter@tuta.com oder https://github.com/passport0819/pfand-counter/issues\nDer vollständige Text steht in PRIVACY.md im Quellcode.</string>
     <!-- Only on this phone, saved names, origin of a line's amount (18.11.2026) -->
     <string name="phone_only_switch">Nur auf dem Handy</string>
@@ -385,6 +385,7 @@
     <string name="map_go">Karte öffnen</string>
     <string name="map_query_drinks">Getränkemarkt</string>
     <string name="tile_label">Pfand scannen</string>
+    <string name="shortcut_crate">Kasten hinzufügen</string>
     <string name="history_open">Rückgabe-Verlauf</string>
     <string name="history_title">Rückgabe-Verlauf</string>
     <string name="history_switch">Verlauf speichern</string>
@@ -405,4 +406,21 @@
     <string name="history_col_items">Artikel</string>
     <string name="history_col_crates">Kästen</string>
     <string name="history_sum">Gesamt</string>
+    <string name="contribute_open">Zur Liste beitragen</string>
+    <string name="contribute_body">Du kannst Barcodes, die du der App beigebracht hast, an das Projekt schicken, damit die mitgelieferte Liste für alle wächst.\n\nGesendet werden: je Eintrag der Barcode, das Pfand, das du gewählt hast, und der Produktname. Kastenetiketten und Einträge, die die Liste schon hat, bleiben weg.\n\nNicht gesendet werden: deine Zählung, Statistik, Verlauf oder Einstellungen. Deine Mail-App verschickt die Nachricht von deiner E-Mail-Adresse, das Projekt sieht diese Adresse also. Eine Liste von Getränken kann Gewohnheiten verraten.\n\nSie geht an die öffentliche Adresse des Projekts, pfand-counter@tuta.com, und wird vor der Verwendung geprüft. Mit dem Absenden stimmst du zu, dass diese Einträge unter der Open Database License (ODbL) 1.0 veröffentlicht werden.</string>
+    <string name="contribute_empty">Noch gibt es nichts zu senden. Einträge erscheinen hier, sobald du der App ein Flaschen- oder Dosenpfand beibringst, das die Liste nicht hat.</string>
+    <string name="contribute_names">Auch Namen senden, die nicht aus einer Produktdatenbank stammen, zum Beispiel selbst eingetippte</string>
+    <string name="contribute_show">Genau anzeigen, was gesendet wird</string>
+    <string name="contribute_send">Per E-Mail senden</string>
+    <string name="contribute_no_mail">Keine Mail-App gefunden. Bitte an %1$s schicken.</string>
+    <string name="contribute_copied">Kopiert. Füge es in eine E-Mail an %1$s ein.</string>
+    <string name="contribute_cut">Zu viele für eine Nachricht: Nur die neuesten %1$d von %2$d sind enthalten.</string>
+    <plurals name="contribute_count">
+        <item quantity="one">%1$d Eintrag wird gesendet.</item>
+        <item quantity="other">%1$d Einträge werden gesendet.</item>
+    </plurals>
+    <plurals name="contribute_unconfirmed">
+        <item quantity="one">%1$d Eintrag bleibt weg: Die App kann nicht erkennen, ob du den Betrag selbst gewählt hast. Wähle sein Pfand bei den gelernten Barcodes erneut, dann ist er dabei.</item>
+        <item quantity="other">%1$d Einträge bleiben weg: Die App kann nicht erkennen, ob du die Beträge selbst gewählt hast. Wähle das Pfand eines Eintrags bei den gelernten Barcodes erneut, dann ist er dabei.</item>
+    </plurals>
 </resources>

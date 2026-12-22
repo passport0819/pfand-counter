@@ -1,0 +1,3 @@
+• Przytrzymaj ikonę aplikacji: „Skanowanie”, „Tylko sprawdź” i „Dodaj skrzynkę”.
+• „Dodaj do listy” (w „Zapamiętane kody kreskowe”): wyślij e-mailem do projektu kody, których nauczyłeś aplikację, aby lista rosła. Dobrowolnie; wcześniej możesz zobaczyć dokładny tekst.
+• Poprawiono kaucję dla około 50 napojów z listy, głównie piw w butelkach z pałąkiem. Przy sześciu napojach ze sprzecznymi danymi aplikacja teraz pyta.

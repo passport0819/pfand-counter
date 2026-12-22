@@ -132,6 +132,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      * so a new language or design (which rebuilds the screen) keeps it; a restart of the app ends it.
      */
     private static boolean checkOnly;
+    /** "Add crate" from the app shortcuts, not opened yet; camera reads wait with it. */
+    private boolean crateAsked;
     /** The reset button's own text colour, for when it offers undo instead of clearing. */
     private android.content.res.ColorStateList resetPlain;
     /** The unknown barcode being looked up right now, before anything is asked. */
@@ -319,6 +321,12 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         // Only on a fresh start: a screen rebuilt after the app was ended gets the system's copy of
         // the first intent back, extras and all, and must not scan or check a second time.
         if (state == null) handleTestIntent(getIntent());
+        if (state == null) takeShortcut(getIntent());
+        listView.post(new Runnable() {   // after the first frame, the camera comes first
+            @Override public void run() {
+                AppShortcuts.publish(MainActivity.this);
+            }
+        });
         if (state == null && !store.exists(HOWTO_FILE) && !store.exists("current.json")) {
             howToPending = true; // shown once the camera question is out of the way, see onResume
         } else if (state != null && state.getBoolean("reopen_settings")) {
@@ -346,6 +354,32 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         super.onNewIntent(intent);
         setIntent(intent);
         handleTestIntent(intent);
+        takeShortcut(intent);
+    }
+
+    /**
+     * An app shortcut (AppShortcuts), also sent by any other app: it only opens. "Scan" is the
+     * camera; "check a code" is the Settings button; "add crate" is the crate button, once nothing
+     * else is open (openCrateAsked, from onResume). "Scan" and "add crate" end check only.
+     */
+    private void takeShortcut(Intent intent) {
+        if (intent == null || pageCheck != null) return;
+        String asked = AppShortcuts.request(intent.getAction(), intent.getFlags());
+        crateAsked = AppShortcuts.CRATE.equals(asked);
+        // Never under an open window: its buttons would still count.
+        boolean check = AppShortcuts.checkAfter(asked, checkOnly);
+        if (check != checkOnly && !windowOpen()) setCheckOnly(check);
+    }
+
+    /** The crate window asked for by the shortcut: after the first-start notes and open windows. */
+    private void openCrateAsked() {
+        showWhenFree(new Runnable() {
+            @Override public void run() {
+                if (!crateAsked) return;
+                crateAsked = false;
+                showCrates();
+            }
+        });
     }
 
     /**
@@ -389,11 +423,12 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         if (text == null || text.isEmpty()) return;
         intent.removeExtra("scan");
         final String code = ProductCode.ofText(text);
-        listView.post(new Runnable() {
+        // Not at once: the intent arrives just before onResume, and onCode drops a read until then.
+        listView.postDelayed(new Runnable() {
             @Override public void run() {
                 if (code != null) onCode(code); else onOtherCode();
             }
-        });
+        }, 300);
     }
 
     @Override protected void onResume() {
@@ -436,6 +471,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             cameraMissing();
             firstStartNotesLater();
         }
+        if (crateAsked) openCrateAsked();   // after firstStartNotesLater, so its notes go first
     }
 
     @Override protected void onPause() {
@@ -452,6 +488,12 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         if (openDialog != null && openDialog.isShowing()) openDialog.dismiss();
         openDialog = null;
         super.onPause();
+    }
+
+    /** Left before the crate window came: a later return from the recent apps must not open it. */
+    @Override protected void onStop() {
+        crateAsked = false;
+        super.onStop();
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
@@ -649,7 +691,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     /** A barcode from the camera (or the test way in, which stands in for it). */
     @Override public void onCode(String code) {
         // Read just as the app was left, or behind a window open or about to open: not counted unseen (F-005).
-        if (!mayShow() || windowOpen() || opening > 0) {
+        if (!mayShow() || windowOpen() || opening > 0 || crateAsked) {
             scanner.forgetLastCode(); // the same bottle can be read again on return
             return;
         }
@@ -756,7 +798,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     private LastCount.Learned lessonBefore(String code) {
         DepositRules.Rule r = rules.isLearned(code) ? rules.lookup(code) : null;
         return r == null ? new LastCount.Learned(code, false, 0, null, false)
-                : new LastCount.Learned(code, true, r.cents, r.name, r.crate);
+                : new LastCount.Learned(code, true, r.cents, r.name, r.crate, r.origin);
     }
 
     /**
@@ -1001,7 +1043,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                             // A lesson from the extra source is undone like one from the question:
                             // the code stays in extraAsked, so the next scan asks the person (F-012, 19.11.2026).
                             LastCount.Learned was = lessonBefore(code);
-                            rules.learn(code, answer.cents, nameToLearn(answer.name));
+                            rules.learn(code, answer.cents, nameToLearn(answer.name), false,
+                                    DepositRules.ORIGIN_SOURCE);
                             add(code, hasName(answer.name) ? answer.name : null, answer.cents, 1, false,
                                     CountSession.LEARNED, fromCamera);
                             lessonWithCount(was);
@@ -1146,7 +1189,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     name = getString(R.string.unknown_product);
                 }
                 LastCount.Learned was = lessonBefore(code);
-                rules.learn(code, cents, nameToLearn(name));
+                rules.learn(code, cents, nameToLearn(name), false, DepositRules.ORIGIN_TAPPED);
                 if (cents == DepositRules.NONE) {
                     Toast.makeText(MainActivity.this, R.string.no_deposit_toast, Toast.LENGTH_SHORT).show();
                 } else {
@@ -1177,7 +1220,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     name = null; // add() shows "Crate" in today's language; the lookup may still name it
                 }
                 LastCount.Learned was = lessonBefore(code);
-                rules.learn(code, crateCents, nameToLearn(name), true);
+                rules.learn(code, crateCents, nameToLearn(name), true, DepositRules.ORIGIN_TAPPED);
                 add(code, name, crateCents, 1, true, CountSession.LEARNED, fromCamera);
                 lessonWithCount(was);
                 if (openDialog != null) openDialog.dismiss();
@@ -2165,6 +2208,15 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         AlertDialog.Builder b = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.learned_open)
                 .setPositiveButton(R.string.close, null)
+                .setNegativeButton(R.string.contribute_open, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        openLater(new Runnable() {
+                            @Override public void run() {
+                                showContribute(rules.learnedList());
+                            }
+                        });
+                    }
+                })
                 .setOnDismissListener(new DialogInterface.OnDismissListener() {
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
@@ -2231,7 +2283,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onClick(DialogInterface d, int which) {
                         int cents = values[which];
                         boolean crate = which == 3;
-                        rules.learn(code, cents, nameToLearn(r.name), crate);
+                        rules.learn(code, cents, nameToLearn(r.name), crate, DepositRules.ORIGIN_TAPPED);
                         lastCount.forget(); // the list changed: "Undo last" must not reach past it
                         linesFollow(code, cents, crate, false);
                         saveCount();
@@ -2413,6 +2465,139 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         dialog.show();
     }
 
+    // --- contribute learned barcodes to the shipped list -----------------------
+
+    private Contribution.Text contribution(Map<String, DepositRules.Rule> learned, boolean ownNames) {
+        return Contribution.build(learned, rules::shipped, names::get, extra != null || addon != Addon.NONE,
+                ownNames);
+    }
+
+    /**
+     * Says what would go to the project, shows it, and hands it to the mail app on the user's tap.
+     * The app sends nothing itself.
+     */
+    private void showContribute(final Map<String, DepositRules.Rule> learned) {
+        scanner.setPaused(true);
+        float density = getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * density);
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(pad, 0, pad, 0);
+        final Contribution.Text[] text = {contribution(learned, false)};
+        final boolean any = text[0].total > 0;
+        wrap.addView(dialogText(getString(any ? R.string.contribute_body : R.string.contribute_empty)));
+        if (text[0].unconfirmed > 0) {
+            wrap.addView(dialogText(getResources().getQuantityString(R.plurals.contribute_unconfirmed,
+                    text[0].unconfirmed, text[0].unconfirmed)));
+        }
+        final TextView count = dialogText("");
+        final TextView preview = dialogText("");
+        final android.widget.CheckBox own = new android.widget.CheckBox(this);
+        if (any) {
+            own.setText(R.string.contribute_names);
+            own.setTextColor(getColor(R.color.text));
+            wrap.addView(own);
+            wrap.addView(count);
+            Button show = dialogButton(this, false);
+            show.setText(R.string.contribute_show);
+            show.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    v.setVisibility(View.GONE);
+                    preview.setVisibility(View.VISIBLE);
+                }
+            });
+            wrap.addView(show);
+            preview.setTypeface(android.graphics.Typeface.MONOSPACE);
+            preview.setTextSize(12);
+            preview.setTextDirection(View.TEXT_DIRECTION_LTR);
+            preview.setTextIsSelectable(true);
+            preview.setVisibility(View.GONE);
+            wrap.addView(preview);
+        }
+        final Runnable update = new Runnable() {
+            @Override public void run() {
+                Contribution.Text t = text[0];
+                count.setText(t.included < t.total
+                        ? getString(R.string.contribute_cut, t.included, t.total)
+                        : getResources().getQuantityString(R.plurals.contribute_count, t.included, t.included));
+                preview.setText(t.body);
+            }
+        };
+        if (any) update.run();
+        own.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean checked) {
+                text[0] = contribution(learned, checked);
+                update.run();
+            }
+        });
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.contribute_open)
+                .setView(scrolling(wrap))
+                .setNegativeButton(any ? R.string.cancel : R.string.close, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        openLater(new Runnable() {
+                            @Override public void run() {
+                                showLearned();
+                            }
+                        });
+                    }
+                })
+                .setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    @Override public void onDismiss(DialogInterface d) {
+                        if (openDialog == d) openDialog = null;
+                        scanner.setPaused(false);
+                    }
+                });
+        if (any) {
+            builder.setPositiveButton(R.string.contribute_send, new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int which) {
+                    sendContribution(text[0]);
+                }
+            });
+        }
+        AlertDialog dialog = builder.create();
+        openDialog = dialog;
+        dialog.show();
+    }
+
+    /** To the mail app; without one the share sheet, and if even that fails the clipboard. */
+    private void sendContribution(Contribution.Text text) {
+        String subject = Contribution.subject(text.included);
+        Intent mail = new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:" + Contribution.ADDRESS))
+                .putExtra(Intent.EXTRA_EMAIL, new String[]{Contribution.ADDRESS})
+                .putExtra(Intent.EXTRA_SUBJECT, subject)
+                .putExtra(Intent.EXTRA_TEXT, text.body);
+        try {
+            startActivity(mail);
+            return;
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, getString(R.string.contribute_no_mail, Contribution.ADDRESS),
+                    Toast.LENGTH_LONG).show();
+        }
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_EMAIL, new String[]{Contribution.ADDRESS})
+                .putExtra(Intent.EXTRA_SUBJECT, subject)
+                .putExtra(Intent.EXTRA_TEXT, text.body);
+        try {
+            startActivity(Intent.createChooser(send, getString(R.string.contribute_open)));
+        } catch (android.content.ActivityNotFoundException e) {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm == null) return;
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("contribution", text.body));
+            Toast.makeText(this, getString(R.string.contribute_copied, Contribution.ADDRESS), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** The page check's sample: in memory only. */
+    private Map<String, DepositRules.Rule> contributeSample() {
+        Map<String, DepositRules.Rule> sample = new java.util.LinkedHashMap<String, DepositRules.Rule>();
+        sample.put("4000000000006", new DepositRules.Rule(DepositRules.REUSABLE, getString(R.string.name_field),
+                true, false, DepositRules.ORIGIN_TAPPED));
+        return sample;
+    }
+
     // --- learned barcodes to a file and back (19.11.2026, G347) ---------------
 
     /** Asks the system where the file goes; saveLearnedTo writes it there. */
@@ -2500,11 +2685,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                             return;
                         }
                         // Stand-ins ("Unknown product") are not names, as when the app learns one.
-                        java.util.Map<String, DepositRules.Rule> clean = new java.util.LinkedHashMap<String, DepositRules.Rule>();
-                        for (java.util.Map.Entry<String, DepositRules.Rule> e : got.entrySet()) {
-                            DepositRules.Rule r = e.getValue();
-                            clean.put(e.getKey(), new DepositRules.Rule(r.cents, nameToLearn(r.name), true, r.crate));
-                        }
+                        java.util.Map<String, DepositRules.Rule> clean =
+                                LearnedBackup.renamed(got, MainActivity.this::nameToLearn);
                         if (mayShow()) previewWhenFree(clean);
                         else backupPending = clean;
                     }
@@ -3241,7 +3423,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 true, System.currentTimeMillis());
         final boolean[] seeded = {false};
         final List<String> names = new ArrayList<String>(java.util.Arrays.asList("disclaimer", "howto",
-                "pfand", "settings", "stats", "learned", "names", "names-entry", "names-delete", "names-clear",
+                "pfand", "settings", "stats", "learned", "contribute", "names", "names-entry", "names-delete", "names-clear",
                 "about", "licenses", "privacy", "guide", "crates", "quick-qty", "quick-qty-error", "type-code",
                 "type-code-error",
                 "check-known", "check-unknown", "map-choice", "history", "history-delete",
@@ -3253,6 +3435,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 new Runnable() { @Override public void run() { showSettings(); } },
                 new Runnable() { @Override public void run() { showStats(); } },
                 new Runnable() { @Override public void run() { showLearned(); } },
+                new Runnable() { @Override public void run() { showContribute(contributeSample()); } },
                 // A sample in the list, so its search field and "Delete all" are measured too, also
                 // on a phone without saved names; in memory only (F-029, 19.11.2026).
                 new Runnable() { @Override public void run() { seeded[0] = MainActivity.this.names.addSample(sample); showNames(""); } },
@@ -3959,7 +4142,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     /** What to tell about it, or null when nothing changed. */
     private String undoLesson(LastCount.Learned lesson) {
         if (lesson.had) {
-            rules.learn(lesson.code, lesson.cents, nameToLearn(lesson.name), lesson.crate);
+            rules.learn(lesson.code, lesson.cents, nameToLearn(lesson.name), lesson.crate, lesson.origin);
             return getString(R.string.undo_lesson_back);
         }
         saveFailShown = false;
@@ -4260,7 +4443,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                         if (!session.setDeposit(line, cents, crate, MainActivity.this::hasName,
                                 isBarcode(line.code) ? CountSession.LEARNED : CountSession.HAND)) quantityLimit();
                         // A correction is also a lesson: remember it for the next scan.
-                        if (isBarcode(line.code)) rules.learn(line.code, cents, nameToLearn(line.name), crate);
+                        if (isBarcode(line.code)) {
+                            rules.learn(line.code, cents, nameToLearn(line.name), crate, DepositRules.ORIGIN_TAPPED);
+                        }
                         saveCount();
                         refresh();
                     }

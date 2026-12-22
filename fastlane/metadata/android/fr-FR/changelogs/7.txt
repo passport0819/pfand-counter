@@ -1,0 +1,3 @@
+• Appui long sur l'icône : « Scanner », « Vérifier seulement » et « Ajouter un casier ».
+• « Contribuer à la liste » (dans « Codes-barres appris ») : envoyez au projet par e-mail les codes que vous avez appris à l'appli, pour que la liste grandisse. Facultatif ; vous pouvez voir le texte exact avant.
+• Consigne corrigée pour une cinquantaine de boissons, surtout des bières à bouchon mécanique. Pour six boissons aux données contradictoires, l'appli demande quel montant compter.

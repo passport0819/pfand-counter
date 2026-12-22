@@ -1,0 +1,3 @@
+• Long-press the app icon for "Scan", "Check a code only" and "Add crate".
+• "Contribute to the list" (in "Learned barcodes"): send barcodes you taught the app to the project by e-mail, so the list grows. Voluntary; you can see the exact text first.
+• Deposit corrected for about 50 drinks in the list, mostly swing-top beers. For six drinks with contradictory information the app now asks.

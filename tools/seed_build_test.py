@@ -163,6 +163,36 @@ class SeedBuildTest(unittest.TestCase):
         self.assertEqual(["maker"], sources[code(4)])
         self.assertEqual({code(n): "15" for n in (1, 2, 3, 4)}, {c: r[0] for c, r in rows.items()})
 
+    def test_swing_top_from_packaging(self):
+        # The closure the data names counts like the word in the name: 0.15, not the pooled 0.08.
+        beer = dict(drink(1, "", "en:glass"), categories_tags=["en:beers"])
+        self.inputs([dict(beer, packaging="Glas, Bügelverschluss"),
+                     dict(beer, code=code(2), packagings=[{"shape": "en:flip-top"},
+                                                          {"material": "en:glass"}]),
+                     dict(beer, code=code(3)),
+                     dict(beer, code=code(4), labels_tags=["de:mehrweg"],
+                          packagings=[{"shape": "en:flip-top"}])])
+        rows, _ = self.build()
+        self.assertEqual({code(1): "15", code(2): "15", code(3): "8", code(4): "15"},
+                         {c: r[0] for c, r in rows.items()})
+
+    def test_aluminium_cap_is_no_can(self):
+        cap = [{"material": "en:aluminium"}]
+        self.inputs([dict(drink(1, pack="de:1-flasche-glas-zum-wiederverwenden"), packagings=cap),
+                     dict(drink(2, pack="de:glasflasche"), packagings=cap),
+                     dict(drink(3, pack="de:dose"), packagings=cap)])
+        self.assertEqual({code(3)}, set(self.build()[0]))
+
+    def test_further_hand_file_wins(self):
+        # A local extra file decides over the main one, amount or "?", in both directions.
+        self.hand.write_text(f"{code(1)}\t?\tA\tx\n{code(2)}\t15\tB\tx\n{code(3)}\t?\tC\tx\n", encoding="utf-8")
+        (self.hand.parent / "geprueft-extra.tsv").write_text(
+            f"{code(1)}\t15\tA\tx\n{code(2)}\t?\tB\tx\n", encoding="utf-8")
+        self.inputs([drink(4)])
+        rows, _ = self.build()
+        self.assertEqual({code(1): "15", code(2): "?", code(3): "?", code(4): "25"},
+                         {c: r[0] for c, r in rows.items()})
+
     def test_paired_inputs(self):
         # A changed or incomplete harvest must leave the previous list untouched (C-036).
         self.inputs([drink(1)])

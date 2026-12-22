@@ -199,7 +199,7 @@
     <string name="p_crate_t">Két</string>
     <string name="p_crate">Két có tiền cọc riêng, cộng thêm vào tiền cọc của các chai bên trong, thường là 1,50€. Mức này do nhà đóng chai quy định.</string>
     <string name="p_none_t">Không có tiền cọc</string>
-    <string name="p_none">Hộp giấy và túi đựng đồ uống; rượu vang, vang nổ và rượu mạnh; sữa, nước ép và nectar trái cây đựng trong chai thủy tinh hoặc hộp giấy; đồ uống cho trẻ sơ sinh. Nhưng nếu đựng trong chai nhựa hoặc lon, sữa và nước ép cũng có cọc 0,25€.</string>
+    <string name="p_none">Hộp giấy và túi đựng đồ uống; rượu vang, vang nổ và rượu mạnh; sữa, nước ép và nectar trái cây đựng trong chai thủy tinh hoặc hộp giấy; đồ uống cho trẻ sơ sinh. Nhưng nếu đựng trong chai nhựa hoặc lon, sữa, nước ép, rượu vang và rượu mạnh cũng có cọc 0,25€.</string>
     <string name="p_return_t">Trả chai ở đâu</string>
     <string name="p_return">Mọi cửa hàng bán đồ uống dùng một lần cùng chất liệu (nhựa, thủy tinh hoặc lon) đều phải nhận lại, bất kể bạn mua ở đâu. Cửa hàng nhỏ hơn 200 m² chỉ nhận lại những nhãn hàng mà họ bán. Chai tái sử dụng được trả lại ở các cửa hàng có bán loại chai đó.</string>
     <string name="p_receipt_t">Phiếu tiền cọc</string>
@@ -293,19 +293,19 @@
     <string name="map_query">siêu thị</string>
     <string name="no_map_app">Không tìm thấy ứng dụng bản đồ. Hãy cài một ứng dụng để tìm cửa hàng gần đây.</string>
     <string name="pv_short_t">Tóm tắt</string>
-    <string name="pv_short">Không tài khoản, không quảng cáo, không theo dõi và không có máy chủ riêng. Kết quả đếm của bạn nằm trên điện thoại. Chỉ mã vạch đã quét được gửi tới cơ sở dữ liệu mở Open Food Facts để hiển thị tên sản phẩm.</string>
+    <string name="pv_short">Không tài khoản, không quảng cáo, không theo dõi và không có máy chủ riêng. Kết quả đếm của bạn nằm trên điện thoại. Ứng dụng chỉ tự gửi mã vạch đã quét, tới cơ sở dữ liệu mở Open Food Facts để hiển thị tên sản phẩm.</string>
     <string name="pv_camera_t">Camera</string>
     <string name="pv_camera">Camera chỉ đọc mã vạch. Hình ảnh được xử lý trong bộ nhớ điện thoại; không ảnh nào được lưu hay gửi đi.</string>
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Để tìm tên sản phẩm, ứng dụng gửi mã vạch, một tên ứng dụng và, như mọi yêu cầu qua internet, địa chỉ IP của bạn tới Open Food Facts, một hiệp hội phi lợi nhuận ở Pháp. Nếu không biết sản phẩm, thông tin đó được gửi tiếp tới các cơ sở dữ liệu chị em Open Beauty Facts và Open Products Facts. Khi bật “Chỉ trên điện thoại này” trong Cài đặt, không có gì được gửi đi. Chính sách quyền riêng tư của họ: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Chỉ khi bạn chạm</string>
-    <string name="pv_out">“Chia sẻ” chuyển kết quả đếm dưới dạng văn bản tới ứng dụng bạn chọn. “Siêu thị gần đây” chuyển từ “siêu thị” hoặc “cửa hàng đồ uống” (bạn chọn) tới ứng dụng bản đồ; ứng dụng đó làm gì với vị trí của bạn là do nó quyết định. “Báo lỗi dịch” mở một trang GitHub trong trình duyệt với ngôn ngữ của ứng dụng đã được điền sẵn; báo cáo chỉ được gửi khi bạn gửi ở đó. “Sao chép mã vạch” và “Mở trên Open Food Facts” chỉ hoạt động khi bạn chạm: mục thứ hai mở trang đó trong trình duyệt của bạn.</string>
+    <string name="pv_out">“Chia sẻ” chuyển kết quả đếm dưới dạng văn bản tới ứng dụng bạn chọn. “Siêu thị gần đây” chuyển từ “siêu thị” hoặc “cửa hàng đồ uống” (bạn chọn) tới ứng dụng bản đồ; ứng dụng đó làm gì với vị trí của bạn là do nó quyết định. “Báo lỗi dịch” mở một trang GitHub trong trình duyệt với ngôn ngữ của ứng dụng đã được điền sẵn; báo cáo chỉ được gửi khi bạn gửi ở đó. “Sao chép mã vạch” và “Mở trên Open Food Facts” chỉ hoạt động khi bạn chạm: mục thứ hai mở trang đó trong trình duyệt của bạn. “Đóng góp vào danh sách” chuyển mã vạch đã dạy, kèm tiền cọc và tên sản phẩm, tới ứng dụng thư của bạn; chúng chỉ được gửi khi bạn gửi email đó.</string>
     <string name="pv_stored_t">Lưu trên điện thoại của bạn</string>
     <string name="pv_stored">Trong bộ nhớ riêng của ứng dụng, nơi các ứng dụng khác không đọc được: danh sách của bạn và một bước để hoàn tác, các mã vạch bạn đã dạy, tiền cọc két và kích cỡ két, cài đặt của bạn và trang thống kê. Những dữ liệu này có thể được sao lưu nếu bạn bật sao lưu. Gỡ cài đặt ứng dụng hoặc xóa dữ liệu của nó sẽ xóa mọi thứ. Tên đã lưu của các sản phẩm đã quét cũng vậy (Cài đặt › Tên đã lưu). Nếu bạn dùng, còn có két yêu thích và lịch sử hoàn trả (ngày, tổng, số món, số két): mục mới chỉ khi bật “Lưu lịch sử”, 500 mục gần nhất được giữ đến khi bạn xóa.</string>
     <string name="pv_not_t">Những gì ứng dụng không làm</string>
     <string name="pv_not">Không quảng cáo, không phân tích, không báo cáo sự cố. Trang thống kê chỉ dành cho bạn; bản thân ứng dụng không gửi nó lên máy chủ nào. Không tài khoản, không vị trí, không danh bạ, không ảnh; về tệp chỉ tệp bạn tự chọn để lưu hoặc tải. Quyền: camera, internet, rung.</string>
     <string name="pv_rights_t">Quyền của bạn</string>
-    <string name="pv_rights">Nhà phát triển không nhận dữ liệu nào từ ứng dụng, nên không có gì để cung cấp hay xóa. Bạn tự xóa dữ liệu trên điện thoại của mình; với dữ liệu tại Open Food Facts, hãy liên hệ với họ. Bạn có thể khiếu nại tới cơ quan bảo vệ dữ liệu.</string>
+    <string name="pv_rights">Nhà phát triển không nhận dữ liệu nào từ ứng dụng, trừ khi bạn tự gửi đóng góp cho danh sách qua email; bạn có thể yêu cầu xóa email đó. Bạn tự xóa dữ liệu trên điện thoại của mình; với dữ liệu tại Open Food Facts, hãy liên hệ với họ. Bạn có thể khiếu nại tới cơ quan bảo vệ dữ liệu.</string>
     <string name="pv_contact">Câu hỏi: pfand-counter@tuta.com hoặc https://github.com/passport0819/pfand-counter/issues\nToàn văn nằm trong PRIVACY.md trong mã nguồn.</string>
     <!-- Only on this phone, saved names, origin of a line's amount (18.11.2026) -->
     <string name="phone_only_switch">Chỉ trên điện thoại này</string>
@@ -396,6 +396,7 @@
     <string name="map_go">Mở bản đồ</string>
     <string name="map_query_drinks">cửa hàng đồ uống</string>
     <string name="tile_label">Quét tiền cọc</string>
+    <string name="shortcut_crate">Thêm két</string>
     <string name="history_open">Lịch sử hoàn trả</string>
     <string name="history_title">Lịch sử hoàn trả</string>
     <string name="history_switch">Lưu lịch sử</string>
@@ -416,4 +417,19 @@
     <string name="history_col_items">Món</string>
     <string name="history_col_crates">Két</string>
     <string name="history_sum">Cộng</string>
+    <string name="contribute_open">Đóng góp vào danh sách</string>
+    <string name="contribute_body">Bạn có thể gửi cho dự án những mã vạch bạn đã dạy ứng dụng, để danh sách đi kèm ứng dụng lớn dần cho mọi người.\n\nĐược gửi: với mỗi mục là mã vạch, tiền cọc bạn đã chọn và tên sản phẩm. Nhãn két và các mục danh sách đã có sẽ được bỏ qua.\n\nKhông được gửi: số đếm, thống kê, lịch sử và cài đặt của bạn. Ứng dụng thư gửi thư từ địa chỉ email của bạn, nên dự án thấy địa chỉ đó. Danh sách đồ uống có thể tiết lộ thói quen.\n\nThư được gửi đến địa chỉ công khai của dự án, pfand-counter@tuta.com, và được kiểm tra trước khi dùng. Khi gửi, bạn đồng ý để các mục này được công bố theo giấy phép Open Database License (ODbL) 1.0.</string>
+    <string name="contribute_empty">Chưa có gì để gửi. Các mục sẽ xuất hiện ở đây khi bạn dạy ứng dụng tiền cọc của một chai hoặc lon mà danh sách chưa có.</string>
+    <string name="contribute_names">Gửi cả những tên không lấy từ cơ sở dữ liệu sản phẩm, ví dụ tên bạn đã gõ</string>
+    <string name="contribute_show">Xem chính xác nội dung sẽ gửi</string>
+    <string name="contribute_send">Gửi qua email</string>
+    <string name="contribute_no_mail">Không tìm thấy ứng dụng thư. Hãy gửi đến %1$s.</string>
+    <string name="contribute_copied">Đã sao chép. Dán vào email gửi đến %1$s.</string>
+    <string name="contribute_cut">Quá nhiều cho một thư: chỉ có %1$d mục mới nhất trong số %2$d.</string>
+    <plurals name="contribute_count">
+        <item quantity="other">%1$d mục sẽ được gửi.</item>
+    </plurals>
+    <plurals name="contribute_unconfirmed">
+        <item quantity="other">%1$d mục bị bỏ qua: ứng dụng không biết bạn có tự chọn số tiền hay không. Để gửi một mục, hãy chọn lại tiền cọc của nó trong mã vạch đã học.</item>
+    </plurals>
 </resources>

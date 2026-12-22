@@ -43,18 +43,40 @@ class DepositRules {
      */
     static final int MAX_LEARNED = 10_000;
 
+    /**
+     * Where a learned amount came from (rules.json "o"), for the contribution list: a tap of the
+     * user's, the optional extra source of a local build, or unknown (saved by an older version,
+     * or from a file without it).
+     */
+    static final int ORIGIN_UNKNOWN = 0, ORIGIN_TAPPED = 1, ORIGIN_SOURCE = 2;
+
+    static int originOf(String mark) {
+        return "t".equals(mark) ? ORIGIN_TAPPED : "s".equals(mark) ? ORIGIN_SOURCE : ORIGIN_UNKNOWN;
+    }
+
+    static String originMark(int origin) {
+        return origin == ORIGIN_TAPPED ? "t" : origin == ORIGIN_SOURCE ? "s" : null;
+    }
+
     static class Rule {
         final int cents;
         final String name;
         final boolean learned;
         /** A barcode the user taught as a crate's own label, counted apart from bottles. */
         final boolean crate;
+        /** ORIGIN_..., for learned entries. */
+        final int origin;
 
         Rule(int cents, String name, boolean learned) {
             this(cents, name, learned, false);
         }
 
         Rule(int cents, String name, boolean learned, boolean crate) {
+            this(cents, name, learned, crate, ORIGIN_UNKNOWN);
+        }
+
+        Rule(int cents, String name, boolean learned, boolean crate, int origin) {
+            this.origin = origin;
             this.cents = cents;
             this.name = name;
             this.learned = learned;
@@ -164,7 +186,7 @@ class DepositRules {
                 String other = otherForm(code);
                 if (other != null) into.remove(other);
                 into.put(code, new Rule(cents, cutName(e.optString("n", "")), true,
-                        "crate".equals(e.optString("k", ""))));
+                        "crate".equals(e.optString("k", "")), originOf(e.optString("o", ""))));
             } catch (JSONException | RuntimeException e) {
                 skipped.entry();
             }
@@ -201,6 +223,7 @@ class DepositRules {
                 v.put("c", e.getValue().cents);
                 v.put("n", e.getValue().name == null ? "" : e.getValue().name);
                 if (e.getValue().crate) v.put("k", "crate");
+                if (originMark(e.getValue().origin) != null) v.put("o", originMark(e.getValue().origin));
                 o.put(e.getKey(), v);
             }
         } catch (JSONException e) {
@@ -234,6 +257,11 @@ class DepositRules {
         if (key != null) return learned.get(key);
         // Every other bottle is looked up the same way, in one list: one place to look and
         // nothing to keep in step.
+        return shippedRule(shippedList(), code);
+    }
+
+    /** What the shipped list says for this barcode, learned amounts aside, or null. */
+    Rule shipped(String code) {
         return shippedRule(shippedList(), code);
     }
 
@@ -288,14 +316,21 @@ class DepositRules {
         return learn(code, cents, name, false);
     }
 
+    /** As below, keeping where the amount learned so far came from: for a new name only. */
     synchronized boolean learn(String code, int cents, String name, boolean crate) {
+        String key = learnedKey(code);
+        return learn(code, cents, name, crate, key == null ? ORIGIN_UNKNOWN : learned.get(key).origin);
+    }
+
+    synchronized boolean learn(String code, int cents, String name, boolean crate, int origin) {
         String key = learnedKey(code);
         if (key == null && learned.size() >= MAX_LEARNED) {
             Log.w(Store.TAG, "learned list full (" + MAX_LEARNED + "), not learning a new barcode");
             if (onFull != null) onFull.run();
             return false;
         }
-        learned.put(key != null ? key : code, new Rule(cents, cutName(name), true, crate));
+        if (key != null) learned.remove(key);   // to the end: the order is that of the last lesson
+        learned.put(key != null ? key : code, new Rule(cents, cutName(name), true, crate, origin));
         save();
         return true;
     }
@@ -329,7 +364,7 @@ class DepositRules {
             Rule r = key == null ? null : learned.get(key);
             if (r == null || r.name == null || e.getValue() == null) continue;
             if (!r.name.trim().equals(e.getValue().trim())) continue;
-            learned.put(key, new Rule(r.cents, blank, true, r.crate));
+            learned.put(key, new Rule(r.cents, blank, true, r.crate, r.origin));
             changed++;
         }
         return changed > 0 && !saveDeletion(before, false) ? -1 : changed;
@@ -361,7 +396,7 @@ class DepositRules {
             String other = otherForm(key);
             if (!target.containsKey(key) && other != null && target.containsKey(other)) key = other;
             if (!target.containsKey(key) && target.size() >= MAX_LEARNED) continue;
-            Rule rule = new Rule(r.cents, cutName(r.name), true, r.crate);
+            Rule rule = new Rule(r.cents, cutName(r.name), true, r.crate, r.origin);
             target.put(key, rule);
             accepted.put(key, rule);
         }

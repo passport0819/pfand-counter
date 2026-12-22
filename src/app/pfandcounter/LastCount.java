@@ -49,8 +49,15 @@ final class LastCount {
         final int cents;
         final String name;
         final boolean crate;
+        /** DepositRules.ORIGIN_... of that rule. */
+        final int origin;
 
         Learned(String code, boolean had, int cents, String name, boolean crate) {
+            this(code, had, cents, name, crate, 0);
+        }
+
+        Learned(String code, boolean had, int cents, String name, boolean crate, int origin) {
+            this.origin = origin;
             this.code = code;
             this.had = had;
             this.cents = cents;

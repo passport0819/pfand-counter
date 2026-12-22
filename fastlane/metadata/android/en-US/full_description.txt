@@ -4,21 +4,23 @@ A barcode does not carry its deposit. So the app ships a list of more than 2,500
 
 <b>What it does</b>
 <ul>
-<li>Scan barcodes with the camera; the running total is shown with a breakdown by deposit amount (0.08 €, 0.15 €, 0.25 €).</li>
-<li>A shipped list of barcodes with known deposits, built from Open Food Facts.</li>
-<li>Unknown barcodes are looked up on Open Food Facts, Open Beauty Facts and Open Products Facts. Things that are clearly not drinks, and syrups, are not counted.</li>
+<li>Scan barcodes with the camera, or type one in ("Type code") if the label cannot be read; the running total is shown by deposit amount (0.08 €, 0.15 €, 0.25 €).</li>
+<li>A shipped list of barcodes with known deposits, built from Open Food Facts. Unknown ones are looked up on Open Food Facts, Open Beauty Facts and Open Products Facts. Things that are clearly not drinks, and syrups, are not counted.</li>
 <li>For drinks it cannot decide, a short guide asks about the container and remembers your answer for that barcode.</li>
+<li>Hold one of the amount buttons to add several bottles at once; "Undo last" takes back the last count.</li>
 <li>Crates: crate deposit, full crates with their bottles in one tap, and your own crate sizes.</li>
-<li>A statistics page just for you: the app sends it to no server.</li>
+<li>"Check a code only" (in Settings): see the deposit of a barcode without counting it.</li>
+<li>"Save learned barcodes to a file" and "Load learned barcodes from a file" (in Settings).</li>
+<li>A statistics page. A return history if you want one ("Keep a history" in Settings, off by default); the history can be saved as CSV or PDF.</li>
 <li>Works with TalkBack: every scan is announced, and "counted", "no deposit" and "unknown" vibrate differently (sounds can be switched on in Settings).</li>
-<li>"Supermarket nearby" opens your map app; the app itself needs no location permission.</li>
+<li>"Supermarket nearby" opens your map app; the app itself needs no location permission. A "Scan deposit" Quick Settings tile opens the app on the camera.</li>
 <li>11 languages: Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (machine-translated, improvements welcome).</li>
 </ul>
 
 <b>Privacy</b>
-No account, no ads, no tracking, no server of its own. Your count stays on your phone. Only the scanned barcode is sent to Open Food Facts to find the product name.
+No account, no ads, no tracking, no server of its own. The app sends your count, statistics and history to no server (your phone's backup, if switched on, may include them). To find product names, the scanned or typed barcode goes to Open Food Facts and, if unknown there, to Open Beauty Facts and Open Products Facts. With "Only on this phone" switched on in Settings, nothing is looked up and nothing is sent. If you choose to contribute barcodes to the list, you send them yourself by e-mail.
 
 <b>Please note</b>
 The app can be wrong. What matters is what the return machine pays out. Written with AI by a layperson, not reviewed by an expert.
 
-Product data © Open Food Facts contributors, Open Database License (ODbL).
+Product data © contributors of Open Food Facts, Open Beauty Facts and Open Products Facts, Open Database License (ODbL).

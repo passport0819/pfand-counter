@@ -211,7 +211,7 @@
     <string name="p_crate_t">Crates</string>
     <string name="p_crate">A crate has its own deposit on top of the bottles in it, often 1,50€. The bottler sets it.</string>
     <string name="p_none_t">No deposit</string>
-    <string name="p_none">Cartons and drink pouches; wine, sparkling wine and spirits; milk, juice and nectar in glass or cartons; drinks for babies. But in a plastic bottle or a can, milk and juice carry 0,25€ too.</string>
+    <string name="p_none">Cartons and drink pouches; wine, sparkling wine and spirits; milk, juice and nectar in glass or cartons; drinks for babies. But in a plastic bottle or a can, milk, juice, wine and spirits carry 0,25€ too.</string>
     <string name="p_return_t">Where to return</string>
     <string name="p_return">Any shop that sells single-use drinks in the same material (plastic, glass or cans) must take them back, wherever you bought them. Shops smaller than 200 m² only take back the brands they sell. Reusable bottles go back to shops that sell them.</string>
     <string name="p_receipt_t">The deposit receipt</string>
@@ -320,19 +320,19 @@
     <string name="map_query">supermarket</string>
     <string name="no_map_app">No map app found. Install one to search for shops nearby.</string>
     <string name="pv_short_t">In short</string>
-    <string name="pv_short">No account, no ads, no tracking and no server of its own. Your count stays on your phone. Only the scanned barcode goes to the open database Open Food Facts, to show the product name.</string>
+    <string name="pv_short">No account, no ads, no tracking and no server of its own. Your count stays on your phone. On its own the app sends only the scanned barcode, to the open database Open Food Facts, to show the product name.</string>
     <string name="pv_camera_t">Camera</string>
     <string name="pv_camera">The camera only reads barcodes. The images are checked in the phone\'s memory; no photo is saved or sent.</string>
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">To find a product name, the app sends the barcode, an app name and, as with any internet request, your IP address to Open Food Facts, a non-profit association in France. If it does not know the product, the same goes to its sister databases Open Beauty Facts and Open Products Facts. With “Only on this phone” in Settings, nothing is sent. Their privacy policy: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Only when you tap</string>
-    <string name="pv_out">“Share” hands your count as text to the app you pick. “Supermarket nearby” hands the word “supermarket” or “beverage store” (you choose) to your map app; what it does with your location is up to that app. “Report a translation mistake” opens a GitHub page in your browser with the language of the app already filled in; the report is sent only when you send it there. “Copy barcode” and “Open on Open Food Facts” work only when you tap: the second opens that page in your browser.</string>
+    <string name="pv_out">“Share” hands your count as text to the app you pick. “Supermarket nearby” hands the word “supermarket” or “beverage store” (you choose) to your map app; what it does with your location is up to that app. “Report a translation mistake” opens a GitHub page in your browser with the language of the app already filled in; the report is sent only when you send it there. “Copy barcode” and “Open on Open Food Facts” work only when you tap: the second opens that page in your browser. “Contribute to the list” hands barcodes you taught, with deposit and product name, to your mail app; they are sent only when you send that e-mail.</string>
     <string name="pv_stored_t">Stored on your phone</string>
     <string name="pv_stored">In the app\'s private storage, which other apps cannot read: your list and one step for undo, the barcodes you taught, crate deposit and crate sizes, your settings and the statistics page. They may be backed up if you turned backups on. Uninstalling the app or clearing its data deletes everything. The same goes for the saved names of scanned products (Settings › Saved names). If you use them, also your starred crates and the return history (date, total, items, crates): new entries only while “Keep a history” is on, the latest 500 stay until you delete them.</string>
     <string name="pv_not_t">What the app does not do</string>
     <string name="pv_not">No ads, no analytics, no crash reports. The statistics page is only for you; the app itself sends it to no server. No account, no location, no contacts, no photos, and of files only the one you pick yourself to save or load. Permissions: camera, internet, vibration.</string>
     <string name="pv_rights_t">Your rights</string>
-    <string name="pv_rights">The developer receives no data from the app, so there is nothing to disclose or delete. You delete the data on your phone yourself; for data at Open Food Facts, contact them. You may complain to a data protection authority.</string>
+    <string name="pv_rights">The developer receives no data from the app unless you e-mail a contribution to the list yourself; you can ask for that e-mail to be deleted. You delete the data on your phone yourself; for data at Open Food Facts, contact them. You may complain to a data protection authority.</string>
     <string name="pv_contact">Questions: pfand-counter@tuta.com or https://github.com/passport0819/pfand-counter/issues\nThe full text is in PRIVACY.md in the source code.</string>
     <!-- Only on this phone, saved names, origin of a line's amount (18.11.2026) -->
     <string name="phone_only_switch">Only on this phone</string>
@@ -423,6 +423,7 @@
     <string name="map_go">Open map</string>
     <string name="map_query_drinks">beverage store</string>
     <string name="tile_label">Scan deposit</string>
+    <string name="shortcut_crate">Add crate</string>
     <string name="history_open">Return history</string>
     <string name="history_title">Return history</string>
     <string name="history_switch">Keep a history</string>
@@ -444,4 +445,21 @@
     <string name="history_col_items">Items</string>
     <string name="history_col_crates">Crates</string>
     <string name="history_sum">Sum</string>
+    <string name="contribute_open">Contribute to the list</string>
+    <string name="contribute_body">You can send barcodes you taught the app to the project, so the list that comes with the app grows for everyone.\n\nSent: for each one the barcode, the deposit you chose and the product name. Crate labels and entries the list already has are left out.\n\nNot sent: your count, statistics, history or settings. Your mail app sends the message from your e-mail address, so the project sees that address. A list of drinks can reveal habits.\n\nIt goes to the project’s public address pfand-counter@tuta.com and is checked before it is used. By sending it you agree that these entries are published under the Open Database License (ODbL) 1.0.</string>
+    <string name="contribute_empty">There is nothing to send yet. Entries appear here once you teach the app a bottle or can deposit that the list does not have.</string>
+    <string name="contribute_names">Also send names that are not from a product database, for example names you typed</string>
+    <string name="contribute_show">Show exactly what will be sent</string>
+    <string name="contribute_send">Send by e-mail</string>
+    <string name="contribute_no_mail">No mail app found. Please send it to %1$s.</string>
+    <string name="contribute_copied">Copied. Paste it into an e-mail to %1$s.</string>
+    <string name="contribute_cut">Too many for one message: only the newest %1$d of %2$d are included.</string>
+    <plurals name="contribute_count">
+        <item quantity="one">%1$d entry will be sent.</item>
+        <item quantity="other">%1$d entries will be sent.</item>
+    </plurals>
+    <plurals name="contribute_unconfirmed">
+        <item quantity="one">%1$d entry is left out: the app cannot tell whether you chose its amount. To include it, choose its deposit again in the learned barcodes.</item>
+        <item quantity="other">%1$d entries are left out: the app cannot tell whether you chose their amounts. To include one, choose its deposit again in the learned barcodes.</item>
+    </plurals>
 </resources>

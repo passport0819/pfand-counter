@@ -4,7 +4,7 @@ Turns the harvested Open Food Facts records into res/raw/deposits.tsv — the li
 ships with, so it asks fewer questions on day one.
 
 Statements, packaging rules, manufacturer patterns and manual checks produce amounts.
-Manual requests to ask always win. A separate table records the winning rule (C-034, C-035).
+A manual request to ask beats every rule. A separate table records the winning rule (C-034, C-035).
 """
 import glob, hashlib, json, os, re, sys
 
@@ -29,7 +29,7 @@ BOTTLE_SHAPES = {"en:bottle", "en:glass-bottle"}
 # lists glass plus a "bottle-cap" and nothing else made the old check read the cap as the
 # container's shape, call it "not a glass bottle" and ship it at 0.15.
 CLOSURES = {"en:lid", "en:label", "en:bottle-cap", "en:lid-or-cap", "en:seal", "en:sleeve",
-            "en:capsule", "en:unknown", "de:Schraubverschluss", "de:Kronkorken", "de:Banderole"}
+            "en:capsule", "en:flip-top", "en:unknown", "de:Schraubverschluss", "de:Kronkorken", "de:Banderole"}
 # Beer for the 0.08 rule. Non-alcoholic beer and Radler travel in the same pooled bottles;
 # found 22.09.2026 via an alcohol-free wheat beer and a Radler shipped at 0.15. Ginger beer is not
 # beer, which is why this is a fixed set and not a substring match.
@@ -53,7 +53,7 @@ EXCLUDE_CATEGORIES = ("en:wines", "en:sparkling-wines", "en:spirits", "en:liqueu
 PLASTIC = {"en:pet-1-polyethylene-terephthalate", "en:plastic", "en:polyethylene"}
 CARTONS = {"en:brick", "en:tetra-pak", "en:paperboard", "en:cardboard"}
 # "kloster" was in here until 23.09.2026. Measured then: it changed exactly two entries, and
-# both are ordinary 0.08 bottles per the shops' own deposit figures (see data/geprueft.tsv).
+# both are ordinary 0.08 bottles (see data/geprueft.tsv).
 # A monastery name says nothing about the cap.
 SWING_TOP = ("flensburger", "grolsch", "buegel", "bügel")
 
@@ -101,8 +101,10 @@ def litres(quantity):
 EXCLUDED, CONFLICT = "excluded", "conflict"
 SAYS_REUSABLE = re.compile(r"mehrweg|re-?usable|wiederverwendbar", re.I)
 # Found 22.09.2026: a swing-top beer said "Bügelverschluss" in its packaging, not in its name,
-# and went out at 0.08 instead of 0.15.
-SAYS_SWING_TOP = re.compile(r"b[uü]gel|swing.?top", re.I)
+# and went out at 0.08 instead of 0.15. "flip-top" is Open Food Facts' own shape for it.
+SAYS_SWING_TOP = re.compile(r"b[uü]gel|swing.?top|flip.?top", re.I)
+PACKAGING_FIELDS = ("labels_tags", "packaging_text", "packaging_recycling_tags", "packaging",
+                    "packaging_tags", "packagings")
 SAYS_SINGLE_USE = re.compile(
     r"einweg|single[-\s]*use|no[nt][-\s]*(?:returnable|re-?usable|refillable)|nicht[-\s]+(?:wiederverwendbar|mehrweg)", re.I)
 # Soft-drink categories for the small-bottle case in stated_deposit (not beer, not water or juice).
@@ -136,9 +138,7 @@ def stated_deposit(product, volume, categories, name=None):
     glass beer bottle up to 0.5 l is 0.08, everything else reusable is 0.15.
     name replaces the record's own name in the swing-top check (a nameless record of a known drink).
     """
-    text = " ".join(flatten(product.get(k)) for k in
-                    ("labels_tags", "packaging_text", "packaging_recycling_tags", "packaging",
-                     "packaging_tags", "packagings", "product_name"))
+    text = " ".join(flatten(product.get(k)) for k in PACKAGING_FIELDS + ("product_name",))
     # Even noisy label text can veto a guess. Keep the stricter amount rule below (C-019).
     label = flatten(product.get("ingredients_text"))
     if SAYS_NO_DEPOSIT.search(text) or SAYS_POUCH.search(text) or SAYS_NO_DEPOSIT.search(label):
@@ -204,6 +204,10 @@ def parts(product):
             (shapes if tag in CAN_SHAPES or tag in BOTTLE_SHAPES else materials).add(tag)
     return shapes, materials
 
+# A tag that names the glass bottle outright. Found 22.12.2026: a bottle whose only structured part
+# was its aluminium cap went out as a 0.25 can.
+NAMES_GLASS_BOTTLE = re.compile(r"flasche-glas|glas-?flasche|glass-bottle", re.I)
+
 def is_can(product):
     shapes, materials = parts(product)
     if shapes & CAN_SHAPES:
@@ -212,8 +216,8 @@ def is_can(product):
     if shapes & BOTTLE_SHAPES or shapes & GLASS:
         return False
     # Glass plus metal and no shape is a bottle with its crown cap, not a can. Measured 28.09.2026:
-    # 4 beers of 0.33-0.5 l went out at 0.25 this way; the shop refunds 0.08 for all four.
-    if materials & GLASS:
+    # 4 beers of 0.33-0.5 l went out at 0.25 this way; all four are pooled 0.08 bottles.
+    if materials & GLASS or NAMES_GLASS_BOTTLE.search(flatten(product.get("packaging_tags"))):
         return False
     for part in product.get("packagings") or []:
         if part.get("material") in CAN_MATERIALS and part.get("food_contact"):
@@ -336,41 +340,35 @@ ODBL_HEAD = (
 )
 
 def hand_files():
-    """Every data/geprueft*.tsv, in name order — a later file wins over an earlier one."""
-    return sorted(glob.glob(os.path.join(ROOT, "data", "geprueft*.tsv")))
+    """data/geprueft.tsv, then any further data/geprueft-*.tsv: a later file wins over an earlier one."""
+    main_file = os.path.join(ROOT, "data", "geprueft.tsv")
+    return sorted(glob.glob(os.path.join(ROOT, "data", "geprueft*.tsv")), key=lambda p: (p != main_file, p))
 
-def hand_lines():
+def hand_entries():
+    """{code: (cents as written, name or "")}, the last line for a code deciding, amount or "?"."""
+    entries = {}
     for path in hand_files():
         with open(path, encoding="utf-8") as source:
-            yield from source
+            for line in source:
+                parts = line.rstrip("\n").split("\t")
+                if line.startswith("#") or len(parts) < 2:
+                    continue
+                if parts[1] == "?" or (len(parts) >= 3 and re.fullmatch(r"-?\d+", parts[1].strip())):
+                    entries[parts[0]] = (parts[1].strip(), parts[2] if len(parts) >= 3 else "")
+    return entries
 
 
 def hand_rows():
     """{code: (cents, name)} from the hand-checked files (code<TAB>cents<TAB>name<TAB>evidence)."""
-    rows = {}
-    for line in hand_lines():
-        if line.startswith("#") or not line.strip():
-            continue
-        parts = line.rstrip("\n").split("\t")
-        if len(parts) < 3:
-            continue
-        try:
-            rows[parts[0]] = (int(parts[1]), parts[2])
-        except ValueError:
-            continue
-    return rows
+    return {code: (int(cents), name) for code, (cents, name) in hand_entries().items() if cents != "?"}
 
 def hand_asks(names=None):
     """Codes a hand-checked file marks "?" (cents column): the maintainer decided the app asks for
-    these, whatever a rule or a shop says. Kept apart from hand_rows(), which holds amounts only."""
-    asks = set()
-    for line in hand_lines():
-        parts = line.rstrip("\n").split("\t")
-        if not line.startswith("#") and len(parts) >= 2 and parts[1] == "?":
-            asks.add(parts[0])
-            if names is not None and len(parts) >= 3 and parts[2]:
-                names[parts[0]] = parts[2]
-    return asks
+    these, whatever a rule says. Kept apart from hand_rows(), which holds amounts only."""
+    asks = {code: name for code, (cents, name) in hand_entries().items() if cents == "?"}
+    if names is not None:
+        names.update({code: name for code, name in asks.items() if name})
+    return set(asks)
 
 def earlier_rows():
     """{code: (cents, name)} of an earlier shipped list that the export has lost since
@@ -478,7 +476,9 @@ def main():
             if volume > 0.75:
                 skip("Bierflasche größer als 0,75 l — Pfand uneinheitlich"); continue
             sources[code] = "beer-glass"
-            rows[code] = (8, name); stats["bierglas"] += 1
+            # The same swing-top evidence as in stated_deposit: the closure the data names.
+            swing = SAYS_SWING_TOP.search(flatten([p.get(k) for k in PACKAGING_FIELDS]))
+            rows[code] = (15 if swing else 8, name); stats["bierglas"] += 1
         elif is_large_plastic_bottle(p, volume):
             sources[code] = "large-plastic"
             rows[code] = (25, name); stats["pet_gross"] = stats.get("pet_gross", 0) + 1

@@ -4,21 +4,23 @@ Un code-barres ne contient pas le montant de la consigne. L'application est donc
 
 <b>Ce qu'elle fait</b>
 <ul>
-<li>Scanner des codes-barres avec l'appareil photo ; le total s'affiche avec une répartition par montant de consigne (0,08 €, 0,15 €, 0,25 €).</li>
-<li>Une liste fournie de codes-barres à consigne connue, construite à partir d'Open Food Facts.</li>
-<li>Les codes-barres inconnus sont recherchés sur Open Food Facts, Open Beauty Facts et Open Products Facts. Ce qui n'est manifestement pas une boisson, ainsi que les sirops, n'est pas compté.</li>
+<li>Scanner des codes-barres avec l'appareil photo, ou utiliser « Saisir » si l'étiquette est illisible ; le total s'affiche avec une répartition par montant de consigne (0,08 €, 0,15 €, 0,25 €).</li>
+<li>Une liste fournie de codes-barres à consigne connue, construite à partir d'Open Food Facts. Les inconnus sont recherchés sur Open Food Facts, Open Beauty Facts et Open Products Facts. Ce qui n'est manifestement pas une boisson, ainsi que les sirops, n'est pas compté.</li>
 <li>Pour les boissons qu'elle ne peut pas trancher, un petit guide pose des questions sur le contenant et retient votre réponse pour ce code-barres.</li>
+<li>Appuyez longuement sur l'un des boutons de montant pour ajouter plusieurs bouteilles d'un coup ; « Annuler » retire le dernier comptage.</li>
 <li>Casiers : consigne du casier, casiers pleins avec leurs bouteilles d'un simple appui et vos propres tailles de casiers.</li>
-<li>Une page de statistiques rien que pour vous : l'appli ne l'envoie à aucun serveur.</li>
+<li>« Vérifier seulement » (dans les Paramètres) : voir la consigne d'un code-barres sans le compter.</li>
+<li>« Enregistrer les codes appris dans un fichier » et « Charger les codes appris depuis un fichier » (dans les Paramètres).</li>
+<li>Une page de statistiques. Au choix, un historique des retours (« Garder un historique » dans les Paramètres, désactivé au départ) ; l'historique peut être enregistré en CSV ou PDF.</li>
 <li>Compatible avec TalkBack : chaque scan est annoncé, et « compté », « sans consigne » et « inconnu » vibrent différemment (les sons peuvent être activés dans les paramètres).</li>
-<li>« Supermarché à proximité » ouvre votre application de cartes ; l'application elle-même n'a pas besoin de l'autorisation de localisation.</li>
+<li>« Supermarché à proximité » ouvre votre application de cartes ; l'application elle-même n'a pas besoin de l'autorisation de localisation. La tuile « Scanner la consigne » des réglages rapides ouvre l'appli sur l'appareil photo.</li>
 <li>11 langues : Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (traduction automatique, améliorations bienvenues).</li>
 </ul>
 
 <b>Confidentialité</b>
-Pas de compte, pas de publicité, pas de pistage, pas de serveur propre. Votre comptage reste sur votre téléphone. Seul le code-barres scanné est envoyé à Open Food Facts pour trouver le nom du produit.
+Pas de compte, pas de publicité, pas de pistage, pas de serveur propre. L'appli n'envoie votre comptage, vos statistiques et votre historique à aucun serveur (la sauvegarde du téléphone, si elle est activée, peut les inclure). Pour trouver le nom du produit, le code-barres scanné ou saisi est envoyé à Open Food Facts et, s'il y est inconnu, à Open Beauty Facts et Open Products Facts. Avec « Seulement sur ce téléphone » activé dans les Paramètres, rien n'est recherché ni envoyé. Si vous choisissez de contribuer des codes-barres à la liste, vous les envoyez vous-même par e-mail.
 
 <b>À noter</b>
 L'application peut se tromper. Ce qui compte, c'est ce que paie l'automate. Écrite avec l'IA par un amateur, non vérifiée par un spécialiste.
 
-Données produits © contributeurs d'Open Food Facts, Open Database License (ODbL).
+Données produits © contributeurs d'Open Food Facts, Open Beauty Facts et Open Products Facts, Open Database License (ODbL).

@@ -1,0 +1,3 @@
+• Langer Druck auf das App-Symbol: „Scannen“, „Nur prüfen“ und „Kasten hinzufügen“.
+• „Zur Liste beitragen“ (bei „Gelernte Barcodes“): Schick Barcodes, die du der App beigebracht hast, per E-Mail an das Projekt, damit die Liste wächst. Freiwillig; den genauen Text kannst du vorher ansehen.
+• Pfand bei rund 50 Getränken der Liste berichtigt, meist Bügelflaschen. Bei sechs Getränken mit widersprüchlichen Angaben fragt die App jetzt nach.

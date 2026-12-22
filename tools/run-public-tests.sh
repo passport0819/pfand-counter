@@ -39,7 +39,8 @@ CP="$CLASSES:$R_JAR:$ANDROID_JAR:$ZXING:$LIBS"
 
 # Keep the public test list explicit: a missing program must fail compilation (C-040).
 tests=(SaveTest ListTest CameraLookupTest RulesTest HistoryDayTest QuantityTest UiTest
-       BreakdownTest CrateTest DecodeTest GuideTest OutputOpenTest VolumeTest ProductCodeTest)
+       BreakdownTest CrateTest DecodeTest GuideTest OutputOpenTest VolumeTest ProductCodeTest
+       ShortcutTest ContributionTest)
 sources=()
 for t in "${tests[@]}"; do sources+=("tools/$t.java"); done
 javac --release 17 -d "$W" -cp "$CP" tools/fixtures/*.java "${sources[@]}" > "$W/javac.log" 2>&1 \

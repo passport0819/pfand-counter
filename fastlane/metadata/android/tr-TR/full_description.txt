@@ -4,21 +4,23 @@ Barkod depozito tutarını taşımaz. Bu yüzden uygulama, depozitosu bilinen 2.
 
 <b>Neler yapar</b>
 <ul>
-<li>Barkodları kamerayla tara; toplam tutar, depozito tutarına göre dökümüyle gösterilir (0,08 €, 0,15 €, 0,25 €).</li>
-<li>Open Food Facts verilerinden oluşturulmuş, depozitosu bilinen barkodların hazır listesi.</li>
-<li>Bilinmeyen barkodlar Open Food Facts, Open Beauty Facts ve Open Products Facts'te aranır. Açıkça içecek olmayan ürünler ve şuruplar sayılmaz.</li>
+<li>Barkodları kamerayla tara, etiket okunmuyorsa "Kod gir" ile elle yaz; toplam, depozito tutarına göre dökümüyle gösterilir (0,08 €, 0,15 €, 0,25 €).</li>
+<li>Open Food Facts verilerinden oluşturulmuş, depozitosu bilinen barkodların hazır listesi. Bilinmeyenler Open Food Facts, Open Beauty Facts ve Open Products Facts'te aranır. Açıkça içecek olmayan ürünler ve şuruplar sayılmaz.</li>
 <li>Karar veremediği içeceklerde kısa bir rehber kabı sorar ve o barkod için cevabını hatırlar.</li>
+<li>Aynı anda birkaç şişe eklemek için tutar düğmelerinden birini basılı tut; "Geri al" son sayımı geri alır.</li>
 <li>Kasalar: kasa depozitosu, tek dokunuşla şişeleriyle dolu kasalar ve kendi kasa boyutların.</li>
-<li>Yalnızca senin için bir istatistik sayfası: uygulama onu hiçbir sunucuya göndermez.</li>
+<li>"Sadece kontrol et" (Ayarlar'da): bir barkodun depozitosunu saymadan gör.</li>
+<li>"Öğrenilen barkodları dosyaya kaydet" ve "Öğrenilen barkodları dosyadan yükle" (Ayarlar'da).</li>
+<li>Bir istatistik sayfası. İstersen bir iade geçmişi de (Ayarlar'da "Geçmişi sakla", başlangıçta kapalı); geçmişi CSV ya da PDF olarak kaydedebilirsin.</li>
 <li>TalkBack ile çalışır: her tarama sesli bildirilir; "sayıldı", "depozito yok" ve "bilinmiyor" farklı titreşir (sesler Ayarlar'dan açılabilir).</li>
-<li>"Yakındaki süpermarket" harita uygulamanı açar; uygulamanın kendisi konum izni istemez.</li>
+<li>"Yakındaki süpermarket" harita uygulamanı açar; uygulamanın kendisi konum izni istemez. Hızlı ayarlardaki "Depozito tara" kutucuğu uygulamayı kamerayla açar.</li>
 <li>11 dil: Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (makine çevirisi, iyileştirmeler memnuniyetle karşılanır).</li>
 </ul>
 
 <b>Gizlilik</b>
-Hesap yok, reklam yok, izleme yok, kendi sunucusu yok. Sayımın telefonunda kalır. Ürün adını bulmak için yalnızca taranan barkod Open Food Facts'e gönderilir.
+Hesap yok, reklam yok, izleme yok, kendi sunucusu yok. Uygulama sayımını, istatistiklerini ve geçmişini hiçbir sunucuya göndermez (telefon yedeklemen açıksa bunları içerebilir). Ürün adını bulmak için taranan veya yazılan barkod Open Food Facts'e, orada bilinmiyorsa Open Beauty Facts ve Open Products Facts'e gönderilir. Ayarlar'da "Yalnızca bu telefonda" açıkken hiçbir şey aranmaz ve gönderilmez. Listeye barkod katkısında bulunmak istersen bunları e-postayla kendin gönderirsin.
 
 <b>Lütfen dikkat</b>
 Uygulama yanılabilir. Geçerli olan, iade makinesinin ödediğidir. Bir amatör tarafından yapay zekâ ile yazıldı, uzmanlarca kontrol edilmedi.
 
-Ürün verileri © Open Food Facts katkıda bulunanları, Open Database License (ODbL).
+Ürün verileri © Open Food Facts, Open Beauty Facts ve Open Products Facts katkıda bulunanları, Open Database License (ODbL).

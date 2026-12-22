@@ -1,0 +1,3 @@
+• Mantén pulsado el icono de la app: «Escanear», «Solo comprobar» y «Añadir caja».
+• «Aportar a la lista» (en «Códigos de barras aprendidos»): envía al proyecto por correo los códigos que has enseñado a la app para que la lista crezca. Voluntario; antes puedes ver el texto exacto.
+• Depósito corregido en unas 50 bebidas de la lista, sobre todo cervezas con tapón mecánico. En seis bebidas con datos contradictorios, la app ahora pregunta.

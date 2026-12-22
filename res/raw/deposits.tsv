@@ -75,7 +75,7 @@
 3068320040127	25	Evian Natural mineral water
 3068320055022	25	Evian 6x50cl PET
 3068320084602	25	Evian Mineralwasser, PET, 1.5L
-3068320103372	25	Evian 0,75l Glas MW - EW Premium
+3068320103372	?	Evian 0,75l Glas MW - EW Premium
 3068320113029	25	Danone Evian 0,5L Premium, ohne Kohlensäure - 
 3068320120263	25	Evian
 3068320123271	25	La Salvetat
@@ -180,7 +180,7 @@
 4001513009708	25	Gerolsteiner Sprudel
 4001513009722	25	Gerolsteiner Medium
 4001513101396	25	Gerolsteiner Brunnen Gerolsteiner Sprudel 6 x 
-4001568200518	15	Vitamalz Malzbier
+4001568200518	8	Vitamalz Malzbier
 4001568702050	25	Vitamalz GmbH Vitamalz
 4001653001518	15	Bad Pyrmonter Medium
 4001716011126	15	beckers bester Klarer Apfelsaft
@@ -239,7 +239,7 @@
 4002631015909	8	Karlsberg Mixery Cola
 4002631015916	8	Karlsberger Mixery
 4002631016715	8	Karlsberg Mixery Iced Blue
-4002631019143	8	Zischke Kellerbier Original
+4002631019143	15	Zischke Kellerbier Original
 4002631021207	25	Karlsberg Mixery Ultimate Iced Tea Peach
 4002631022334	25	Karlsberg Mixery - Cola-Bier-Orange
 4002631023096	25	Karlsberg Grapefruit alkoholfrei
@@ -284,7 +284,7 @@
 4003669016708	8	Schneider Weisse Leichte Weisse Weissbier Tap1
 4003669016807	8	G. Schneider & Sohn Schneider Weisse Weissbier
 4003704002185	15	Stenger's Bembelchen Saurer Apfelwein
-4003767003877	8	Braustübl Weißbier Alkoholfrei
+4003767003877	15	Braustübl Weißbier Alkoholfrei
 4003840001820	25	Hitschies Saure Drachenzungen Brizzl Brause Pf
 4003883594808	8	EKU 28
 4003892013512	8	Jacobinus Klosterbiere Classic
@@ -324,7 +324,7 @@
 4004078004508	8	Einbecker Mai Ur Bock
 4004154010027	15	Burkhardt Apfel
 4004154015602	15	Burkhardt Fruchtsäfte Birnensaft Direktsaft Na
-4004154016333	15	Burkhardt “Von der Alb” Streuobst Apfelsaft Sc
+4004154016333	8	Burkhardt “Von der Alb” Streuobst Apfelsaft Sc
 4004154018627	15	Burkhardt Streuobst-Bio-Apfel
 4004154020101	15	burkhart Orangensaft
 4004154020231	15	Fauna Orangensaft
@@ -359,9 +359,9 @@
 4004661067019	15	Jacoby Apfelmost
 4004768250048	15	Allgäuer Alpenwasser s'middlere
 4004866361554	25	Hacker Pschorr Münchner Hell
-4004866721204	8	hacker pschorr Münchner Kellerbier
-4004866721532	8	Hacker Pschorr Münchner Radler 0,5 Liter Mehrw
-4004866721556	8	Hacker Pschorr Hell
+4004866721204	15	hacker pschorr Münchner Kellerbier
+4004866721532	15	Hacker Pschorr Münchner Radler 0,5 Liter Mehrw
+4004866721556	15	Hacker Pschorr Hell
 4004880029003	15	Bad Dürrheimer Légère
 4004880048400	15	Bad Dürrheimer Natürliches Mineralwasser Natur
 4005154001053	8	Arcobräu Pilsener
@@ -401,11 +401,11 @@
 4005906002857	15	Adelholzener Eistee Zitrone
 4005906002956	15	Adelholzener Bio Orange
 4005906003724	15	Adelholzener Wasser naturell
-4005906004370	15	Adelholzener Cherry + Sport
+4005906004370	25	Adelholzener Cherry + Sport
 4005906005094	15	Adelholzener Heimische Apfelschorle
 4005906215462	15	Adelholzener Bio Apfelschorle
 4005906274766	25	Active O2 Orange Sternfrucht
-4005906275466	15	Adelholzener Apfelschorle bio
+4005906275466	?	Adelholzener Apfelschorle bio
 4005971394307	25	Havana Club Cuban Rum Mixed With Cola
 4006220015035	25	Valensina Pink grapefruit
 4006298002104	8	Tucher Urbräu Nürnberger Hell
@@ -425,9 +425,9 @@
 4007452000318	15	Bittenfelder Spezialitäten Biramost
 4007452000912	15	Rottenburger Apfelsaft
 4007452000943	15	Bittenfelder Filder Apfelsaft Direktsaft
-4007606000157	8	Schwaben Bräu Das Kellerpils
-4007606000324	8	Schwaben Bräu Das Echte Märzen
-4007606000348	8	Schwaben Bräu Original
+4007606000157	15	Schwaben Bräu Das Kellerpils
+4007606000324	15	Schwaben Bräu Das Echte Märzen
+4007606000348	15	Schwaben Bräu Original
 4007606000355	8	Schwaben Bräu Das Schwarze
 4007606000478	8	Schwaben Bräu Das Herbe
 4007656021003	15	Schwarzwald Sprudel medium
@@ -553,7 +553,7 @@
 4011584001402	15	Unsere Heimat Apfelsaft
 4011584001419	15	Unsere Heimat Apfelsaft naturtrüb
 4011698021136	8	Schmucker Doppel Bock Dunkel
-4011803092174	15	Spezi
+4011803092174	8	Spezi
 4012268000315	15	Thüringer Land Frische Fettarme Milch 1,5% Fet
 4012297003271	25	Merkur Medium Mineralwasser
 4012545101490	8	Schönbuch Braumanufaktur Schönbuch Jäger Spezi
@@ -743,19 +743,19 @@
 4016670005630	15	Allgäu Spritziges Gebirgswasser
 4016670030311	8	Engelbräu Engel Hell
 4016729059027	15	St. Georgen Bräu Naturtrübe Zitrone Hauslimona
-4016762214056	8	Leikeim Wintertraum
+4016762214056	15	Leikeim Wintertraum
 4016843002008	8	Flötzinger Hell
 4016843002251	8	flötzinger Weihnachts bier
 4016843002459	8	Flötzinger Wiesn-Märzen
 4016843002947	8	Flötzinger 1543 Hefe Weißbier kellertrüb
 4016843003999	8	Flötzinger Weißbier Alkoholfrei
-4016855002010	8	Detmolder Pilsner
-4016855002102	8	Brauerei Strate Thusnelda-Bier
+4016855002010	15	Detmolder Pilsner
+4016855002102	15	Brauerei Strate Thusnelda-Bier
 4017051248912	25	Maluma Guayusa Bio-Tee
 4017074131703	25	Sawell Wasser
 4017074223507	25	Apodis Adonis Classic
 4017170006011	8	Pyraser Angerwirts Weizen Alkoholfrei
-4017188127173	8	Peters Kölsch
+4017188127173	15	Peters Kölsch
 4017194009111	15	Schrozberger Milchbauern Lait entier frais
 4017194009159	15	Schrozberger Milchbauern frische fettarme Milc
 4017194009388	15	Molkereigenossenschaft Hohenlohe-Franken eG Sc
@@ -765,12 +765,12 @@
 4017194471109	15	Schrozberger Milchbauern Skyr Natur
 40173283	8	Bayreuther Brauhaus Bock-Bier
 40173306	8	Maisel & Friends Pale Ale
-40173702	8	Maisel Marc's Chocolate Bock
-40173801	8	Bayreuther Bierbrauerei AG Aktien Zwick'l Kell
+40173702	15	Maisel Marc's Chocolate Bock
+40173801	15	Bayreuther Bierbrauerei AG Aktien Zwick'l Kell
 40173955	8	Bayreuther Brauhaus Hell Alkoholfrei
 40173962	8	Bayreuther Bio-Brauer Bayreuther Bio-Weisse na
-40173979	8	Bayreuther Bierbrauerei Aktien Landbier
-4017434003046	15	Bad Brambacher Garten-Limonade Pink Grapefruit
+40173979	15	Bayreuther Bierbrauerei Aktien Landbier
+4017434003046	25	Bad Brambacher Garten-Limonade Pink Grapefruit
 4017665000395	8	Bürgerbräu Hersbruck Natur-Radler mit Zitronen
 4017665002375	8	Bürgerbräu Hersbruck Hersbrucker Albradler
 4017719001156	8	ABK Hell Das Blaue
@@ -797,10 +797,10 @@
 4019313015058	25	Spezi - Koffeinhaltige Limonade mit Cola-Orang
 4019437009414	8	Funky Forelle GbR Pretty Pottwal Naturradler
 4020356005944	15	Engelbräu Wintergold
-4020803020209	8	Pott's Landbier
-4020803020377	8	Pott's Weizen alkoholfrei
-4020803020704	8	Pott's Land hier Hell
-4020803020803	8	Pott's Leeze
+4020803020209	15	Pott's Landbier
+4020803020377	15	Pott's Weizen alkoholfrei
+4020803020704	15	Pott's Landbier Hell
+4020803020803	15	Pott's Leeze
 4021155100564	25	Action Energy ACTION Regular
 4021155116206	25	Leynau Brause Himbeer
 4021155160179	25	Action Energy Green Apple
@@ -881,9 +881,9 @@
 4026285001026	15	Bissinger Auerquelle Blutorange
 4026285001224	15	Bissinger Auerquelle Bissinger Mandarine
 4026285001323	15	Bissinger Auerquelle Sport
-4026285001422	15	Bissinger Auerquelle Rote Schorle
+4026285001422	8	Bissinger Auerquelle Rote Schorle
 4026285001620	15	Bissinger Auerquelle Früchte-Tee
-4026285002023	15	Bissinger Auerquelle Schwarzer Johannisbeer Sp
+4026285002023	8	Bissinger Auerquelle Schwarzer Johannisbeer Sp
 4026285002733	15	Bissinger Auerquelle Bissinger Limette
 4026285002832	15	Bissinger Auerqurlle Citronella
 4026285005239	15	Bissinger Auerquelle QioQuell
@@ -1110,7 +1110,7 @@
 4051522177806	8	Braufactum Roog
 4051522181179	8	BraufactuM The Brale
 4051800116312	25	Karamalz Malzdrink
-40518169	15	Eichbaum Karamalz
+40518169	8	Eichbaum Karamalz
 4051913101892	15	Teinacher Genuss Eistee Pfirsich
 4052197001175	8	Benediktiner Hefeweissbier hell
 4052197002455	25	Benediktiner Original
@@ -1149,7 +1149,7 @@
 4053400287355	8	Berliner Kindl Radler Naturtrüb
 4053400287515	8	Sternburg Export Alkoholfrei
 4053400288611	8	Rostocker Radler naturtrüb
-4053400290034	8	Ti Grüner Tee Mango
+4053400290034	15	Ti Grüner Tee Mango
 40534534	8	Clausthaler Classic Premium Alkoholfrei
 40535562	25	MSK Vodka & Maracuja
 4054500114725	25	Eichbaum Radler 0,0% Holunder
@@ -1200,7 +1200,7 @@
 4060800105189	25	Pepsi Max
 4060800111890	15	Pepsi zero
 4060800111951	15	Mirinda
-4060800139665	15	Pepsi Light
+4060800139665	?	Pepsi Light
 4060800148766	25	Pepsi Max
 4060800148780	25	Pepsico Schwip Schwap
 4060800148841	25	Pepsi Light
@@ -1431,7 +1431,7 @@
 4076300207933	8	Das gute Zirndorfer Landbier alkoholfrei
 4076300209043	8	Grüner Radler Natur alkoholfrei
 40779027	25	Drink fit Choco Drink
-4078600012972	25	Löwenbräu Original, Hell
+4078600012972	8	Löwenbräu Original, Hell
 4078600015973	8	Löwenbräu Oktoberfestbier
 40786179	25	Löwenbräu original
 4079400305325	8	Wolters Premium Pilsener Alkoholfrei
@@ -1440,11 +1440,11 @@
 4079400329857	8	Wolters Radler
 4079400389882	8	Hemelinger Spezial
 4079400995175	25	Wolters Pilsener
-4082100003453	8	Mönchshof Bayrisch Hell
-4082100005044	8	Mönchshof Natur Radler
-4082100006508	8	Mönchshof Natur Radler 0,0%
+4082100003453	15	Mönchshof Bayrisch Hell
+4082100005044	15	Mönchshof Natur Radler
+4082100006508	15	Mönchshof Natur Radler 0,0%
 4082100007154	25	Kulmbacher Brauerei Naturradler
-4082100009097	8	Mönchshof Kellerbier
+4082100009097	15	Mönchshof Kellerbier
 40821931	15	Mönchshof Original Pils
 40885032	25	Schultenbräu Natur-Radler naturtrüb
 4099200056432	25	Tiroler Quelle - mild
@@ -1462,7 +1462,7 @@
 41001301	8	Beck's Pils
 41001318	8	Beck's Pils
 41001356	25	Anheuser-Busch Inbev Beck's
-4100320151300	8	Wulle Biere Vollbier Hell
+4100320151300	15	Wulle Biere Vollbier Hell
 4100460011106	8	Stuttgarter Hofbräu Pilsner
 4100460012004	8	Stuttgarter Hofbräu Das Radler
 4100460041103	8	Stuttgarter Hofbräu Alkoholfrei
@@ -1549,9 +1549,9 @@
 41030882	15	Flensburger Weizen
 41030899	15	Flensburger Flens Fassbrause
 4103210001297	8	Allgäuer Brauhaus Büble Bier Edelbräu
-4103210068207	8	Allgäuer Brauhaus Allgäuer Büble Edelbräu 4x0.
-4103210201567	8	Allgäuer Brauhaus Allgäuer Büble Edelweissbier
-4103210274547	8	Büble Bayrisch Hell Bier
+4103210068207	?	Allgäuer Brauhaus Allgäuer Büble Edelbräu 4x0.
+4103210201567	15	Allgäuer Brauhaus Allgäuer Büble Edelweissbier
+4103210274547	15	Büble Bayrisch Hell Bier
 4103210283853	8	Allgäuer Brauhaus Urtyp Export
 4103660630030	8	Kronen Privatbrauerei Dortmunder Kronen Export
 4103850000285	15	Rapp's Orangensaft
@@ -1586,8 +1586,8 @@
 4104640025020	15	Förstina Sprudel Iso aktiv pink grapefruit
 4104640026621	15	Förstina Sprudel Himbeere
 4104640055119	15	Rudolf Quelle Natürliches Mineralwasser
-4104670004262	8	Moritz Fiege Radler
-4104670004804	8	Moritz Fiege
+4104670004262	15	Moritz Fiege Radler
+4104670004804	15	Moritz Fiege
 4104740010353	8	Sünner Kölsch
 4104760429210	25	Black Forest Still
 4104770600166	8	Hofmark Bayrisch Hell
@@ -1621,7 +1621,7 @@
 4105760127144	8	Sternburg Doppelkaramel
 41057759	8	Sternburg Export
 41058145	8	Ur-Krostitzer Pilsner
-41059197	8	Weißenoher Klosterbrauerei Classic Export
+41059197	15	Weißenoher Klosterbrauerei Classic Export
 41060568	8	Schloßbräu Odin-Trunk Honigbier
 4106060045039	15	Beutelsbacher Apfel-Ingwer
 4106060049280	15	Beutelsbacher Birne-Apfel Direktsaft
@@ -1636,7 +1636,7 @@
 42002611	15	Gerolsteiner Medium
 42006206	8	Ustersbacher Bier Ustersbacher Urhell
 42007227	8	Brauerei Kesselring Urfränkisches Landbier
-42007852	8	Dithmarscher Pilsener
+42007852	15	Dithmarscher Pilsener
 42011859	8	Freiberger Pils
 42021322	8	Beck'sAnheuser-Busch Inbev Beck's Alkoholfrei 
 42026303	8	Dithmarscher Urtyp
@@ -1653,12 +1653,12 @@
 42071631	8	Berg Radler
 42077442	8	Beck’s BECK'S Gold
 42080220	8	Schlossbrauerei Maxlrain Maxlrainer Zwickl Max
-42095033	8	Bölkstoff
+42095033	15	Bölkstoff
 42095057	15	Flensburger Kellerbier
 42095064	15	Flensburger Malz
 42095071	15	Flensburger Gold
 42095088	15	FLENSBURGER RADLER
-42095880	8	Vielanker Pilsener
+42095880	15	Vielanker Pilsener
 42111702	8	BECK'S Green Lemon
 42111719	8	Becks Bier
 42121770	8	Lübzer Urkraft
@@ -1757,7 +1757,7 @@
 42256762	25	Solevita Eistee Zitrone
 42256779	25	Freeway Original Tonic Water
 42256786	25	Freeway Ginger Ale
-42259923	15	Witaquelle Mineralwasser, sanft
+42259923	8	Witaquelle Mineralwasser, sanft
 42265962	25	Speedstar Energydrink Sugar Free
 42268888	8	Untergiesinger Erhellung
 42268932	8	Giesinger münchner hell
@@ -1921,12 +1921,12 @@
 4260090531600	15	Mahlitzscher Vollmilch
 4260107222262	15	fritz-kola
 4260107222576	15	fritz-spritz Bio-Apfelschorle
-4260122520718	8	Braumanufaktur Potsdamer Stange
+4260122520718	25	Braumanufaktur Potsdamer Stange
 4260127770026	25	Guarana Antarktika
 4260133260023	25	doc weingart DOC intelligent refresher
 4260134390057	8	Kirin Ichiban
 4260138011712	8	Beer Brauerei Fietsche Fischer's Hafenbier
-4260151921395	15	Winkler Bräu Kupfer Radler alkoholfrei
+4260151921395	8	Winkler Bräu Kupfer Radler alkoholfrei
 4260154850531	15	Unser Norden Elstar
 4260154850548	15	Unser Norden Roter Boskoop
 4260154850555	15	Unser Norden Jonagold
@@ -2165,7 +2165,6 @@
 4316268291910	8	Falkenfelser Weissbier alkoholfrei
 4316268391115	8	Stara Cervisia Superior
 4316268413756	25	Frucht Stern Direktsaft Orange
-4316268419017	25	Arktis Premium-Vodka 40 % vol
 4316268423632	25	Frucht Stern Traube-Apfel-Himbeere-Cranberry
 4316268437530	25	Frucht Stern Blutorangensaft mit Fruchtfleisch
 4316268444217	25	BioBio Bio-Haferdrink
@@ -2539,7 +2538,7 @@
 5449000017956	15	Coca-Cola Mezzo Mix
 5449000021205	15	Fanta Lemon
 5449000025173	25	Coca-Cola Less Sugar
-5449000025500	15	vio Bio Limo
+5449000025500	25	vio Bio Limo
 5449000038715	15	Coca-Cola Lift, Apfelschorle
 5449000042101	25	Fanta fruit twist
 5449000044709	25	Schweppes
@@ -2557,14 +2556,14 @@
 5449000110039	25	Sprite Zero 1,5L
 5449000118301	25	Coca-Cola Sprite
 5449000118349	25	Fanta
-5449000123008	15	Vio Bio Limo Zitrone-limette
+5449000123008	25	Vio Bio Limo Zitrone-limette
 5449000130389	25	Coca-Cola Coca Cola
 5449000131805	25	Coca Cola Coca-Cola Zero Sugar
 5449000131812	25	Coca-Cola Coca Cola zero
 5449000131843	25	COCA-COLA SERVICES SA/NV Coca-Cola Zero
 5449000132499	25	Fanta Orange 1.75
 5449000132505	25	Coca-Cola Sprite
-5449000133328	15	COCA-COLA SERVICES SA/NV Coca-Cola zero sugar
+5449000133328	?	COCA-COLA SERVICES SA/NV Coca-Cola zero sugar
 5449000133335	25	Coca-Cola Zero
 5449000134059	15	Coca-Cola Cola zero
 5449000134264	15	Coca-Cola Zero
@@ -2578,17 +2577,17 @@
 5449000214799	25	Coca-Cola sans sucres
 5449000214911	25	Coca-Cola Original
 5449000216489	25	ViO BiO LiMO Grapefruit
-5449000227621	15	Vio Medium
+5449000227621	25	Vio Medium
 5449000229168	25	Appletiser
 5449000241764	25	Coca Cola Coca zéro lemon
 5449000263810	15	EDEKA Hayunga Getränke Coca-Cola Fanta mandari
 5449000266088	15	Coca-Cola light Taste exotic Mango
 5449000266101	15	Coca-Cola light taste ginger lime
 5449000267412	25	Coca-Cola goût original
-5449000286703	15	Coca-Cola Schwarzer Tee Himbeer-Minze, ohne Zu
+5449000286703	25	Coca-Cola Schwarzer Tee Himbeer-Minze, ohne Zu
 5449000294760	25	Coca-Cola European Partners DE Fuze Tea Schwar
 5449000294784	25	Coca-Cola Fuzetea - Schwarzer Tee Pfirsich-Hol
-5449000294791	15	Coca-Cola Schwarzer Tee Pfirsich- & Holunderbl
+5449000294791	25	Coca-Cola Schwarzer Tee Pfirsich- & Holunderbl
 5449000303028	25	Sprite No Sugar
 5449000308740	25	The Coca Cola Company Sprite
 5449000665928	15	Fanta Lemon ohne Zucker
@@ -2751,7 +2750,7 @@
 9002490247805	25	Red Bull The White Edition (Kokos-Blaubeere)
 9002490278984	25	Organics By Red Bull Simply Cola
 9002999037037	25	Egger mate original
-9003100159020	8	Wieselburger Bier Stammbräu
+9003100159020	?	Wieselburger Bier Stammbräu
 90034558	25	Stiegl Goldbräu
 9003740071027	25	clever Energy Drink
 9007175006005	25	Waldquelle Kobersdorf Traubi soda

@@ -4,21 +4,23 @@ Ein Barcode verrät das Pfand nicht. Deshalb bringt die App eine Liste mit über
 
 <b>Was sie kann</b>
 <ul>
-<li>Barcodes mit der Kamera scannen; die Summe steht mit Aufschlüsselung nach Pfandbetrag da (0,08 €, 0,15 €, 0,25 €).</li>
-<li>Eine mitgelieferte Liste von Barcodes mit bekanntem Pfand, gebaut aus Open Food Facts.</li>
-<li>Unbekannte Barcodes werden bei Open Food Facts, Open Beauty Facts und Open Products Facts nachgeschlagen. Was eindeutig kein Getränk ist, und Sirup, wird nicht gezählt.</li>
+<li>Barcodes mit der Kamera scannen oder mit „Eintippen“ von Hand eingeben, wenn das Etikett nicht lesbar ist; die Summe steht nach Pfandbetrag aufgeschlüsselt da (0,08 €, 0,15 €, 0,25 €).</li>
+<li>Eine mitgelieferte Liste von Barcodes mit bekanntem Pfand, gebaut aus Open Food Facts. Unbekannte werden bei Open Food Facts, Open Beauty Facts und Open Products Facts nachgeschlagen. Was eindeutig kein Getränk ist, und Sirup, wird nicht gezählt.</li>
 <li>Bei Getränken, die sie nicht entscheiden kann, fragt eine kurze Hilfe nach dem Behälter und merkt sich deine Antwort für diesen Barcode.</li>
+<li>Halte eine der Betragstasten gedrückt, um mehrere Flaschen auf einmal zu zählen; „Rückgängig“ nimmt die letzte Zählung zurück.</li>
 <li>Kästen: Kastenpfand, volle Kästen samt Flaschen mit einem Fingertipp, eigene Kastengrößen.</li>
-<li>Eine Statistik nur für dich: Die App schickt sie an keinen Server.</li>
+<li>„Nur prüfen“ (in den Einstellungen): das Pfand eines Barcodes ansehen, ohne ihn zu zählen.</li>
+<li>„Gelernte Barcodes in Datei sichern“ und „Gelernte Barcodes aus Datei laden“ (in den Einstellungen).</li>
+<li>Eine Statistik. Auf Wunsch auch ein Rückgabe-Verlauf („Verlauf speichern“ in den Einstellungen, anfangs aus); den Verlauf kannst du als CSV oder PDF speichern.</li>
 <li>Mit TalkBack nutzbar: Jeder Scan wird angesagt, und „gezählt“, „kein Pfand“ und „unbekannt“ vibrieren unterschiedlich (Töne lassen sich in den Einstellungen einschalten).</li>
-<li>„Supermarkt in der Nähe“ öffnet deine Karten-App; die App selbst braucht keine Standort-Berechtigung.</li>
+<li>„Supermarkt in der Nähe“ öffnet deine Karten-App; die App selbst braucht keine Standort-Berechtigung. Die Kachel „Pfand scannen“ in den Schnelleinstellungen öffnet die App mit der Kamera.</li>
 <li>11 Sprachen: Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (maschinell übersetzt, Verbesserungen willkommen).</li>
 </ul>
 
 <b>Datenschutz</b>
-Kein Konto, keine Werbung, kein Tracking, kein eigener Server. Deine Zählung bleibt auf deinem Handy. Nur der gescannte Barcode geht an Open Food Facts, um den Produktnamen zu finden.
+Kein Konto, keine Werbung, kein Tracking, kein eigener Server. Die App schickt deine Zählung, Statistik und deinen Verlauf an keinen Server (die Sicherung deines Handys kann sie enthalten, falls eingeschaltet). Für den Produktnamen geht der gescannte oder eingetippte Barcode an Open Food Facts und, wenn dort unbekannt, an Open Beauty Facts und Open Products Facts. Ist „Nur auf dem Handy“ in den Einstellungen an, wird nichts nachgeschlagen und nichts verschickt. Willst du Barcodes zur Liste beitragen, schickst du sie selbst per E-Mail.
 
 <b>Bitte beachten</b>
 Die App kann sich irren. Maßgeblich ist, was der Automat auszahlt. Mit KI von einem Laien geschrieben, nicht fachlich geprüft.
 
-Produktdaten © Mitwirkende von Open Food Facts, Open Database License (ODbL).
+Produktdaten © Mitwirkende von Open Food Facts, Open Beauty Facts und Open Products Facts, Open Database License (ODbL).

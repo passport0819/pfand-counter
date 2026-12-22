@@ -51,6 +51,11 @@ wallpaper; older versions show the app's own green.
 - The map search asks first: supermarket, or beverage store / return machine (preselected when crates
   are in the list).
 - Android 13 themed icon and a Quick Settings tile "Scan deposit" that opens the app on the camera.
+- Long-press the app icon for "Scan", "Check a code only" and "Add crate" (available after the first
+  start). They only open things; nothing is counted by them.
+- "Contribute to the list" (Learned barcodes) puts what you taught the app (barcode, deposit, name)
+  into an e-mail to the project; you can look at the exact text first and send it yourself. Names you typed
+  stay out unless you tick them in; published entries fall under the ODbL 1.0.
 - "Undo last" takes back the last count (a scan, a button, a crate) until the list is changed
   otherwise. When that count taught the app a new barcode, the lesson goes too, so the next scan
   asks again. Reset and undo reset. No account, no tracking.
@@ -95,7 +100,8 @@ drinks an earlier list had and the export has lost since; anything the current d
 The extractor publishes a matching pair of hashes in a `.sha256` file next to the drinks export.
 Keep both raw files and that stamp together. Use the same `TMPDIR` for both commands.
 The builder records the final rule for each code in `data/deposits_src.tsv`. A manual `?`
-always asks, even if an automatic rule or a hand-checked amount would otherwise apply.
+always asks, even if an automatic rule would otherwise apply; if several hand-checked files name a
+barcode, the last file decides.
 Anything else the rules cannot settle stays out of the list, and the app asks instead.
 
 ## Privacy
@@ -103,7 +109,8 @@ Anything else the rules cannot settle stays out of the list, and the app asks in
 The app itself sends the count and statistics to no server (the phone's own backup, if you
 switched it on, may include them). To show product names, the scanned barcode goes to Open Food Facts
 (and, if unknown there, Open Beauty Facts and Open Products Facts); with "Only on this phone"
-switched on in Settings, nothing is sent. No ads, no analytics, no account. The full text is in [PRIVACY.md](PRIVACY.md) (English and German).
+switched on in Settings, nothing is sent. Barcodes you taught leave the phone for the project only
+if you e-mail them yourself ("Contribute to the list"). No ads, no analytics, no account. The full text is in [PRIVACY.md](PRIVACY.md) (English and German).
 
 ## Licenses
 

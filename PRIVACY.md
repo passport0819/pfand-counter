@@ -7,13 +7,15 @@ The same text, in short cards, is in the app under Settings › About and data s
 ## English
 
 **In short:** Pfand Counter has no account, no ads, no tracking and no server of its own. Your
-count stays on your phone. Only the scanned barcode is sent to the open product database Open Food
-Facts, so the app can show the product name.
+count stays on your phone. On its own the app sends only the scanned barcode, to the open product
+database Open Food Facts, so it can show the product name. If you choose to contribute barcodes to
+the shipped list, you send them yourself by e-mail.
 
 ### Who is responsible?
 
 The app is published by a private individual as free software (GPL 3). The developer runs no
-server and receives no data from the app. Contact:
+server and receives no data from the app, except what you e-mail yourself as a contribution to the
+list (below). Contact:
 
 - E-mail: pfand-counter@tuta.com
 - GitHub: https://github.com/passport0819/pfand-counter/issues
@@ -28,7 +30,7 @@ photo is saved and no image is sent anywhere.
 When you scan a barcode (or type one in), the app asks the open database Open Food Facts about the product. It sends:
 
 - the barcode number,
-- an app name with its version (for example "PfandCounter/1.2") and a link to the source code,
+- an app name with its version (for example "PfandCounter/1.5") and a link to the source code,
 - your IP address, which every internet request unavoidably carries.
 
 If Open Food Facts does not know the product, the app asks its sister databases Open Beauty Facts
@@ -54,6 +56,16 @@ work as before; new products get no name.
   page in your browser, only when you tap it; Pfand Counter itself sends nothing.
 - **Report a translation mistake** opens a GitHub page in your browser, with the language of the app
   already filled in. The report is sent only when you send it there yourself.
+- **Contribute to the list** (in Learned barcodes) builds a text of the barcodes you taught the app
+  and hands it to your mail app, addressed to pfand-counter@tuta.com; without a mail app, to the
+  share sheet or the clipboard. The window can show the exact text first. It holds, per entry, the
+  barcode, the deposit and the product name; a name that did not come from a product database (for
+  example one you typed) only if you tick the box. Crate labels, entries the shipped list already
+  has, your count, statistics, history and settings are not in it. The app sends nothing
+  itself: the text leaves your phone only when you send it in the app you chose. If you
+  send it to the project, the developer receives the text and, by e-mail, your address, checks the entries and may
+  publish them in the list under the Open Database License (ODbL) 1.0, which you agree to by sending
+  them. A list of drinks can reveal habits.
 
 ### What is stored on your phone
 
@@ -61,7 +73,7 @@ Only in the app's private storage, which other apps cannot read:
 
 - the current count (barcodes, product names, deposits, month and whether you scanned or
   entered the item manually) and one state for undo,
-- barcodes whose deposit you taught the app,
+- barcodes whose deposit you taught the app, and whether you chose the amount yourself,
 - the crate deposit you chose, the crate sizes you saved and the ones you starred or used last,
 - product names of scanned items, as Open Food Facts answered them or as you typed them, with the
   day each was last used (at most 1000, in the file names.json; Settings › Saved names shows,
@@ -86,7 +98,8 @@ This data may be included in your phone's backup if you turned backups on.
 Everything is deleted when you uninstall the app or clear its data in Android's settings.
 
 **Backup file of learned barcodes.** Settings › "Save learned barcodes to a file" writes the barcodes
-you taught the app, with their deposit, product name and whether each is a crate, into a JSON file
+you taught the app, with their deposit, product name, whether each is a crate and whether you chose
+the amount yourself, into a JSON file
 (e.g. pfand-counter-learned-2026-11-19.json) at a place you choose in Android's file picker, such as
 a folder on the phone or a cloud folder. Nothing else goes in: no count, no statistics, no settings,
 no keys. From then on the file is yours: the app does not delete it, and if you put it in a cloud
@@ -113,8 +126,9 @@ on the file is yours: the app does not delete it, and a cloud folder keeps a cop
 
 ### Your rights
 
-Since the developer receives no data from you, there is nothing the developer could disclose or
-delete. You delete the data on your phone yourself (see above). For data held by Open Food Facts,
+The developer receives no data from the app. If you e-mailed a contribution, you can ask what was
+kept of that e-mail and have it deleted; entries already published stay in earlier versions of the
+list. You delete the data on your phone yourself (see above). For data held by Open Food Facts,
 contact them. You also have the right to complain to a data protection
 authority.
 
@@ -126,13 +140,15 @@ in the history of this repository.
 ## Deutsch
 
 **Kurz gesagt:** Pfand Counter hat kein Konto, keine Werbung, keine Überwachung und keinen eigenen
-Server. Deine Zählung bleibt auf deinem Handy. Nur der gescannte Barcode geht an die freie
-Produktdatenbank Open Food Facts, damit die App den Produktnamen anzeigen kann.
+Server. Deine Zählung bleibt auf deinem Handy. Von selbst sendet die App nur den gescannten
+Barcode, an die freie Produktdatenbank Open Food Facts, damit sie den Produktnamen anzeigen kann.
+Wenn du Barcodes zur mitgelieferten Liste beitragen willst, schickst du sie selbst per E-Mail.
 
 ### Wer ist verantwortlich?
 
 Die App wird von einer Privatperson als freie Software (GPL 3) veröffentlicht. Der Entwickler
-betreibt keinen Server und erhält von der App keine Daten. Kontakt:
+betreibt keinen Server und erhält von der App keine Daten, außer was du selbst als Beitrag zur
+Liste per E-Mail schickst (unten). Kontakt:
 
 - E-Mail: pfand-counter@tuta.com
 - GitHub: https://github.com/passport0819/pfand-counter/issues
@@ -148,7 +164,7 @@ Wenn du einen Barcode scannst (oder eintippst), fragt die App die offene Datenba
 Übertragen werden:
 
 - die Barcode-Nummer,
-- ein App-Name mit seiner Version (zum Beispiel „PfandCounter/1.2“) und Link zum Quellcode,
+- ein App-Name mit seiner Version (zum Beispiel „PfandCounter/1.5“) und Link zum Quellcode,
 - technisch unvermeidbar deine IP-Adresse (wie bei jedem Internetzugriff).
 
 Findet Open Food Facts das Produkt nicht, fragt die App mit denselben Angaben die
@@ -175,6 +191,17 @@ mitgelieferte Liste gehen wie gewohnt; neue Produkte bekommen keinen Namen.
   Produktseite in deinem Browser, nur wenn du darauf tippst; Pfand Counter selbst sendet nichts.
 - **Übersetzungsfehler melden** öffnet eine GitHub-Seite in deinem Browser, die Sprache der App ist dort
   schon eingetragen. Die Meldung geht erst ab, wenn du sie dort selbst absendest.
+- **Zur Liste beitragen** (bei den gelernten Barcodes) baut aus den Barcodes, die du der App
+  beigebracht hast, einen Text und gibt ihn an deine Mail-App, adressiert an pfand-counter@tuta.com;
+  ohne Mail-App an das Teilen-Menü oder die Zwischenablage. Im Fenster kannst du dir vorher den
+  genauen Text anzeigen lassen. Er enthält je Eintrag Barcode, Pfandbetrag und Produktname; einen Namen, der nicht aus einer
+  Produktdatenbank stammt (zum Beispiel selbst eingetippt), nur wenn du das Häkchen setzt.
+  Kastenetiketten, Einträge, die die mitgelieferte Liste schon hat, deine Zählung, Statistik,
+  Verlauf und Einstellungen sind nicht dabei. Die App sendet nichts selbst:
+  Der Text verlässt dein Handy erst, wenn du ihn in der gewählten App absendest. Schickst
+  du ihn an das Projekt, erhält der Entwickler den Text und bei einer E-Mail deine Adresse, prüft die Einträge und darf sie in der
+  Liste unter der Open Database License (ODbL) 1.0 veröffentlichen; dem stimmst du mit dem Absenden
+  zu. Eine Liste von Getränken kann Gewohnheiten verraten.
 
 ### Was auf dem Handy gespeichert wird
 
@@ -182,7 +209,7 @@ Nur im privaten Speicher der App, für andere Apps nicht lesbar:
 
 - die aktuelle Zählung (Barcodes, Produktnamen, Pfandbeträge, Monat und ob du gescannt oder
   von Hand gezählt hast) und ein Stand zum Rückgängigmachen,
-- Barcodes, deren Pfand du der App beigebracht hast,
+- Barcodes, deren Pfand du der App beigebracht hast, und ob du den Betrag selbst gewählt hast,
 - das gewählte Kastenpfand, gespeicherte Kastengrößen und die markierten oder zuletzt benutzten,
 - Produktnamen gescannter Artikel, wie Open Food Facts sie geliefert oder du sie eingetippt hast, mit
   dem Tag der letzten Verwendung (höchstens 1000, in der Datei names.json; Einstellungen › Gemerkte
@@ -209,8 +236,8 @@ Alles wird gelöscht, wenn du die App deinstallierst oder in den Android-Einstel
 löschst.
 
 **Sicherungsdatei der gelernten Barcodes.** Einstellungen › „Gelernte Barcodes in Datei sichern“
-schreibt die Barcodes, die du der App beigebracht hast, mit Pfandbetrag, Produktname und ob es ein
-Kasten ist, in eine JSON-Datei (z. B. pfand-counter-learned-2026-11-19.json) an einen Ort, den du in
+schreibt die Barcodes, die du der App beigebracht hast, mit Pfandbetrag, Produktname, ob es ein
+Kasten ist und ob du den Betrag selbst gewählt hast, in eine JSON-Datei (z. B. pfand-counter-learned-2026-11-19.json) an einen Ort, den du in
 der Dateiauswahl von Android bestimmst, etwa einen Ordner auf dem Handy oder einen Cloud-Ordner. Sonst
 kommt nichts hinein: keine Zählung, keine Statistik, keine Einstellungen, keine Schlüssel. Danach gehört
 die Datei dir: Die App löscht sie nicht, und liegt sie in einem Cloud-Ordner, hat dieser Dienst eine
@@ -239,7 +266,9 @@ eine Kopie.
 
 ### Deine Rechte
 
-Da der Entwickler keine Daten von dir erhält, kann er dazu keine Auskunft geben oder etwas löschen.
+Von der App erhält der Entwickler keine Daten. Hast du einen Beitrag per E-Mail geschickt, kannst du
+fragen, was von der E-Mail aufbewahrt wurde, und ihre Löschung verlangen; schon veröffentlichte
+Einträge bleiben in früheren Fassungen der Liste.
 Deine Daten auf dem Handy löschst du selbst (siehe oben). Für Daten bei Open Food Facts wende dich
 an den Verein. Du hast außerdem das Recht, dich bei einer
 Datenschutz-Aufsichtsbehörde zu beschweren.

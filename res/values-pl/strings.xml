@@ -203,7 +203,7 @@
     <string name="p_crate_t">Skrzynki</string>
     <string name="p_crate">Skrzynka ma własną kaucję, doliczaną do kaucji za butelki w środku, często 1,50€. Ustala ją rozlewnia.</string>
     <string name="p_none_t">Bez kaucji</string>
-    <string name="p_none">Kartony i saszetki z napojami; wino, wino musujące i napoje spirytusowe; mleko, sok i nektar w szkle lub kartonie; napoje dla niemowląt. Ale w butelce plastikowej lub puszce mleko i sok też mają 0,25€.</string>
+    <string name="p_none">Kartony i saszetki z napojami; wino, wino musujące i napoje spirytusowe; mleko, sok i nektar w szkle lub kartonie; napoje dla niemowląt. Ale w butelce plastikowej lub puszce mleko, sok, wino i napoje spirytusowe też mają 0,25€.</string>
     <string name="p_return_t">Gdzie oddać</string>
     <string name="p_return">Każdy sklep, który sprzedaje jednorazowe napoje w opakowaniach z tego samego materiału (plastik, szkło lub puszki), musi je przyjąć, niezależnie od tego, gdzie je kupiono. Sklepy mniejsze niż 200 m² przyjmują tylko marki, które same sprzedają. Butelki zwrotne oddaje się w sklepach, które je sprzedają.</string>
     <string name="p_receipt_t">Bon kaucyjny</string>
@@ -300,19 +300,19 @@
     <string name="map_query">supermarket</string>
     <string name="no_map_app">Nie znaleziono aplikacji z mapami. Zainstaluj jakąś, aby wyszukać sklepy w pobliżu.</string>
     <string name="pv_short_t">W skrócie</string>
-    <string name="pv_short">Bez konta, bez reklam, bez śledzenia i bez własnego serwera. Twój wynik zostaje na telefonie. Tylko zeskanowany kod kreskowy trafia do otwartej bazy danych Open Food Facts, aby pokazać nazwę produktu.</string>
+    <string name="pv_short">Bez konta, bez reklam, bez śledzenia i bez własnego serwera. Twój wynik zostaje na telefonie. Sama z siebie aplikacja wysyła tylko zeskanowany kod kreskowy, do otwartej bazy danych Open Food Facts, aby pokazać nazwę produktu.</string>
     <string name="pv_camera_t">Aparat</string>
     <string name="pv_camera">Aparat tylko odczytuje kody kreskowe. Obrazy są analizowane w pamięci telefonu; żadne zdjęcie nie jest zapisywane ani wysyłane.</string>
     <string name="pv_off_t">Open Food Facts</string>
     <string name="pv_off">Aby znaleźć nazwę produktu, aplikacja wysyła kod kreskowy, nazwę aplikacji i — jak przy każdym połączeniu z internetem — Twój adres IP do Open Food Facts, stowarzyszenia non-profit we Francji. Jeśli nie zna ono produktu, te same dane trafiają do siostrzanych baz Open Beauty Facts i Open Products Facts. Przy włączonym „Tylko na tym telefonie” w Ustawieniach nic nie jest wysyłane. Ich polityka prywatności: https://world.openfoodfacts.org/privacy</string>
     <string name="pv_out_t">Tylko gdy stukniesz</string>
-    <string name="pv_out">„Udostępnij” przekazuje Twój wynik jako tekst do wybranej przez Ciebie aplikacji. „Supermarket w pobliżu” przekazuje słowo „supermarket” lub „sklep z napojami” (do wyboru) Twojej aplikacji z mapami; co zrobi z Twoją lokalizacją, zależy od tej aplikacji. „Zgłoś błąd tłumaczenia” otwiera stronę GitHub w przeglądarce z już wpisanym językiem aplikacji; zgłoszenie zostanie wysłane dopiero, gdy je tam wyślesz. „Kopiuj kod kreskowy” i „Otwórz w Open Food Facts” działają tylko po dotknięciu: drugi otwiera tę stronę w Twojej przeglądarce.</string>
+    <string name="pv_out">„Udostępnij” przekazuje Twój wynik jako tekst do wybranej przez Ciebie aplikacji. „Supermarket w pobliżu” przekazuje słowo „supermarket” lub „sklep z napojami” (do wyboru) Twojej aplikacji z mapami; co zrobi z Twoją lokalizacją, zależy od tej aplikacji. „Zgłoś błąd tłumaczenia” otwiera stronę GitHub w przeglądarce z już wpisanym językiem aplikacji; zgłoszenie zostanie wysłane dopiero, gdy je tam wyślesz. „Kopiuj kod kreskowy” i „Otwórz w Open Food Facts” działają tylko po dotknięciu: drugi otwiera tę stronę w Twojej przeglądarce. „Dodaj do listy” przekazuje nauczone kody z kaucją i nazwą produktu Twojej aplikacji pocztowej; zostaną wysłane dopiero, gdy wyślesz ten e-mail.</string>
     <string name="pv_stored_t">Zapisane na Twoim telefonie</string>
     <string name="pv_stored">W prywatnej pamięci aplikacji, której inne aplikacje nie mogą odczytać: Twoja lista i jeden krok do cofnięcia, kody kreskowe nauczone przez Ciebie, kaucja za skrzynkę i rozmiary skrzynek, Twoje ustawienia oraz strona statystyk. Mogą trafić do kopii zapasowej, jeśli kopie zapasowe są włączone. Odinstalowanie aplikacji lub wyczyszczenie jej danych usuwa wszystko. Tak samo zapisane nazwy zeskanowanych produktów (Ustawienia › Zapisane nazwy). Jeśli z nich korzystasz, także ulubione skrzynki i historia zwrotów (data, suma, sztuki, skrzynki): nowe wpisy tylko przy włączonym „Zapisuj historię”, ostatnie 500 zostaje, dopóki ich nie usuniesz.</string>
     <string name="pv_not_t">Czego aplikacja nie robi</string>
     <string name="pv_not">Bez reklam, bez analityki, bez raportów o awariach. Strona statystyk jest tylko dla Ciebie; sama aplikacja nie wysyła jej na żaden serwer. Bez konta, bez lokalizacji, bez kontaktów, bez zdjęć, a z plików tylko ten, który sam wybierzesz do zapisu lub wczytania. Uprawnienia: aparat, internet, wibracje.</string>
     <string name="pv_rights_t">Twoje prawa</string>
-    <string name="pv_rights">Twórca nie otrzymuje z aplikacji żadnych danych, więc nie ma czego udostępniać ani usuwać. Dane na swoim telefonie usuwasz samodzielnie; w sprawie danych w Open Food Facts zwróć się do nich. Możesz złożyć skargę do organu ochrony danych osobowych.</string>
+    <string name="pv_rights">Twórca nie otrzymuje z aplikacji żadnych danych, chyba że sam wyślesz e-mailem wpisy do listy; możesz zażądać usunięcia tego e-maila. Dane na swoim telefonie usuwasz samodzielnie; w sprawie danych w Open Food Facts zwróć się do nich. Możesz złożyć skargę do organu ochrony danych osobowych.</string>
     <string name="pv_contact">Pytania: pfand-counter@tuta.com lub https://github.com/passport0819/pfand-counter/issues\nPełny tekst znajduje się w pliku PRIVACY.md w kodzie źródłowym.</string>
     <!-- Only on this phone, saved names, origin of a line's amount (18.11.2026) -->
     <string name="phone_only_switch">Tylko na tym telefonie</string>
@@ -403,6 +403,7 @@
     <string name="map_go">Otwórz mapę</string>
     <string name="map_query_drinks">sklep z napojami</string>
     <string name="tile_label">Skanuj kaucję</string>
+    <string name="shortcut_crate">Dodaj skrzynkę</string>
     <string name="history_open">Historia zwrotów</string>
     <string name="history_title">Historia zwrotów</string>
     <string name="history_switch">Zapisuj historię</string>
@@ -423,4 +424,25 @@
     <string name="history_col_items">Szt.</string>
     <string name="history_col_crates">Skrzynki</string>
     <string name="history_sum">Razem</string>
+    <string name="contribute_open">Dodaj do listy</string>
+    <string name="contribute_body">Możesz wysłać do projektu kody kreskowe, których nauczyłeś aplikację, aby lista dołączona do aplikacji rosła dla wszystkich.\n\nDla każdego wpisu wysyłane są: kod kreskowy, wybrana przez Ciebie kaucja i nazwa produktu. Etykiety skrzynek i wpisy, które lista już ma, są pomijane.\n\nNie są wysyłane: Twój wynik, statystyki, historia ani ustawienia. Aplikacja pocztowa wysyła wiadomość z Twojego adresu e-mail, więc projekt widzi ten adres. Lista napojów może zdradzać nawyki.\n\nTrafia na publiczny adres projektu pfand-counter@tuta.com i jest sprawdzana przed użyciem. Wysyłając, zgadzasz się na opublikowanie tych wpisów na licencji Open Database License (ODbL) 1.0.</string>
+    <string name="contribute_empty">Nie ma jeszcze nic do wysłania. Wpisy pojawią się tu, gdy nauczysz aplikację kaucji za butelkę lub puszkę, której nie ma na liście.</string>
+    <string name="contribute_names">Wyślij też nazwy spoza bazy produktów, na przykład wpisane przez Ciebie</string>
+    <string name="contribute_show">Pokaż, co zostanie wysłane</string>
+    <string name="contribute_send">Wyślij e-mailem</string>
+    <string name="contribute_no_mail">Nie znaleziono aplikacji pocztowej. Wyślij to na %1$s.</string>
+    <string name="contribute_copied">Skopiowano. Wklej do e-maila na %1$s.</string>
+    <string name="contribute_cut">Za dużo na jedną wiadomość: dołączono tylko %1$d najnowszych z %2$d.</string>
+    <plurals name="contribute_count">
+        <item quantity="one">Zostanie wysłany %1$d wpis.</item>
+        <item quantity="few">Zostaną wysłane %1$d wpisy.</item>
+        <item quantity="many">Zostanie wysłanych %1$d wpisów.</item>
+        <item quantity="other">Zostanie wysłane %1$d wpisu.</item>
+    </plurals>
+    <plurals name="contribute_unconfirmed">
+        <item quantity="one">%1$d wpis pominięto: aplikacja nie wie, czy to Ty wybrałeś jego kwotę. Aby go dołączyć, wybierz jego kaucję ponownie w zapamiętanych kodach.</item>
+        <item quantity="few">%1$d wpisy pominięto: aplikacja nie wie, czy to Ty wybrałeś ich kwoty. Aby dołączyć wpis, wybierz jego kaucję ponownie w zapamiętanych kodach.</item>
+        <item quantity="many">%1$d wpisów pominięto: aplikacja nie wie, czy to Ty wybrałeś ich kwoty. Aby dołączyć wpis, wybierz jego kaucję ponownie w zapamiętanych kodach.</item>
+        <item quantity="other">%1$d wpisu pominięto: aplikacja nie wie, czy to Ty wybrałeś jego kwotę. Aby dołączyć wpis, wybierz jego kaucję ponownie w zapamiętanych kodach.</item>
+    </plurals>
 </resources>

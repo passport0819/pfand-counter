@@ -4,21 +4,23 @@ Un código de barras no indica el depósito. Por eso la aplicación trae una lis
 
 <b>Qué hace</b>
 <ul>
-<li>Escanea códigos de barras con la cámara; el total se muestra desglosado por importe de depósito (0,08 €, 0,15 €, 0,25 €).</li>
-<li>Una lista incluida de códigos con depósito conocido, creada a partir de Open Food Facts.</li>
-<li>Los códigos desconocidos se buscan en Open Food Facts, Open Beauty Facts y Open Products Facts. Lo que claramente no es una bebida, y los siropes, no se cuentan.</li>
+<li>Escanea códigos de barras con la cámara, o usa «Teclear» si la etiqueta no se puede leer; el total se muestra desglosado por importe de depósito (0,08 €, 0,15 €, 0,25 €).</li>
+<li>Una lista incluida de códigos con depósito conocido, creada a partir de Open Food Facts. Los desconocidos se buscan en Open Food Facts, Open Beauty Facts y Open Products Facts. Lo que claramente no es una bebida, y los siropes, no se cuentan.</li>
 <li>Para las bebidas que no puede decidir, una breve guía pregunta por el envase y recuerda tu respuesta para ese código.</li>
+<li>Mantén pulsado uno de los botones de importe para añadir varias botellas a la vez; «Deshacer» anula el último recuento.</li>
 <li>Cajas: depósito de la caja, cajas llenas con sus botellas con un toque y tus propios tamaños de caja.</li>
-<li>Una página de estadísticas solo para ti: la app no la envía a ningún servidor.</li>
+<li>«Solo comprobar» (en Ajustes): consulta el depósito de un código sin contarlo.</li>
+<li>«Guardar códigos aprendidos en un archivo» y «Cargar códigos aprendidos de un archivo» (en Ajustes).</li>
+<li>Una página de estadísticas. Si quieres, también un historial de devoluciones («Guardar historial» en Ajustes, desactivado al principio); el historial se puede guardar como CSV o PDF.</li>
 <li>Funciona con TalkBack: cada escaneo se anuncia, y «contado», «sin depósito» y «desconocido» vibran de forma distinta (los sonidos se pueden activar en Ajustes).</li>
-<li>«Supermercado cercano» abre tu aplicación de mapas; la aplicación en sí no necesita permiso de ubicación.</li>
+<li>«Supermercado cercano» abre tu aplicación de mapas; la aplicación en sí no necesita permiso de ubicación. El mosaico «Escanear depósito» de los ajustes rápidos abre la app en la cámara.</li>
 <li>11 idiomas: Deutsch, English, Türkçe, Русский, العربية, Polski, Українська, Français, Español, فارسی, Tiếng Việt (traducción automática, se agradecen mejoras).</li>
 </ul>
 
 <b>Privacidad</b>
-Sin cuenta, sin anuncios, sin rastreo, sin servidor propio. Tu recuento se queda en tu teléfono. Solo el código escaneado se envía a Open Food Facts para encontrar el nombre del producto.
+Sin cuenta, sin anuncios, sin rastreo, sin servidor propio. La app no envía tu recuento, tus estadísticas ni tu historial a ningún servidor (la copia de seguridad del teléfono, si la tienes activada, puede incluirlos). Para encontrar el nombre del producto, el código escaneado o tecleado se envía a Open Food Facts y, si allí no lo conocen, a Open Beauty Facts y Open Products Facts. Con «Solo en este teléfono» activado en Ajustes, no se busca ni se envía nada. Si decides aportar códigos de barras a la lista, los envías tú por correo.
 
 <b>Ten en cuenta</b>
 La aplicación puede equivocarse. Lo que cuenta es lo que paga la máquina. Escrita con IA por un aficionado, sin revisión de un experto.
 
-Datos de productos © colaboradores de Open Food Facts, Open Database License (ODbL).
+Datos de productos © colaboradores de Open Food Facts, Open Beauty Facts y Open Products Facts, Open Database License (ODbL).

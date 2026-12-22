@@ -1,0 +1,3 @@
+• Uygulama simgesine uzun bas: “Tarama”, “Sadece kontrol et” ve “Kasa ekle”.
+• “Listeye katkıda bulun” (“Öğrenilen barkodlar” içinde): Uygulamaya öğrettiğin barkodları e-postayla projeye gönder, liste büyüsün. İsteğe bağlı; tam metni önceden görebilirsin.
+• Listedeki yaklaşık 50 içeceğin depozitosu düzeltildi; bunların çoğu mandal kapaklı şişelerdeki biralar. Bilgileri çelişkili altı içecekte uygulama artık soruyor.

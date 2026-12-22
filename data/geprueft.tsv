@@ -21,3 +21,57 @@
 # ordinary 0.08 EUR bottle.
 4260164143517	8	Klosterbrauerei Baumburg Pils	biershop-bayern.de 23.09.2026: 9 x 0,33 l, "MEHRWEG 0,72 €" = 9 x 0,08
 4010223012625	8	Weltenburger Kloster Asam Bock	weltenburgershop.de 23.09.2026: 0,33 l, "Pfandwert: zzgl. 0,08 €"
+# Checked one by one on 22.12.2026 against public product pages (crate deposits read as 1,50 € crate plus bottles).
+4001568200518	8	Vitamalz Malzbier	pfandpirat.com 22.12.2026: 0,5 l Mehrweg, barcode listed, Pfand 0,08 €
+40518169	8	Eichbaum Karamalz	pfandpirat.com 22.12.2026: 0,5 l Mehrweg, barcode listed, Pfand 0,08 €
+4260151921395	8	Winkler Bräu Kupfer Radler alkoholfrei	produkte.globus.de 22.12.2026: barcode listed, 0,5 l, Pfand 0,08 €
+4011803092174	8	Spezi	produkte.globus.de 22.12.2026: barcode listed, 0,5 l, Pfand 0,08 € (pfandpirat.com says 0,15; the 20-bottle crate deposit of 3,10 € fits 0,08)
+4004154016333	8	Burkhardt “Von der Alb” Streuobst Apfelsaft Sc	getraenkedienst.com 22.12.2026: 24 x 0,33 l crate, Pfand 3,42 € = crate 1,50 + 24 x 0,08
+4026285001422	8	Bissinger Auerquelle Rote Schorle	lieferheimdienst.de 22.12.2026: the maker's 20 x 0,5 l glass crate (apple spritzer), Pfand 3,10 € = crate 1,50 + 20 x 0,08
+4026285002023	8	Bissinger Auerquelle Schwarzer Johannisbeer Sp	lieferheimdienst.de 22.12.2026: the maker's 20 x 0,5 l glass crate (apple spritzer), Pfand 3,10 € = crate 1,50 + 20 x 0,08
+42259923	8	Witaquelle Mineralwasser, sanft	getraenke-weisinger.de 22.12.2026: 20 x 0,5 l crate, Pfand 3,10 € = crate 1,50 + 20 x 0,08
+4078600012972	8	Löwenbräu Original, Hell	getraenke-hax.de 22.12.2026: barcode listed, 0,5 l Mehrweg, Pfand 0,08 €
+4003767003877	15	Braustübl Weißbier Alkoholfrei	biermarket.de 22.12.2026: barcode listed, Pfand 0,15 €
+4004866721204	15	hacker pschorr Münchner Kellerbier	produkte.globus.de 22.12.2026: barcode listed, Pfand 0,15 €
+4004866721556	15	Hacker Pschorr Hell	produkte.globus.de 22.12.2026: barcode listed, Pfand 0,15 €
+4007606000157	15	Schwaben Bräu Das Kellerpils	getraenkedienst.com 22.12.2026: 20 x 0,5 l swing-top crate, Pfand 4,50 € = crate 1,50 + 20 x 0,15
+4007606000324	15	Schwaben Bräu Das Echte Märzen	funfass.de 22.12.2026: 0,5 l bottle, Pfand 0,15 €
+4007606000348	15	Schwaben Bräu Original	funfass.de 22.12.2026: 0,33 l swing-top bottle, Pfand 0,15 €
+4016762214056	15	Leikeim Wintertraum	hier-gibts-bier.de 22.12.2026: 0,5 l bottle, Pfand 0,15 €
+4016855002010	15	Detmolder Pilsner	bierselect.de 22.12.2026: 0,33 l bottle, Pfand 0,15 €
+4016855002102	15	Brauerei Strate Thusnelda-Bier	bierselect.de 22.12.2026: 0,33 l bottle, Pfand 0,15 €
+4017188127173	15	Peters Kölsch	produkte.globus.de 22.12.2026: barcode listed, 0,33 l, Pfand 0,15 €
+40173702	15	Maisel Marc's Chocolate Bock	hier-gibts-bier.de 22.12.2026: 0,75 l bottle, Pfand 0,15 €
+40173801	15	Bayreuther Bierbrauerei AG Aktien Zwick'l Kell	produkte.globus.de 22.12.2026: barcode listed, 0,5 l, Pfand 0,15 €
+40173979	15	Bayreuther Bierbrauerei Aktien Landbier	hier-gibts-bier.de 22.12.2026: 0,5 l bottle, Pfand 0,15 €
+4020803020209	15	Pott's Landbier	getraenke-hax.de 22.12.2026: barcode listed, 0,33 l swing-top, Pfand 0,15 €
+4020803020377	15	Pott's Weizen alkoholfrei	bierzwerg.de 22.12.2026: 0,33 l bottle, Pfand 0,15 €
+4020803020704	15	Pott's Landbier Hell	bierzwerg.de 22.12.2026: 0,33 l bottle, Pfand 0,15 €
+4020803020803	15	Pott's Leeze	bierzwerg.de 22.12.2026: 0,33 l bottle, Pfand 0,15 €
+4053400290034	15	Ti Grüner Tee Mango	bio123.de 22.12.2026: barcode listed, 0,33 l glass, Pfand 0,15 €
+4082100003453	15	Mönchshof Bayrisch Hell	getraenke-hax.de 22.12.2026: barcode listed, swing-top, Pfand 0,15 €
+4082100005044	15	Mönchshof Natur Radler	getraenke-hax.de 22.12.2026: barcode listed, swing-top, Pfand 0,15 €
+4082100009097	15	Mönchshof Kellerbier	getraenke-hax.de 22.12.2026: barcode listed, swing-top, Pfand 0,15 €
+4100320151300	15	Wulle Biere Vollbier Hell	funfass.de 22.12.2026: 0,33 l bottle, Pfand 0,15 €
+4103210068207	?	Allgäuer Brauhaus Allgäuer Büble Edelbräu 4x0.	barcode of a pack of four, not of one bottle: produkte.globus.de 22.12.2026 lists 4 x 0,5 l, Pfand 0,60 €
+4103210201567	15	Allgäuer Brauhaus Allgäuer Büble Edelweissbier	pfandpirat.com 22.12.2026: barcode listed, 0,5 l, Pfand 0,15 €
+4103210274547	15	Büble Bayrisch Hell Bier	pfandpirat.com 22.12.2026: 0,5 l Mehrweg, Pfand 0,15 €
+4104670004262	15	Moritz Fiege Radler	getraenke-hax.de 22.12.2026: barcode listed, 0,5 l swing-top, Pfand 0,15 €
+4104670004804	15	Moritz Fiege	getraenke-hax.de 22.12.2026: barcode listed, 0,33 l swing-top, Pfand 0,15 €
+41059197	15	Weißenoher Klosterbrauerei Classic Export	biogut-wallenburg.de 22.12.2026: barcode listed, 0,5 l Mehrweg, Pfand 0,15 €
+42007852	15	Dithmarscher Pilsener	pfandpirat.com 22.12.2026: barcode listed, 0,33 l, Pfand 0,15 €
+42095033	15	Bölkstoff	getraenke-hax.de 22.12.2026: barcode listed, 0,33 l swing-top, Pfand 0,15 €
+42095880	15	Vielanker Pilsener	pfandpirat.com 22.12.2026: 0,5 l Mehrweg, Pfand 0,15 €
+4017434003046	25	Bad Brambacher Garten-Limonade Pink Grapefruit	produkte.globus.de and ossikiste.de 22.12.2026: barcode listed, single-use PET, Pfand 0,25 €
+4005906004370	25	Adelholzener Cherry + Sport	pfandpirat.com 22.12.2026: barcode listed, single-use, Pfand 0,25 €
+4260122520718	25	Braumanufaktur Potsdamer Stange	braumanufaktur.de/ausser-haus-verkauf 22.12.2026: the maker charges 0,25 € for its 0,5 l swing-top bottle
+5449000286703	25	Coca-Cola Schwarzer Tee Himbeer-Minze, ohne Zu	liefershop.de 22.12.2026: barcode listed, single-use
+5449000294791	25	Coca-Cola Schwarzer Tee Pfirsich- & Holunderbl	combi.de 22.12.2026: single-use, Pfand 0,25 €
+5449000123008	25	Vio Bio Limo Zitrone-limette	about-drinks.com press release: the 1 l bottle of this line is single-use; getraenkedienst.com 22.12.2026: 4 x 1 l single-use
+5449000025500	25	vio Bio Limo	about-drinks.com press release: the 1 l bottle of this line is single-use, checked 22.12.2026
+5449000227621	25	Vio Medium	getraenkedienst.com 22.12.2026: 6 x 1 l PET single-use, Pfand 1,50 €
+4005906275466	?	Adelholzener Apfelschorle bio	contradiction: produkte.globus.de says 0,25 € for this barcode, other shop pages 0,15 €, checked 22.12.2026
+5449000133328	?	COCA-COLA SERVICES SA/NV Coca-Cola zero sugar	contradiction: 1 l PET of this drink is sold both single-use and reusable, no page settles this barcode, checked 22.12.2026
+4060800139665	?	Pepsi Light	contradiction: Open Food Facts says reusable, getraenkedienst.com lists single-use, checked 22.12.2026
+3068320103372	?	Evian 0,75l Glas MW - EW Premium	contradiction: the product name itself says reusable and single-use, checked 22.12.2026
+9003100159020	?	Wieselburger Bier Stammbräu	swing-top bottle per aus-oesterreich.at, no page states the German deposit, checked 22.12.2026

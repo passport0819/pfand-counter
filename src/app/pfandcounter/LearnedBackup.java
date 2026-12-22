@@ -17,10 +17,13 @@ import java.util.Map;
 /**
  * The learned barcodes as a file the user keeps where they like, and back (19.11.2026, G347): for
  * a new phone, or before "Forget all". Only what DepositRules stores for each barcode goes in
- * (code, deposit, name, crate); nothing else of the app, no keys, no settings.
+ * (code, deposit, name, crate, and where the amount came from); nothing else of the app, no keys, no settings.
  *
  *   {"format":"pfand-counter-learned","version":1,"exported":"2026-11-19",
- *    "codes":[{"code":"4001234567890","cents":25,"name":"…","crate":false}]}
+ *    "codes":[{"code":"4001234567890","cents":25,"name":"…","crate":false,"origin":"t"}]}
+ *
+ * "origin" is optional (DepositRules.originMark); older versions skip it, a file without it or with
+ * another value counts as unknown.
  *
  * A file from outside is not trusted (F-006): at most MAX_BYTES are read, a file that is not this
  * format or not this version is refused as a whole, every entry must be a valid barcode with an
@@ -89,6 +92,7 @@ final class LearnedBackup {
             c.put("cents", r.cents);
             c.put("name", r.name == null ? "" : r.name);
             c.put("crate", r.crate);
+            if (DepositRules.originMark(r.origin) != null) c.put("origin", DepositRules.originMark(r.origin));
             codes.put(c);
         }
         JSONObject o = new JSONObject();
@@ -176,7 +180,7 @@ final class LearnedBackup {
             into.remove(key);   // a repeated code: the later one, at its own place
             into.put(key, new DepositRules.Rule((int) c,
                     DepositRules.cutName(name instanceof String ? (String) name : ""), true,
-                    Boolean.TRUE.equals(crate)));
+                    Boolean.TRUE.equals(crate), DepositRules.originOf(e.optString("origin", ""))));
         }
         return into;
     }
@@ -282,7 +286,18 @@ final class LearnedBackup {
             DepositRules.Rule theirs = e.getValue();
             DepositRules.Rule now = p.mine.get(e.getKey());
             String name = now != null && now.name != null && !now.name.trim().isEmpty() ? now.name : theirs.name;
-            out.put(e.getKey(), new DepositRules.Rule(theirs.cents, name, true, theirs.crate));
+            out.put(e.getKey(), new DepositRules.Rule(theirs.cents, name, true, theirs.crate, theirs.origin));
+        }
+        return out;
+    }
+
+    /** The same entries with each name passed through `name`; deposit, crate and origin stay. */
+    static Map<String, DepositRules.Rule> renamed(Map<String, DepositRules.Rule> from,
+                                                  java.util.function.UnaryOperator<String> name) {
+        Map<String, DepositRules.Rule> out = new LinkedHashMap<String, DepositRules.Rule>();
+        for (Map.Entry<String, DepositRules.Rule> e : from.entrySet()) {
+            DepositRules.Rule r = e.getValue();
+            out.put(e.getKey(), new DepositRules.Rule(r.cents, name.apply(r.name), true, r.crate, r.origin));
         }
         return out;
     }
