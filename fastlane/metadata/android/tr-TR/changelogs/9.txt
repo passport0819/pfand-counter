@@ -1,0 +1,5 @@
+• Birden fazla şişe eklerken artık tek şişenin değil, hepsinin toplam depozitosu görünüyor, örneğin “6 × … · 1,50€”.
+• Android 8–14: saat ve gezinme düğmeleri yeniden rahat okunuyor; iki çubuk da sayfanın rengini alıyor.
+• “Sıfırlamayı geri al” artık kırmızı değil.
+• Gizlilik: telefon yedeğinde verilerin bir kopyasının kaldığı artık yazıyor.
+• Lisanslar: Kotlin kitaplığı da belirtiliyor.

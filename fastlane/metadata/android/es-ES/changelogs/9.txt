@@ -1,0 +1,5 @@
+• Al añadir varias botellas a la vez se muestra lo que suman juntas, por ejemplo «6 × … · 1,50€», no el depósito de una sola.
+• Android 8 a 14: la hora y los botones de navegación vuelven a leerse bien; ambas barras toman el color de la página.
+• «Restaurar» ya no es rojo.
+• Privacidad: ahora indica que una copia de seguridad del teléfono conserva los datos.
+• Licencias: menciona la biblioteca Kotlin.

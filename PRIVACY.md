@@ -30,7 +30,7 @@ photo is saved and no image is sent anywhere.
 When you scan a barcode (or type one in), the app asks the open database Open Food Facts about the product. It sends:
 
 - the barcode number,
-- an app name with its version (for example "PfandCounter/1.5.1") and a link to the source code,
+- an app name with its version (for example "PfandCounter/1.5.2") and a link to the source code,
 - your IP address, which every internet request unavoidably carries.
 
 If Open Food Facts does not know the product, the app asks its sister databases Open Beauty Facts
@@ -167,7 +167,7 @@ Wenn du einen Barcode scannst (oder eintippst), fragt die App die offene Datenba
 Übertragen werden:
 
 - die Barcode-Nummer,
-- ein App-Name mit seiner Version (zum Beispiel „PfandCounter/1.5.1“) und Link zum Quellcode,
+- ein App-Name mit seiner Version (zum Beispiel „PfandCounter/1.5.2“) und Link zum Quellcode,
 - technisch unvermeidbar deine IP-Adresse (wie bei jedem Internetzugriff).
 
 Findet Open Food Facts das Produkt nicht, fragt die App mit denselben Angaben die

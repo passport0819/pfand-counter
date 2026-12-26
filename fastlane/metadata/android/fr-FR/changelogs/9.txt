@@ -1,0 +1,5 @@
+• Plusieurs bouteilles à la fois : l'appli affiche leur total, par exemple « 6 × … · 1,50€ », et non la consigne d'une seule.
+• Android 8 à 14 : l'heure et les boutons de navigation sont de nouveau lisibles ; les deux barres prennent la couleur de la page.
+• « Restaurer » n'est plus en rouge.
+• Confidentialité : la page précise qu'une sauvegarde du téléphone garde sa propre copie.
+• Licences : la bibliothèque Kotlin est citée.

@@ -21,6 +21,8 @@
     <color name="black_lowest">#FF0B0E0F</color>
     <color name="black_low">#FF161A1C</color>
     <color name="black_container">#FF1B2022</color>
+    <!-- The navigation bar on Android 8.0; from 8.1 on it is surface_bg (values-v27). -->
+    <color name="nav_bar">#FF000000</color>
     <color name="warn">#FF9A6700</color>
     <color name="bad">#FFC0392B</color>
     <color name="bad_dim">#FFF5C4BE</color>

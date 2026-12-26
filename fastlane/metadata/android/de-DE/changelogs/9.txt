@@ -1,0 +1,5 @@
+• Mehrere Flaschen auf einmal: Die App zeigt jetzt, was sie zusammen ergeben, zum Beispiel „6 × … · 1,50€“, nicht das Pfand einer einzelnen.
+• Android 8 bis 14: Uhrzeit und Navigationstasten sind wieder gut lesbar, beide Leisten haben die Farbe der Seite.
+• „Leeren rückgängig“ ist nicht mehr rot wie „Leeren“.
+• Datenschutz: Dort steht jetzt, dass eine Handy-Sicherung ihre eigene Kopie der Daten behält.
+• Lizenzen: nennt die Kotlin-Bibliothek.

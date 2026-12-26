@@ -1,0 +1,5 @@
+• Kilka butelek naraz: aplikacja pokazuje ich łączną kaucję, na przykład „6 × … · 1,50€”, a nie kaucję za jedną.
+• Android 8–14: godzina i przyciski nawigacji są znów czytelne; oba paski mają kolor strony.
+• „Cofnij zerowanie” nie jest już czerwone.
+• Prywatność: strona informuje teraz, że w kopii zapasowej telefonu dane pozostają.
+• Licencje: wymieniono bibliotekę Kotlin.

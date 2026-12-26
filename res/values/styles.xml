@@ -23,6 +23,10 @@
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowBackground">?attr/pfandBg</item>
+        <!-- Android 8 to 14: the bars take the page's colour, as they do by themselves from Android 15 on.
+             nav_bar stays black on Android 8.0, which cannot draw dark navigation buttons. -->
+        <item name="android:statusBarColor">?attr/pfandBg</item>
+        <item name="android:navigationBarColor">@color/nav_bar</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
@@ -147,6 +151,7 @@
         <item name="pfandSurfaceHigh">@color/black_container</item>
         <item name="android:colorBackground">#FF000000</item>
         <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="colorSurface">#FF000000</item>
         <item name="colorSurfaceContainerLowest">#FF000000</item>
         <item name="colorSurfaceContainerLow">@color/black_lowest</item>

@@ -4011,7 +4011,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
 
     /**
      * As above; `noticeCents` and `noticeCrate` are what the notice, TalkBack and the tone tell:
-     * for a full crate its whole amount and the crate tone, not one bottle's.
+     * for a full crate its whole amount and the crate tone, not one bottle's. Of several at once
+     * the tone tells the kind, the notice and TalkBack what they come to: "6 × … · 1,50€".
      */
     private void add(String code, String name, int cents, int qty, boolean crate, String origin, boolean fromCamera,
                      String what, int noticeCents, boolean noticeCrate, String month) {
@@ -4029,6 +4030,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         stats.count(fromCamera, crate, cents, qty, month);
         lastCount.part(code, cents, qty, crate, fromCamera, month);
         boolean named = what != null;   // a full crate names itself: a late name does not change it (F-011)
+        int toldCents = named ? noticeCents : noticeCents * qty;
         if (what == null) what = qty > 1 ? qty + " × " + shown : shown;
         lastCount.done(session, what, named);
         resetEnds = true;
@@ -4038,8 +4040,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         listView.setSelection(oldestFirst ? adapter.getCount() - 1 : 0);
         listView.removeCallbacks(fadeJustCounted);
         listView.postDelayed(fadeJustCounted, 2500);
-        showScanned(what, noticeCents);
-        speak(getString(R.string.say_counted, what, money(noticeCents), money(session.totalCents())));
+        showScanned(what, toldCents);
+        speak(getString(R.string.say_counted, what, money(toldCents), money(session.totalCents())));
     }
 
     /** A barcode is a string of digits; the buttons' lines are "manual-…", "crate", "pack:…". */
@@ -4305,7 +4307,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         boolean undo = session.isEmpty() && store.exists(UNDO_FILE);
         picture(resetButton, undo ? R.drawable.ic_b_undo : R.drawable.ic_b_trash,
                 getString(undo ? R.string.btn_undo_reset : R.string.btn_reset));
-        if (resetPlain == null) resetPlain = resetButton.getTextColors();
+        // From its neighbour: the layout already draws this button red.
+        if (resetPlain == null) resetPlain = undoButton.getTextColors();
         if (undo) resetButton.setTextColor(resetPlain);
         else resetButton.setTextColor(getColor(R.color.bad));
         // "Undo last" is there while the list has lines (an empty list may need the room for

@@ -1,0 +1,5 @@
+• Khi thêm nhiều chai cùng lúc, ứng dụng hiện tổng tiền cọc của chúng, ví dụ “6 × … · 1,50€”, thay vì tiền cọc của một chai.
+• Android 8 đến 14: đồng hồ và các nút điều hướng lại dễ đọc; cả hai thanh có cùng màu với trang.
+• Nút “Hoàn tác” sau khi đặt lại không còn màu đỏ.
+• Quyền riêng tư: nay nêu rõ bản sao lưu điện thoại vẫn giữ một bản dữ liệu.
+• Giấy phép: có nêu thư viện Kotlin.

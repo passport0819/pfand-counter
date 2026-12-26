@@ -1,0 +1,5 @@
+• Adding several bottles at once now shows what they come to together, for example “6 × … · 1,50€”, not the deposit of one.
+• Android 8 to 14: the clock and the navigation buttons are easy to read again; both bars take the colour of the page.
+• “Undo reset” is no longer red like “Reset”.
+• Privacy page: it now says that a phone backup keeps its own copy of the data.
+• Licenses page: names the Kotlin library.
