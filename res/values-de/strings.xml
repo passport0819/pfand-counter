@@ -308,7 +308,7 @@
     <string name="names_delete_q">„%1$s“ endgültig löschen?</string>
     <string name="names_deleted">Name gelöscht</string>
     <string name="names_delete_all">Alle gemerkten Namen löschen</string>
-    <string name="names_delete_all_q">Alle %1$d gemerkten Produktnamen löschen? Deine Liste und die gelernten Barcodes bleiben. Das lässt sich nicht rückgängig machen.</string>
+    <string name="names_delete_all_q">Alle gemerkten Produktnamen (%1$d) löschen? Deine Liste und die gelernten Barcodes bleiben. Das lässt sich nicht rückgängig machen.</string>
     <string name="names_delete_all_yes">Alle löschen</string>
     <string name="names_all_deleted">Alle gemerkten Namen gelöscht</string>
     <string name="origin_learned">gelernt</string>

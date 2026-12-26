@@ -25,18 +25,14 @@
 0842595113129	25	C4 Energy zuckerfrei Frozen Bombsicle
 0889392010190	25	CELSIUS Peach Vibe Sparkling White Peach Editi
 0890545555154	8	CBS Studios Inc. Syndicate
-0898999000022	25	Vita coco Coconut Water
 09270756	15	Club-Mate
 10001776	25	Coca-Cola Zero
-1005149190000	25	IKEA Dryck rabarber
 10576403	25	Volvic Hibiskus
 11038504	15	Rapp's Roter Traubensaft
 1210002013000	25	Tropicana Orangensaft ohne Fruchtfleisch
 12706754	15	Rhön Sprudel RhönSprudel leicht&fruchtig
 14392153	25	Saskia Mineralwasser Still
 20030995	25	Saskia mineralwasser classic
-20036935	25	Lidl Milbona Latte Macchiato
-20036959	25	Lidl Milbona Cappuccino
 20147075	25	BIO SONNE Bio-Kokusnussmilch
 20171124	25	Saguaro Saskia mineralwasser
 20302719	25	Saguaro Mineral
@@ -45,7 +41,6 @@
 21107443	25	Aldi Fanta Lemon
 21936159	25	BULLIT Energy Drink Berry Mix
 22129284	25	Rio d'Oro Apfelsaft
-22171221	25	Milfina Ayran
 23293823	25	San Benedetto Ben‘s Bitter Rosso
 25190182	25	Aldi Zero Sugar Cola
 2717188100351	25	Krumbach Naturell
@@ -221,7 +216,6 @@
 4002453001104	8	Stauder Pils Beer
 4002453001111	8	Stauder tut gut alkoholfrei
 4002547178828	25	Carissima Ice Tea Peach & Wine Spritz
-4002566004191	25	Gazi Ayran
 4002627400856	25	Ileburger Ilis Brause
 4002627400894	25	Ileburger Ilis Brause
 4002627403659	25	Franken Brunnen Natürliches Mineralwasser Spri
@@ -346,7 +340,6 @@
 4004191005536	15	Rotbäckchen Immunstark
 4004191005659	15	Rabenhorst 11 PLUS 11 OBST & GEMÜSE
 4004191015863	25	Rabenhorst Lernstark
-4004191505296	25	Rabenhorst Antioxidantien
 4004209003417	8	Gilden Kölsch
 4004210000528	15	Sinziger
 4004210000665	15	Gerri Grapefruit light
@@ -525,7 +518,6 @@
 4009491028186	25	Valensina Mildes-Frühstück Orange
 4009491028209	25	Valensina Saft - Mildes-Frühstück - Orange-Man
 4009491028322	25	Valensina Tropical-Frühstück
-4009700036810	25	Danone Actimel Granatapfel
 4010223012212	8	Brauerei Bischofshof Dunkles Radler
 4010223012625	8	Weltenburger Kloster Asam Bock
 4010223013318	8	Weltenburger Kloster Barock Dunkel
@@ -953,7 +945,6 @@
 4032549020184	25	Chernogolovka Baikal
 4032549020276	25	Dovgan Kwas
 4033804000019	8	Bruckmüller Hell
-40341217	25	Underberg 12er-Pack Schmuckdose
 4034457002207	8	Härle Finest wheat beer
 4035287052028	8	Schimpf Gäu Radler
 4035287052035	8	Schimpf Kleines Radler naturtrüb
@@ -1127,9 +1118,9 @@
 4053400206660	8	Binding Radler naturtrüb
 4053400206707	8	Ur-Krostitzer alkoholfrei
 4053400208527	8	Radeberger Pilsner Alkoholfrei
-4053400208534	8	Radeberger Pilsner Alkoholfrei (&lt;0,5%)
+4053400208534	8	Radeberger Pilsner Alkoholfrei (<0,5%)
 4053400209531	8	Cyberz Beer Mix Limez
-4053400211411	8	Guinness Bier &quot;Irish Red Ale&quot;
+4053400211411	8	Guinness Bier "Irish Red Ale"
 4053400211428	8	Guinness Extra Stout Schankbier (=7 bis 11 %ig
 4053400250380	8	Jever Fun 0,0% Pilsener
 4053400256818	8	Binding Römer Pils
@@ -1169,12 +1160,10 @@
 4056489181415	25	Solevita Organic Ginger Turmeric Shot
 4056489249023	25	Solevita Orangen Nektar
 4056489289524	25	Solevita Bio Limonade Himbeer Cassis
-4056489304623	25	Select & Go Latte Haselnuss-Geschmack
 4056489577867	25	Solevita Bio-Ingwershot
 4056489577874	25	Solevita Bio Ingwer Kurkuma Shot
 4056489578369	25	Solevita Orangennektar
 4056489578383	25	Lidl Apfel Nektar
-4056489591528	25	Vemondo Kaffee Hafer
 4056489607823	25	Kong Strong Sugar Free Energy Drink XXL
 4056489644842	25	Solevita Orange Premium
 4056489745693	25	Saskia Taste Pfirsich
@@ -1197,7 +1186,6 @@
 4058300256296	15	Selters Apfelschorle
 4060148023657	8	Brauwerk Export Hell
 4060800104021	25	Pepsi Max NO SUGAR
-4060800105189	25	Pepsi Max
 4060800111890	15	Pepsi zero
 4060800111951	15	Mirinda
 4060800139665	?	Pepsi Light
@@ -1258,7 +1246,6 @@
 4060800302557	25	Lipton Peach Ice Tea
 4060800302595	25	Lipton Ice Tea Lemon
 4060800303448	25	Coca Cola Co. 7up free cherry flavour
-4061458020114	25	Aldi Reine Buttermilch
 4061458061131	25	rio d'oro Orangen Nektar
 4061458072700	25	Aldi Milchdrink - Schokolade
 4061458072731	25	Aldi Milchdrink - Bananen-Geschmack
@@ -1430,7 +1417,6 @@
 4076300015804	8	Zirndorfer Kellerbier
 4076300207933	8	Das gute Zirndorfer Landbier alkoholfrei
 4076300209043	8	Grüner Radler Natur alkoholfrei
-40779027	25	Drink fit Choco Drink
 4078600012972	8	Löwenbräu Original, Hell
 4078600015973	8	Löwenbräu Oktoberfestbier
 40786179	25	Löwenbräu original
@@ -1816,8 +1802,6 @@
 42369073	25	Kong Strong Energy Drink Fruity Power Typ Apfe
 42369080	25	Kong Strong Energy Drink Fruity Power Typ Heid
 42369134	25	Freeway Wild Berry
-42369929	25	Cafèt Latte Cappuccino
-42369936	25	Cafèt Latte Espresso - kräftig
 42372318	25	Solevita Eistee mango Lidl
 42372325	25	Freeway Blutorange
 42372332	25	Freeway Limette
@@ -2081,7 +2065,6 @@
 4306188389101	25	Real Orangensaft 100% direkt gepresst
 4306188401407	25	Globetrotter Eistee Pfirsich
 4306188416036	25	Jeden Tag Mineralwasser Medium
-4311501065488	25	Gut&Günstig H-Milch 1,5%
 4311501067109	8	Ratskrone Export
 4311501305843	25	Edeka Karibische Orange
 4311501305966	25	Edeka Frucht Liebe Maracuja
@@ -2095,7 +2078,6 @@
 4311501416303	25	GUT&GÜNSTIG Ginger Ale
 4311501416396	25	GUT&GÜNSTIG Tonic Water
 4311501421772	25	Gut&Günstig Multi Vitamin Nektar Light
-4311501453896	25	Gut & Günstig Latte Cappuccino
 4311501680896	25	Edeka Grüner Multi
 4311501732977	25	Edeka Herzstücke Mango
 4311501733004	25	Edeka Fruchtliebe Maracuja
@@ -2115,8 +2097,6 @@
 4311501733783	25	Gut & Günstig Multivitamin
 4311501733813	25	GUT&GÜNSTIG Osaft
 4311501735312	25	GUT&GÜNSTIG Orange direkt gepresst
-4311501747698	25	Edeka My Veggie Hafer
-4311501749784	25	Edeka Bio Hafer ohne Zucker Natur
 4311501759363	15	Edeka Joghurt mild Mango Vanille
 43115471	25	Gut & Günstig Quell WASSER still
 4311596015733	25	Max Balance Eat Me! Strawberry Delight
@@ -2148,8 +2128,6 @@
 4311596495559	25	BlackCat Black Cat
 4311596604975	25	The real Cola by Booster
 4311596614394	25	All In Fruits Smoothie Hooray!
-4311596614431	25	All In Fruits Smoothie - Fresh!
-4311596631308	25	All In Fruits Direktsaft - Orange, Apfel, Karo
 4311596637935	25	All In Fruits CujaMara Split
 43115983	25	EuroPerl Quellwasser ohne Kohlensäure
 4313042492402	8	Schinkels Bio-Weizen Alkoholfreie
@@ -2167,23 +2145,13 @@
 4316268413756	25	Frucht Stern Direktsaft Orange
 4316268423632	25	Frucht Stern Traube-Apfel-Himbeere-Cranberry
 4316268437530	25	Frucht Stern Blutorangensaft mit Fruchtfleisch
-4316268444217	25	BioBio Bio-Haferdrink
 4316268451079	25	Frucht Stern Bananen-Nektar
 4316268451109	25	Frucht Stern Sauerkirsch Nektar
 4316268522045	8	Stara Cervisia Superior
-4316268592093	25	BioBio Bio-Haferdrink - Natur
 4316268611350	25	BioBio Orangensaft
-4316268611398	25	Frucht Stern Heimische Früchte Apfel-Kirsch Sc
-4316268617741	25	Gutes Land H Milch 1,5% fettarm
-4316268625609	25	Lieblings Premium Direktsaft Orange
 4316268629065	25	Frucht Stern Direktsaft Orange
-4316268631037	25	BioBio Soja Naturell Drink
-4316268631051	25	BioBio Soja-Vanilledrink
-4316268631075	25	BioBio Bio-Haferdrink - Natur
-4316268631648	25	BioBio Kokos-Reisdrink
 4316268632126	25	Netto Limette Zero
 4316268632133	25	Stardrink Zitrone Zero
-4316268637862	25	BioBio Apfel Direktsaft naturtrüb
 4316268653985	25	Fruchtstern Orangensaft
 4316268654081	25	Frucht Stern Bananen-Nektar
 4316268654104	25	Frucht Stern Schwarzer Johannisbeernektar
@@ -2195,12 +2163,6 @@
 4316268659703	25	Lieblings Direktsaft Mandarine
 4316268664998	25	Frucht Stern Direktsaft
 4316268666824	25	Netto FruchtStern Apfel-Kirsch
-4316268667661	25	BioBio Barista Haferdrink mit Soja
-4316268671842	25	BioBio Bio-Hafer-Mandeldrink ungesüßt
-4316268674218	25	Cafèt
-4316268686242	25	BioBio Mandeldrink gesüsst
-4316268686778	25	BioBio Haferdrink Naturell 100% Vegan
-4316268686877	25	Netto BioBio Haferdrink Schoko
 4316268697712	25	Schloss Pilsener XXL
 4316268697736	25	Schloss Export XXL
 4316268717564	25	Fruchtliebe Frühstücksdrink
@@ -2226,7 +2188,6 @@
 4335896358956	25	K-Classic Orange Limo
 4335896631677	25	Edeka Natürliches Mineralwasser
 4335896704364	25	K-Classic Eistee Pfirsich-Geschmack
-4337182007555	25	MCC Trading International GmbH Apfelsaft aus A
 4337185051937	25	ohne Kohlensäure K-Klassic Mineralwasser
 4337185106095	25	K Classic Zero sugar Eis Tee Zitrone
 4337185147692	25	K-Classic Cola+Orange
@@ -2237,13 +2198,10 @@
 4337185151453	25	K-Classic Natürliches Mineralwasser medium
 4337185151514	25	K-Classic K Classic Natürliches Mineral Wasser
 4337185151637	25	K-Classic Natürliches Mineralwasser
-4337185286650	25	Kaufland to go Schoko milkshake
-4337185297984	25	K-To Go Latte Macchiato
 4337185361333	25	K-Classic Pro Aqua Apfel Geschmack
 4337185361371	25	K-Classic Pro Aqua Erdbeere
 4337185402180	25	Stephans Bräu
 4337185487088	25	K-Classic Orangennektar
-4337185500008	25	K-Favourites Apfelsaft naturtrüb
 4337185616266	25	Cracywolf Geschmack Heudelbeere
 4337185695636	25	Kaufland Crazy Wolf Cranberry Chili - Limited 
 4337185907876	25	Crazy Wolf Strong Cola
@@ -2302,7 +2260,6 @@
 4388840103942	25	ja! Natürliches Mineralwasser Medium
 4388840214341	25	ja! Cola-Mix
 4388840215829	25	Rewe Mineralwasser Medium
-4388844018709	25	REWE Bio Fruchtsaft
 4388844022553	25	Original Turmbräu Premium Pils 0, 5L
 4388844076259	25	REWE Beste Wahl Tonic water
 4388844084964	25	REWE Bio Eistee Alpenkräuter
@@ -2356,7 +2313,6 @@
 4751037280830	25	Rudy’s Kombucha Rudy's Kombucha Mandarin & Yuz
 4751037280953	25	Rudy's Kombucha Pear & Fireweed
 4751037281219	25	Rudy’s Kombucha Rudy's Kombucha Rhubarb
-4809015157480	25	Bleeding Heart Rum Rum - Don Papa Baroko
 4888815173005	8	Klötenbräu - Stuttgarter Original - 5,2%Alk/vo
 4893283137985	8	Stugge Bock - Heller Sommerbock
 5000112510379	25	Fanta Lemon (light)
@@ -2486,7 +2442,7 @@
 5060337508872	25	Monster - Lewis Hamilton
 5060386620044	25	Beavertown Gamma Ray American Pale Ale
 5060517883607	25	Monster Paradise
-5060517883638	25	Monster Energydrink &quot;Ultra Violet&quot;
+5060517883638	25	Monster Energydrink "Ultra Violet"
 5060517888510	25	Monster Juiced
 5060608742332	25	Reign Total Body Fuel - Lemon HDZ
 5060608742936	25	Reign energy Razzle Berry
@@ -2502,7 +2458,7 @@
 5060751212393	25	Monster Energy Monarch
 5060751216520	25	Monster Energy Nitro
 5060751219095	25	Monster Beverage Corporation Monster Energy Ul
-5060895742213	25	Reign Energydrink &quot;Mang-o-Matic&quot;
+5060895742213	25	Reign Energydrink "Mang-o-Matic"
 5060896622132	25	Monster Energy Nitro
 5060896622859	25	Monster Energy Khaotic
 5060896624877	25	Monster Energy Monster Ultra Golden Pineapple 

@@ -1,0 +1,5 @@
+• Fixed: on Android 8 and 9 the app closed as soon as it was opened.
+• The keyboard opens again when you type an amount for a crate or add several bottles at once.
+• Bottles no longer count twice or get lost while a barcode is being looked up or a window is open.
+• The camera comes back by itself after a fault.
+• List corrected: 44 products without deposit, mostly cartons and cups, are no longer counted at €0.25.

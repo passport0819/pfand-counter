@@ -141,6 +141,7 @@ final class DepositGuide {
     }
 
     private void back() {
+        if (trail.isEmpty()) return; // a second tap already on its way when the first left the guide
         trail.pop();
         if (trail.isEmpty()) listener.onLeave();
         else show(trail.pop());
@@ -149,6 +150,7 @@ final class DepositGuide {
     private void show(Step step) {
         trail.push(step);
         host.removeAllViews();
+        MainActivity.scrollToTop(host);
         if (step.options != null) showQuestion(step);
         else showResult(step);
 

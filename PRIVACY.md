@@ -30,7 +30,7 @@ photo is saved and no image is sent anywhere.
 When you scan a barcode (or type one in), the app asks the open database Open Food Facts about the product. It sends:
 
 - the barcode number,
-- an app name with its version (for example "PfandCounter/1.5") and a link to the source code,
+- an app name with its version (for example "PfandCounter/1.5.1") and a link to the source code,
 - your IP address, which every internet request unavoidably carries.
 
 If Open Food Facts does not know the product, the app asks its sister databases Open Beauty Facts
@@ -76,11 +76,12 @@ Only in the app's private storage, which other apps cannot read:
 - barcodes whose deposit you taught the app, and whether you chose the amount yourself,
 - the crate deposit you chose, the crate sizes you saved and the ones you starred or used last,
 - product names of scanned items, as Open Food Facts answered them or as you typed them, with the
-  day each was last used (at most 1000, in the file names.json; Settings › Saved names shows,
-  renames and deletes them),
+  time each was last used (at most 1000, in the file names.json; Settings › Saved names shows
+  them with the day, renames and deletes them),
 - settings (design, sort order, sounds, "Only on this phone", "Keep a history", whether notices were already
   shown); the language is kept by
   Android itself from Android 13 on, below that in the app's own storage,
+- whether you refused the app the camera; this note is never part of a backup,
 - the statistics page: how many bottles and crates were counted, per deposit amount and per month,
   how many were scanned or added by hand,
 - only if you switch "Keep a history" on in Settings (it is off until then): for every list you reset,
@@ -95,7 +96,9 @@ or the statistics removes both as well.
 
 This data may be included in your phone's backup if you turned backups on.
 
-Everything is deleted when you uninstall the app or clear its data in Android's settings.
+On the phone, everything is deleted when you uninstall the app or clear its data in Android's
+settings. A backup of the phone keeps its own copy, and Android may bring it back when you install
+the app again.
 
 **Backup file of learned barcodes.** Settings › "Save learned barcodes to a file" writes the barcodes
 you taught the app, with their deposit, product name, whether each is a crate and whether you chose
@@ -164,7 +167,7 @@ Wenn du einen Barcode scannst (oder eintippst), fragt die App die offene Datenba
 Übertragen werden:
 
 - die Barcode-Nummer,
-- ein App-Name mit seiner Version (zum Beispiel „PfandCounter/1.5“) und Link zum Quellcode,
+- ein App-Name mit seiner Version (zum Beispiel „PfandCounter/1.5.1“) und Link zum Quellcode,
 - technisch unvermeidbar deine IP-Adresse (wie bei jedem Internetzugriff).
 
 Findet Open Food Facts das Produkt nicht, fragt die App mit denselben Angaben die
@@ -212,11 +215,12 @@ Nur im privaten Speicher der App, für andere Apps nicht lesbar:
 - Barcodes, deren Pfand du der App beigebracht hast, und ob du den Betrag selbst gewählt hast,
 - das gewählte Kastenpfand, gespeicherte Kastengrößen und die markierten oder zuletzt benutzten,
 - Produktnamen gescannter Artikel, wie Open Food Facts sie geliefert oder du sie eingetippt hast, mit
-  dem Tag der letzten Verwendung (höchstens 1000, in der Datei names.json; Einstellungen › Gemerkte
-  Namen zeigt sie, benennt sie um und löscht sie),
+  dem Zeitpunkt der letzten Verwendung (höchstens 1000, in der Datei names.json; Einstellungen ›
+  Gemerkte Namen zeigt sie mit dem Tag, benennt sie um und löscht sie),
 - Einstellungen (Design, Sortierung, Töne, „Nur auf dem Handy“, „Verlauf speichern“, ob Hinweise schon
   gezeigt wurden); die Sprache verwaltet
   ab Android 13 Android selbst, darunter der App-Speicher,
+- ob du der App die Kamera verweigert hast; dieser Vermerk kommt nie in eine Sicherung,
 - die Statistik-Seite: wie viele Flaschen und Kästen gezählt wurden, je Pfandbetrag und Monat,
   wie viele gescannt und wie viele von Hand,
 - nur wenn du in den Einstellungen „Verlauf speichern“ einschaltest (bis dahin ist es aus): zu jeder
@@ -232,8 +236,9 @@ alle gelernten Barcodes oder die Statistik, verschwinden auch diese beiden.
 
 Diese Daten kann die Sicherungsfunktion deines Handys mitsichern, wenn du sie eingeschaltet hast.
 
-Alles wird gelöscht, wenn du die App deinstallierst oder in den Android-Einstellungen ihre Daten
-löschst.
+Auf dem Handy wird alles gelöscht, wenn du die App deinstallierst oder in den Android-Einstellungen
+ihre Daten löschst. Eine Sicherung des Handys behält ihre eigene Kopie, und Android kann sie
+zurückholen, wenn du die App wieder installierst.
 
 **Sicherungsdatei der gelernten Barcodes.** Einstellungen › „Gelernte Barcodes in Datei sichern“
 schreibt die Barcodes, die du der App beigebracht hast, mit Pfandbetrag, Produktname, ob es ein

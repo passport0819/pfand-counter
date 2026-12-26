@@ -56,6 +56,11 @@ class Store {
             this.file = file;
         }
 
+        /** The content comes from the ".bak", so the file itself may be missing. */
+        boolean fromBackup() {
+            return file.endsWith(BACKUP);
+        }
+
         // Count only. Even a parser error can quote a barcode or a whole file (C-017).
         void entry() {
             count++;
@@ -167,7 +172,8 @@ class Store {
      * The content of `name`, or null when there is none. Unreadable or not what `parser` accepts:
      * the file is moved to "<name>.damaged" and "<name>.bak" is tried; null only when that fails
      * too. Missing with an intact "<name>.bak": the backup (19.11.2026, F-018: a failed copy back
-     * after an earlier recovery left only the .bak, and the next start began empty). Every delete
+     * after an earlier recovery left only the .bak, and the next start began empty; since 25.12.2026
+     * also an end between the two renames of a write, see backUp). Every delete
      * on purpose takes the .bak along (delete, dropBackup), so nothing deleted comes back. Every
      * JSON file goes through here, so all get the same recovery.
      */
@@ -276,7 +282,7 @@ class Store {
     /**
      * Writes via a temporary file so a crash mid-write cannot shred the data, and keeps the file it
      * replaces as "<name>.bak". False when the new content did not reach the disk; the file as it
-     * was stays in place then.
+     * was stays in place then. A ".json" name must be read with load(), see backUp().
      */
     boolean write(String name, String content) {
         synchronized (LOCK) {
@@ -303,21 +309,12 @@ class Store {
             out.getFD().sync();
             out.close();
             out = null;
-            if (target.exists()) {
-                // The backup too via a synced temporary copy and a rename (19.11.2026, F-018): a crash
-                // while copying left a half .bak before, unusable on the day the file itself breaks.
-                File bakTmp = new File(dir, name + BACKUP + ".tmp");
-                try {
-                    syncedCopy(target, bakTmp);
-                    if (!bakTmp.renameTo(new File(dir, name + BACKUP))) throw new IOException("rename failed");
-                } catch (IOException e) {
-                    if (bakTmp.exists() && !bakTmp.delete()) Log.w(TAG, "cannot delete " + bakTmp.getName());
-                    // The new content still goes in: losing it would be worse than an older backup.
-                    Log.w(TAG, failure("cannot back up " + name, e));
-                }
-            }
+            boolean moved = target.exists() && backUp(name, target);
             ok = tmp.renameTo(target);
-            if (!ok) Log.w(TAG, "cannot rename " + tmp.getName() + " to " + name);
+            if (!ok) {
+                Log.w(TAG, "cannot rename " + tmp.getName() + " to " + name);
+                if (moved && !new File(dir, name + BACKUP).renameTo(target)) Log.w(TAG, "cannot put back " + name);
+            }
         } catch (IOException e) {
             Log.w(TAG, failure("cannot write " + name, e));
         } finally {
@@ -328,6 +325,34 @@ class Store {
         return ok;
     }
 
+    /**
+     * `target`, about to be replaced, becomes "<name>.bak". A JSON file is moved there: its bytes
+     * reached the disk when it was written itself, so nothing has to be copied and forced to the
+     * disk again, which every scan waited for. A crash before the new file takes its place leaves
+     * only the .bak, and load() goes on from there. The switches (.txt) are read without that
+     * recovery and must never be missing: they are copied. True when `target` was moved.
+     */
+    private boolean backUp(String name, File target) {
+        File bak = new File(dir, name + BACKUP);
+        if (name.endsWith(".json") && target.isFile()) {
+            if (target.renameTo(bak)) return true;
+            Log.w(TAG, "cannot back up " + name);
+            return false;
+        }
+        // Via a synced temporary copy and a rename (19.11.2026, F-018): a crash while copying left a
+        // half .bak before, unusable on the day the file itself breaks.
+        File bakTmp = new File(dir, name + BACKUP + ".tmp");
+        try {
+            syncedCopy(target, bakTmp);
+            if (!bakTmp.renameTo(bak)) throw new IOException("rename failed");
+        } catch (IOException e) {
+            if (bakTmp.exists() && !bakTmp.delete()) Log.w(TAG, "cannot delete " + bakTmp.getName());
+            // The new content still goes in: losing it would be worse than an older backup.
+            Log.w(TAG, failure("cannot back up " + name, e));
+        }
+        return false;
+    }
+
     /** `from` copied to `to` and forced to the disk before anyone renames it into place. */
     private static void syncedCopy(File from, File to) throws IOException {
         Files.copy(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
@@ -336,8 +361,10 @@ class Store {
         }
     }
 
+    /** Also while only the backup of a JSON file is there: load() goes on from it (see backUp). */
     boolean exists(String name) {
-        return new File(dir, name).exists();
+        return new File(dir, name).exists()
+                || name.endsWith(".json") && new File(dir, name + BACKUP).exists();
     }
 
     /**

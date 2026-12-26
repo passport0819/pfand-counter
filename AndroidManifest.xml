@@ -16,12 +16,16 @@
         android:localeConfig="@xml/locales_config"
         tools:targetApi="33"
         android:theme="@style/AppTheme">
+        <!-- No task affinity: up to Android 10 another app could slip a screen of its own into this
+             app's place among the recent apps. A new size (split screen, unfolding) or a keyboard
+             plugged in does not rebuild the screen: an open window, typed text and "Undo last" stay. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:taskAffinity=""
             android:screenOrientation="portrait"
-            android:configChanges="keyboardHidden|orientation|screenSize">
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -49,6 +53,20 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+        <!-- AppCompat's emoji support would ask the phone's font provider (Google Play services,
+             which may download the font) at every start. The app needs no emoji font of its own,
+             and nothing but the product look-up should cause traffic. (Lint does not see the class: it
+             comes with a library of AppCompat's.) -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:ignore="MissingClass"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
         <!-- The test way in (scan, layout_check, page_check, camera_problem, see MainActivity).
              DUMP is held by adb shell; an app on the phone cannot get it on its own. -->
         <activity-alias

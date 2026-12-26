@@ -1,0 +1,5 @@
+• Corrigé : sous Android 8 et 9, l'appli se fermait dès l'ouverture.
+• Le clavier s'ouvre de nouveau pour saisir le montant d'un casier ou ajouter plusieurs bouteilles à la fois.
+• Les bouteilles ne sont plus comptées deux fois ni perdues pendant la recherche d'un code ou quand une fenêtre est ouverte.
+• La caméra revient d'elle-même après une panne.
+• Liste corrigée : 44 produits sans consigne, surtout des briques et des gobelets, ne comptent plus pour 0,25 €.

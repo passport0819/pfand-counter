@@ -26,6 +26,24 @@ public class CameraLookupTest {
         check(delivery.accept(fresh, true, CODE, 3004), "no cooldown for dropped frames");
         check(!delivery.accept(fresh, true, CODE, 4503), "existing cooldown");
         check(delivery.accept(fresh, true, CODE, 4504), "unchanged repeat interval");
+        delivery.pause(true);
+        delivery.counted(CODE, 10_000);
+        delivery.pause(false);
+        fresh = delivery.generation;
+        check(!delivery.accept(fresh, true, CODE, 10_200), "just counted in a window, still in view");
+        check(delivery.accept(fresh, true, CODE, 11_500), "counts again after the usual pause");
+        String other = "4000000000013";
+        check(delivery.accept(fresh, true, other, 11_800), "a second bottle beside it");
+        check(!delivery.accept(fresh, true, CODE, 12_100) && !delivery.accept(fresh, true, other, 12_400),
+                "two bottles in view do not count in turn");
+        check(delivery.accept(fresh, true, CODE, 13_000) && !delivery.accept(fresh, true, other, 13_299)
+                && delivery.accept(fresh, true, other, 13_300), "each after its own pause");
+        delivery.forget();
+        check(delivery.accept(fresh, true, CODE, 13_301), "forgotten: at once");
+        delivery.pause(true);
+        delivery.pause(false);
+        old = fresh;
+        fresh = delivery.generation;
         check(!delivery.accept(old, true, null, 5000), "old non-product frame");
         check(delivery.accept(fresh, true, null, 5001), "new non-product frame");
 

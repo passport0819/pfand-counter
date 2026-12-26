@@ -101,7 +101,7 @@
     <string name="ok">OK</string>
     <string name="off_credit">Nombres de productos y datos de envases: Open Food Facts, Open Beauty Facts y Open Products Facts, usados bajo la Open Database License (ODbL).</string>
     <string name="about_title">Pfand Counter</string>
-    <string name="about_body">Cuenta los depósitos alemanes de botellas («Pfand»).\n\nUn código de barras no indica su depósito — los envases de un solo uso llevan el logotipo de seguridad DPG, no va en el número. Por eso esta app incluye una lista de lo que se puede determinar (las latas son de un solo uso por ley, 0,25€) y aprende de ti el resto: se pregunta una vez y se recuerda para siempre.\n\n%1$d códigos incluidos, %2$d aprendidos por ti.\n\nNombres de productos y datos de envases: Open Food Facts, Open Beauty Facts y Open Products Facts, usados bajo la Open Database License (ODbL). Lectura de códigos de barras: ZXing (Apache 2.0).</string>
+    <string name="about_body">Cuenta los depósitos alemanes de botellas («Pfand»).\n\nUn código de barras no indica su depósito — los envases de un solo uso llevan el logotipo de seguridad DPG, no va en el número. Por eso esta app incluye una lista de lo que se puede determinar (las latas son de un solo uso por ley, 0,25€) y aprende de ti el resto: se pregunta una vez y se recuerda para siempre.\n\n%1$d códigos incluidos, aprendidos por ti: %2$d.\n\nNombres de productos y datos de envases: Open Food Facts, Open Beauty Facts y Open Products Facts, usados bajo la Open Database License (ODbL). Lectura de códigos de barras: ZXing (Apache 2.0).</string>
 
     <string name="g_open">Ayúdame a decidir</string>
     <string name="g_back">‹ Atrás</string>
@@ -324,7 +324,7 @@
     <string name="names_delete_q">¿Borrar «%1$s» para siempre?</string>
     <string name="names_deleted">Nombre borrado</string>
     <string name="names_delete_all">Borrar todos los nombres</string>
-    <string name="names_delete_all_q">¿Borrar los %1$d nombres de productos guardados? Tu lista y los códigos aprendidos se quedan. No se puede deshacer.</string>
+    <string name="names_delete_all_q">¿Borrar todos los nombres de productos guardados (%1$d)? Tu lista y los códigos aprendidos se quedan. No se puede deshacer.</string>
     <string name="names_delete_all_yes">Borrar todos</string>
     <string name="names_all_deleted">Nombres guardados borrados</string>
     <string name="origin_learned">aprendido</string>

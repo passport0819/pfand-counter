@@ -2,6 +2,7 @@ package app.pfandcounter;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -9,8 +10,11 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.net.ConnectException;
 import java.net.HttpURLConnection;
+import java.net.NoRouteToHostException;
 import java.net.URL;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
@@ -84,6 +88,13 @@ class ProductLookup {
     static final long MAX_PAUSE_MS = 10 * 60_000;
     /** A product answer with the fields asked for is a few KB; anything bigger is not one. */
     static final int MAX_ANSWER_BYTES = 256 * 1024;
+    /**
+     * What of an answer is used at most: characters of a text and of a tag, tags of one list, parts
+     * of a packaging. Anyone can edit an entry, and one filled up to MAX_ANSWER_BYTES kept a thread
+     * busy for half a minute and the screen for seconds (25.12.2026). Far above real entries: the
+     * longest among 61,000 German drinks and dairy products have 188 characters and 31 tags.
+     */
+    static final int MAX_TEXT = 300, MAX_TAG = 200, MAX_TAGS = 200, MAX_PARTS = 50;
     /** Answers kept per screen; a long shopping trip scans far fewer different barcodes. */
     static final int CACHE_MAX = 500;
     /** What may go into the request path: GTIN-8 to GTIN-14, digits only (ProductCode). */
@@ -184,14 +195,14 @@ class ProductLookup {
     };
     /** Barcodes being looked up, with everyone waiting for them; main thread only, like cache. */
     private final Map<String, Pending> pending = new HashMap<String, Pending>();
-    /** When the last request to any database started (System.nanoTime), for MIN_GAP_MS. */
+    /** When the last request to any database started (clock()), for MIN_GAP_MS. */
     private static final Object gapLock = new Object();
     private static long lastStart;
     private static boolean started;
     /** The request budget and pause of each database (by Source.ordinal()), shared by every instance; under gapLock. */
     private static final Gate[] gates = newGates();
 
-    /** One database's recent request starts (System.nanoTime, oldest first) and its pause. */
+    /** One database's recent request starts (clock(), oldest first) and its pause. */
     private static final class Gate {
         final ArrayDeque<Long> starts = new ArrayDeque<Long>();
         boolean paused;
@@ -324,54 +335,64 @@ class ProductLookup {
         for (InfoCallback c : mine.callbacks) c.onInfo(code, info);
     }
 
+    /**
+     * Nanoseconds that also pass while the phone sleeps, as they do for the database. On
+     * System.nanoTime, which stands still then, a full budget or a pause lasted beyond a break of
+     * half an hour (25.12.2026).
+     */
+    private static long clock() {
+        return SystemClock.elapsedRealtimeNanos();
+    }
+
     private Info fetchAnywhere(String code, Pending asked) {
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(TOTAL_DEADLINE_MS);
+        long deadline = clock() + TimeUnit.MILLISECONDS.toNanos(TOTAL_DEADLINE_MS);
         Info info = fetch(Source.FOOD, code, deadline, asked);
         if (info == NOT_FOUND) info = fetch(Source.BEAUTY, code, deadline, asked);
         if (info == NOT_FOUND) info = fetch(Source.PRODUCTS, code, deadline, asked);
         return info == NOT_FOUND ? notFound() : info;
     }
 
-    /** Milliseconds left until `deadline` (System.nanoTime), at least 0. */
+    /** Milliseconds left until `deadline` (clock()), at least 0. */
     private static long left(long deadline) {
-        return Math.max(0, TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime()));
+        return Math.max(0, TimeUnit.NANOSECONDS.toMillis(deadline - clock()));
     }
 
     /**
      * Waits until `source` may be asked again: MIN_GAP_MS after the last request to any database,
-     * and with fewer than BUDGET starts to this one in the window before. False, at once, when
-     * the database asked for a pause, when that wait would pass the deadline, or when a name-only
-     * lookup would eat into DIALOG_RESERVE; the caller then gives up as without network.
+     * and with fewer than BUDGET starts to this one in the window before. The start it took, for
+     * notSent(); null, at once, when the database asked for a pause, when that wait would pass the
+     * deadline, or when a name-only lookup would eat into DIALOG_RESERVE; the caller then gives up
+     * as without network.
      */
-    private static boolean waitTurn(Source source, long deadline, boolean patient) throws InterruptedException {
+    private static Long waitTurn(Source source, long deadline, boolean patient) throws InterruptedException {
         Gate gate = gates[source.ordinal()];
         while (true) {
-            long wait;
+            long wait, at;
             boolean slot;
             synchronized (gapLock) {
-                long now = System.nanoTime();
-                if (gate.paused && now - gate.pausedUntil < 0) return false;
+                long now = clock();
+                if (gate.paused && now - gate.pausedUntil < 0) return null;
                 gate.paused = false;
-                long at = started ? Math.max(now, lastStart + TimeUnit.MILLISECONDS.toNanos(MIN_GAP_MS)) : now;
+                at = started ? Math.max(now, lastStart + TimeUnit.MILLISECONDS.toNanos(MIN_GAP_MS)) : now;
                 long window = TimeUnit.MILLISECONDS.toNanos(windowMs + BUDGET_SLACK_MS);
                 while (!gate.starts.isEmpty() && at - gate.starts.peekFirst() >= window) gate.starts.pollFirst();
-                if (!patient && gate.starts.size() >= BUDGET - DIALOG_RESERVE) return false;
+                if (!patient && gate.starts.size() >= BUDGET - DIALOG_RESERVE) return null;
                 int over = gate.starts.size() - BUDGET;
                 if (over >= 0) {              // full: wait until enough old starts leave the window
                     Iterator<Long> it = gate.starts.iterator();
                     long leaving = it.next();
                     for (int i = 0; i < over; i++) leaving = it.next();
                     long free = leaving + window;
-                    if (free - deadline >= 0) return false;
+                    if (free - deadline >= 0) return null;
                     // Waits for this database's budget alone: the shared pace (lastStart) is taken only
                     // once it may really start, or the other databases would wait with it (F-015, 19.11.2026).
                     wait = free - now;
                     slot = false;
                 } else {
-                    if (at - deadline >= 0) return false;
+                    if (at - deadline >= 0) return null;
                     lastStart = at;
                     started = true;
-                    gate.starts.addLast(at);  // counted even if the request then fails: it was sent
+                    gate.starts.addLast(at);  // counted even if the request then fails, unless notSent()
                     wait = at - now;
                     slot = true;
                 }
@@ -379,9 +400,20 @@ class ProductLookup {
             if (wait > 0) TimeUnit.NANOSECONDS.sleep(wait);
             if (slot) {
                 synchronized (gapLock) {      // a 429 may have come in while this one waited
-                    return !(gate.paused && System.nanoTime() - gate.pausedUntil < 0);
+                    return gate.paused && clock() - gate.pausedUntil < 0 ? null : at;
                 }
             }
+        }
+    }
+
+    /**
+     * The request of `start` never left the phone: it costs no budget. Without this a few scans
+     * without reception used it up, and the names stayed away for a minute after it was back
+     * (25.12.2026). The pace (lastStart) stays.
+     */
+    private static void notSent(Source source, Long start) {
+        synchronized (gapLock) {
+            gates[source.ordinal()].starts.removeLastOccurrence(start);
         }
     }
 
@@ -389,7 +421,7 @@ class ProductLookup {
     private static void pause(Source source, long ms) {
         Gate gate = gates[source.ordinal()];
         synchronized (gapLock) {
-            long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(ms);
+            long until = clock() + TimeUnit.MILLISECONDS.toNanos(ms);
             if (!gate.paused || until - gate.pausedUntil > 0) {
                 gate.pausedUntil = until;
                 gate.paused = true;
@@ -422,9 +454,14 @@ class ProductLookup {
     /** The product, NOT_FOUND when the database says it has none, or null when nothing came. */
     private Info fetch(Source source, String code, long deadline, Pending asked) {
         HttpURLConnection conn = null;
+        Long start = null;
         try {
-            if (!waitTurn(source, deadline, asked.patient)) return null;
-            if (phoneOnly) return null;   // switched on while this one waited its turn
+            start = waitTurn(source, deadline, asked.patient);
+            if (start == null) return null;
+            if (phoneOnly) {              // switched on while this one waited its turn
+                notSent(source, start);
+                return null;
+            }
             String base = testBase != null ? testBase : "https://" + source.host;
             URL url = new URL(base + "/api/v2/product/" + code
                     + ".json?fields=product_name,brands,quantity,categories_tags,packagings,packaging_tags,labels_tags");
@@ -437,6 +474,11 @@ class ProductLookup {
             conn.setConnectTimeout(c);
             conn.setReadTimeout(r);
             conn.setRequestProperty("User-Agent", "PfandCounter/" + version + " (Android; +https://github.com/passport0819/pfand-counter)");
+            conn.connect();
+            if (phoneOnly) {              // connecting may take seconds, and the barcode is not out yet
+                notSent(source, start);
+                return null;
+            }
             int status = conn.getResponseCode();
             if (status == 404) return NOT_FOUND;
             if (status == 429 || status == 503) {   // "too many" or overloaded: back off, as they ask
@@ -467,26 +509,24 @@ class ProductLookup {
             if (root.optInt("status") != 1) return NOT_FOUND;
             JSONObject p = root.optJSONObject("product");
             if (p == null) return null;
-            List<String> categories = new ArrayList<String>();
-            JSONArray tags = p.optJSONArray("categories_tags");
-            if (tags != null) {
-                for (int i = 0; i < tags.length(); i++) categories.add(tags.optString(i));
-            }
-            String name = ProductName.compose(text(p, "brands"), text(p, "product_name"), text(p, "quantity"));
-            if (name == null && categories.isEmpty()) return null;
-            Info info = new Info(name, categories, source);
+            List<String> categories = tags(p, "categories_tags");
+            // Also a page without name and categories is an answer: kept, or every scan of that
+            // bottle asked for it again and used up the budget (25.12.2026).
+            Info info = new Info(ProductName.compose(text(p, "brands"), text(p, "product_name"),
+                    text(p, "quantity")), categories, source);
             info.summaryText = describe(p, categories);
             info.packaging = packagingTags(p);
             info.productName = text(p, "product_name");
             info.quantity = text(p, "quantity");
-            JSONArray labels = p.optJSONArray("labels_tags");
-            if (labels != null) {
-                for (int i = 0; i < labels.length(); i++) info.labels.add(labels.optString(i));
-            }
+            info.labels = tags(p, "labels_tags");
             return info;
         } catch (InterruptedException e) {
             // Stopped while waiting its turn: keep the interrupt for the thread's owner, ask no further.
             Thread.currentThread().interrupt();
+            return null;
+        } catch (UnknownHostException | ConnectException | NoRouteToHostException e) { // no network
+            notSent(source, start);
+            Log.i(Store.TAG, source.label + " not reached: " + e.getClass().getSimpleName());
             return null;
         } catch (Exception | StackOverflowError e) { // an answer nested too deep must not end the app
             // The class name only: a message may quote the URL, and with it the barcode.
@@ -506,16 +546,22 @@ class ProductLookup {
         JSONArray parts = p.optJSONArray("packagings");
         for (String field : new String[]{"material", "shape", "recycling"}) {
             if (parts == null) break;
-            for (int i = 0; i < parts.length(); i++) {
+            for (int i = 0; i < Math.min(parts.length(), MAX_PARTS); i++) {
                 JSONObject part = parts.optJSONObject(i);
                 String value = part == null ? "" : text(part, field);
                 if (!value.isEmpty()) out.add(value);
             }
         }
-        JSONArray tags = p.optJSONArray("packaging_tags");
-        if (tags != null) {
-            for (int i = 0; i < tags.length(); i++) out.add(tags.optString(i));
-        }
+        out.addAll(tags(p, "packaging_tags"));
+        return out;
+    }
+
+    /** A list of tags, at most MAX_TAGS of them. */
+    private static List<String> tags(JSONObject p, String field) {
+        List<String> out = new ArrayList<String>();
+        JSONArray all = p.optJSONArray(field);
+        if (all == null) return out;
+        for (int i = 0; i < Math.min(all.length(), MAX_TAGS); i++) out.add(ProductName.cut(all.optString(i), MAX_TAG));
         return out;
     }
 
@@ -533,7 +579,7 @@ class ProductLookup {
             name = (brand + " " + name).trim();
         }
         name = name.replaceAll("\\s+", " ");
-        if (name.length() > 46) name = name.substring(0, 46);
+        name = ProductName.cut(name, 46);
         if (name.isEmpty()) return null;
         StringBuilder line = new StringBuilder(name);
         String quantity = text(p, "quantity").trim();
@@ -542,7 +588,7 @@ class ProductLookup {
         List<String> words = new ArrayList<String>();
         JSONArray parts = p.optJSONArray("packagings");
         if (parts != null) {
-            for (int i = 0; i < parts.length(); i++) {
+            for (int i = 0; i < Math.min(parts.length(), MAX_PARTS); i++) {
                 JSONObject part = parts.optJSONObject(i);
                 if (part == null) continue;
                 for (String field : new String[]{"shape", "material", "recycling"}) {
@@ -551,10 +597,7 @@ class ProductLookup {
                 }
             }
         }
-        JSONArray tags = p.optJSONArray("packaging_tags");
-        if (tags != null) {
-            for (int i = 0; i < tags.length(); i++) words.add(tagWord(tags.optString(i)));
-        }
+        for (String tag : tags(p, "packaging_tags")) words.add(tagWord(tag));
         List<String> seen = new ArrayList<String>();
         List<String> packaging = new ArrayList<String>();
         for (String word : words) {
@@ -574,9 +617,12 @@ class ProductLookup {
         return line.toString();
     }
 
-    /** A text field; "" when missing or null, for which Android's optString gives the word "null". */
+    /**
+     * A text field, readable (ProductName.plain) and at most MAX_TEXT long; "" when missing or null,
+     * for which Android's optString gives the word "null".
+     */
     static String text(JSONObject o, String field) {
-        return o.isNull(field) ? "" : o.optString(field, "");
+        return o.isNull(field) ? "" : ProductName.cut(ProductName.plain(o.optString(field, "")), MAX_TEXT);
     }
 
     /** "en:clear-glass" → "clear glass" */

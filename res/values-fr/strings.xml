@@ -324,7 +324,7 @@
     <string name="names_delete_q">Supprimer « %1$s » définitivement ?</string>
     <string name="names_deleted">Nom supprimé</string>
     <string name="names_delete_all">Supprimer tous les noms</string>
-    <string name="names_delete_all_q">Supprimer les %1$d noms de produits enregistrés ? Votre liste et les codes-barres appris restent. Impossible d\'annuler.</string>
+    <string name="names_delete_all_q">Supprimer tous les noms de produits enregistrés (%1$d) ? Votre liste et les codes-barres appris restent. Impossible d\'annuler.</string>
     <string name="names_delete_all_yes">Tout supprimer</string>
     <string name="names_all_deleted">Tous les noms enregistrés supprimés</string>
     <string name="origin_learned">appris</string>

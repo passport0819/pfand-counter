@@ -362,8 +362,8 @@
     <string name="backup_counts">در فایل: %1$d\nجدید: %2$d\nمثل مال شما: %3$d\nمبلغ متفاوت: %4$d</string>
     <!-- Show what takes precedence over the built-in list (C-004). -->
     <string name="backup_impact">کدهای جدید با ودیعه متفاوت از فهرست داخلی: %1$d\nردیف‌های تغییر یافته در فهرست فعلی: %2$d\nردیف‌هایی که حذف می‌شوند: %3$d</string>
-    <string name="backup_override">%1$s: %2$s ← %3$s</string>
-    <string name="backup_example">%1$s: مال شما %2$s، در فایل %3$s</string>
+    <string name="backup_override">\u200F\u2068%1$s\u2069: %2$s ← %3$s</string>
+    <string name="backup_example">\u200F\u2068%1$s\u2069: مال شما %2$s، در فایل %3$s</string>
     <string name="backup_nothing_new">همهٔ موارد فایل از قبل یاد گرفته شده‌اند.</string>
     <string name="backup_add_new">فقط جدیدها را اضافه کن</string>
     <string name="backup_add_all">همه را از فایل بگیر</string>

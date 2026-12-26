@@ -76,12 +76,17 @@ class StatsChart extends View {
             if (values[i] > 0) {
                 c.drawRoundRect(new RectF(full.left, bottom - drawn, full.right, bottom), radius, radius, bar);
             }
-            // Leave room between adjacent amounts at large font sizes (C-028).
-            float length = text.measureText(shown[i]);
-            if (length > slot * 0.95f) text.setTextScaleX(slot * 0.95f / length);
-            c.drawText(shown[i], mid, bottom - drawn - line * 0.3f, text);
-            text.setTextScaleX(1);
-            c.drawText(labels[i], mid, getHeight() - text.descent(), text);
+            // Leave room between adjacent amounts at large font sizes (C-028), and between the months.
+            within(c, shown[i], mid, bottom - drawn - line * 0.3f, slot * 0.95f);
+            within(c, labels[i], mid, getHeight() - text.descent(), slot * 0.95f);
         }
+    }
+
+    /** Draws `words` centred on `x`, narrowed only where they are wider than `room`. */
+    private void within(Canvas c, String words, float x, float y, float room) {
+        float length = text.measureText(words);
+        if (length > room) text.setTextScaleX(room / length);
+        c.drawText(words, x, y, text);
+        text.setTextScaleX(1);
     }
 }

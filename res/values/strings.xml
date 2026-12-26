@@ -346,7 +346,7 @@
     <string name="names_delete_q">Delete “%1$s” for good?</string>
     <string name="names_deleted">Name deleted</string>
     <string name="names_delete_all">Delete all saved names</string>
-    <string name="names_delete_all_q">Delete all %1$d saved product names? Your list and learned barcodes stay. This cannot be undone.</string>
+    <string name="names_delete_all_q">Delete all saved product names (%1$d)? Your list and learned barcodes stay. This cannot be undone.</string>
     <string name="names_delete_all_yes">Delete all</string>
     <string name="names_all_deleted">All saved names deleted</string>
     <string name="origin_learned">learned</string>

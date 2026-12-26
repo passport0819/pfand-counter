@@ -90,7 +90,7 @@ class CountSession {
             int rest = qty;
             for (Booking b : bookings) rest -= b.qty;
             List<Booking> all = new ArrayList<Booking>(bookings);
-            if (rest > 0) all.add(0, new Booking(null, code.matches("[0-9]+"), 0, rest));
+            if (rest > 0) all.add(0, new Booking(null, isNumber(code), 0, rest));
             return all;
         }
 
@@ -105,7 +105,7 @@ class CountSession {
         /** One more by "+": booked now, by camera or hand as the newest piece was. Null at the row's limit. */
         Booking plus(String month, long generation) {
             List<Booking> all = bookings();
-            boolean camera = all.isEmpty() ? code.matches("[0-9]+") : all.get(all.size() - 1).camera;
+            boolean camera = all.isEmpty() ? isNumber(code) : all.get(all.size() - 1).camera;
             if (!increase(1)) return null;
             Booking b = new Booking(month, camera, generation, 1);
             book(b);
@@ -149,6 +149,24 @@ class CountSession {
         }
     }
 
+    /** A barcode; the buttons' rows are "manual-…", "crate" and "pack:…". */
+    static boolean isNumber(String code) {
+        return digits(code, 1, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Only 0 to 9, and between `min` and `max` of them. By hand, not by a regular expression: asked
+     * for every entry of the learned list at every start, it took a third of the time to read that.
+     */
+    static boolean digits(String s, int min, int max) {
+        if (s == null || s.length() < min || s.length() > max) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+
     private final List<Line> lines = new ArrayList<Line>();
 
     List<Line> lines() {
@@ -184,7 +202,7 @@ class CountSession {
                 if (!l.increase(qty)) return null;
                 l.book(new Booking(month, camera, generation, qty));
                 // A button's row is named once: its next tap must not undo the user's own name (21.12.2026).
-                boolean button = !code.matches("[0-9]+") && names.isReal(l.name);
+                boolean button = !isNumber(code) && names.isReal(l.name);
                 if (!button && isBetterName(name, l.name)) l.name = name;
                 if (origin(origin) != null) l.origin = origin;
                 lines.remove(l);
@@ -439,18 +457,24 @@ class CountSession {
 
     /** Store.Parser for the list files (current.json, undo.json); not a JSON array throws. */
     static CountSession parse(String raw, Store.Skipped skipped) throws JSONException {
-        return fromJson(new JSONArray(raw), skipped);
+        CountSession s = fromJson(new JSONArray(raw), skipped);
+        // On the disk like this already: leaving the app without a change writes nothing (saveIfChanged).
+        if (skipped.count == 0 && !skipped.fromBackup()) s.written = raw;
+        return s;
     }
 
     /** False when the list did not reach the disk. */
     boolean save(Store store) {
-        String now = toJson().toString();
+        return save(store, toJson().toString());
+    }
+
+    private boolean save(Store store, String now) {
         boolean ok = store.write("current.json", now);
         written = ok ? now : null;
         return ok;
     }
 
-    /** What save() last wrote, or null; for saveIfChanged(). */
+    /** What the file holds (loaded or written by save()), or null; for saveIfChanged(). */
     private String written;
 
     /**
@@ -458,8 +482,8 @@ class CountSession {
      * the app used to rewrite the file, and its backup, every time.
      */
     boolean saveIfChanged(Store store) {
-        if (written != null && written.equals(toJson().toString())) return true;
-        return save(store);
+        String now = toJson().toString();
+        return now.equals(written) || save(store, now);
     }
 
     /** Lines of `code` still called `old` take `name` (F-013 cleanup); true when one changed. */
@@ -477,6 +501,9 @@ class CountSession {
     /** Empty when there is no list; a damaged one is recovered from its backup (Store.load). */
     static CountSession load(Store store) {
         CountSession s = store.load("current.json", CountSession::parse);
-        return s != null ? s : new CountSession();
+        if (s != null) return s;
+        CountSession none = new CountSession();
+        none.written = none.toJson().toString(); // nothing counted and no file: nothing to write either
+        return none;
     }
 }

@@ -54,8 +54,16 @@ android {
         minSdk = 26
         targetSdk = 36
         // The only place of the version: AndroidManifest.xml carries none.
-        versionCode = 7
-        versionName = "1.5"
+        versionCode = 8
+        versionName = "1.5.1"
+    }
+
+    androidResources {
+        // Only the app's own languages (the list in res/xml/locales_config.xml). The libraries bring
+        // texts in about 80 more: they took a third of the download, and with them in the APK a phone
+        // set to, say, Italian first and German second counted Italian as supported and showed the
+        // app in English instead of German.
+        localeFilters += listOf("en", "ar", "de", "es", "fa", "fr", "pl", "ru", "tr", "uk", "vi")
     }
 
     compileOptions {
@@ -116,6 +124,8 @@ android {
     packaging {
         // Compressed dex, so the download stays small.
         dex { useLegacyPackaging = true }
+        // Read by kotlin-reflect only, which is not in the app.
+        resources { excludes += "/kotlin/**.kotlin_builtins" }
     }
 
     dependenciesInfo {

@@ -1,6 +1,7 @@
 package app.pfandcounter;
 
 import java.nio.file.Path;
+import java.text.Bidi;
 import java.util.List;
 import java.util.Map;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -12,6 +13,7 @@ public class RulesTest {
 
     public static void main(String[] args) throws Exception {
         hints();
+        notDrinks();
         texts();
         codes();
         System.out.println("ALL TESTS PASSED");
@@ -24,7 +26,51 @@ public class RulesTest {
                 List.of("en:beverages"), List.of(pack), List.of(label));
     }
 
+    /** Tags as Open Food Facts files the products (25.12.2026): what may carry deposit is asked about. */
+    private static void notDrinks() {
+        for (List<String> drink : List.of(
+                List.of("en:meals", "en:meal-replacements"),
+                List.of("en:meals", "en:meal-replacements", "de:trinkmahlzeit"),
+                List.of("en:meals", "en:pflanzliche trinkmahlzeit"),
+                List.of("en:snacks", "en:confectioneries", "de:milchmixgetränke"),
+                List.of("en:cocoa-and-its-products", "de:kakaohaltiges-milchgetränk"),
+                List.of("en:snacks", "en:beverages"))) {
+            check(!DrinkCheck.isClearlyNotADrink(drink), "asked about: " + drink);
+        }
+        for (List<String> food : List.of(
+                List.of("en:snacks", "en:salty-snacks", "en:crisps"),
+                List.of("en:condiments", "en:sauces", "en:ketchup"),
+                List.of("en:plant-based-foods-and-beverages", "en:plant-based-foods"),
+                List.of("en:plant-based-foods", "en:Pflanzliche Lebensmittel und Getränke"),
+                List.of("en:meals", "en:meal-replacements", "en:snacks", "en:protein-bars"),
+                List.of("en:meals", "en:meal-replacements", "en:protein-powders"),
+                List.of("en:meals", "en:meal-replacements", "de:proteinriegel"),
+                List.of("en:meals", "en:meal-replacements", "en:snacks"))) {
+            check(DrinkCheck.isClearlyNotADrink(food), "no drink: " + food);
+        }
+    }
+
+    private static int[] named(String name, List<String> categories, List<String> pack) {
+        Map<String, int[]> index = MakerHint.index(Map.of(
+                "4100000070013", 25, "4100000070020", 25, "4100000070037", 25));
+        return MakerHint.hint(CODE, index, name, "0.5 l", categories, pack, List.of());
+    }
+
     private static void hints() {
+        // Goods to make a drink from say so in the name; wine in glass stays out whatever its cap (25.12.2026).
+        for (String dry : List.of("Kaffee Bohnen", "Espresso Ganze Bohne", "Kaffeepads", "Coffee Pad decaf",
+                "Ingwer-Zitrone Teebeutel", "Kräutertee, 20 Beutel", "Löslicher Kaffee", "Röstkaffee gemahlen",
+                "Lungo Kapseln", "Instant-Getränk", "Getränkepulver", "Coffee Beans")) {
+            check(named(dry, List.of("en:beverages"), List.of("en:pet")) == null, dry);
+        }
+        for (String drink : List.of("Beutelsbacher Apfelsaft", "Padua Limonade", "Eiskaffee", "Beanie Cola")) {
+            check(named(drink, List.of("en:beverages"), List.of("en:pet"))[0] == 25, drink);
+        }
+        List<String> wine = List.of("en:beverages", "en:wines", "en:white-wines");
+        check(named("Riesling", wine, List.of("en:glass", "en:aluminium", "en:bottle", "en:lid")) == null, "screw cap");
+        check(named("Riesling", wine, List.of("en:glass", "en:plastic", "en:bottle", "en:cork")) == null, "plastic cork");
+        check(named("Riesling", wine, List.of("en:can", "en:aluminium"))[0] == 25, "wine in a can");
+
         // A unanimous prefix must never override an explicit statement (C-018).
         for (String pack : List.of("en:glass", "en:can", "en:pet", "en:glass en:pet", "en:bottle")) {
             for (int cents : new int[]{8, 15, 25}) {
@@ -56,6 +102,13 @@ public class RulesTest {
                 String text = strings.item(i).getTextContent();
                 if (key.equals("g_d_can")) range = text.matches(".*0[.,]1\\D+3.*");
                 if (key.equals("type_code_length")) lengths = text.matches(".*8\\D+12\\D+13\\D+14.*");
+                // A line that starts with a German product name still runs from right to left there,
+                // or its arrow points back at the old amount (26.12.2026).
+                if (suffix.matches("-ar|-fa") && key.matches("backup_override|backup_example")) {
+                    String line = String.format(text.replace("\\u200F", "\u200F").replace("\\u2068", "\u2068")
+                            .replace("\\u2069", "\u2069"), "Limonade", "0,15€", "0,25€");
+                    check(!new Bidi(line, Bidi.DIRECTION_DEFAULT_RIGHT_TO_LEFT).baseIsLeftToRight(), xml + " " + key);
+                }
             }
             check(range && lengths, xml.toString());
         }

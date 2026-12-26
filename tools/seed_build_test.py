@@ -65,6 +65,15 @@ class SeedBuildTest(unittest.TestCase):
         self.assertEqual(rows.keys(), sources.keys())
         return rows, sources
 
+    def test_signs_of_a_web_page(self):
+        """The same cases as in ProductNameTest: "&quot;" is a quotation mark, before the cut."""
+        plain = self.seed.plain
+        self.assertEqual(plain("Lemonade &quot;Lemon&#34; &amp; Lime&#039;s"), 'Lemonade "Lemon" & Lime\'s')
+        self.assertEqual(plain("A &amp;quot; B"), "A &quot; B")
+        self.assertEqual(plain("Rock&Rye, R&D; &unknown; &#55357; &#7;"), "Rock&Rye, R&D; &unknown;    ")
+        name = self.seed.name_of({"brands": "Brand", "product_name": "Green tea &quot;Blueberry and lavender&quot;"})
+        self.assertEqual(name, 'Brand Green tea "Blueberry and lavender"')
+
     def test_veto_and_negation(self):
         # A veto must survive every fallback, even a second record for the same code (C-019).
         seed = self.seed
@@ -88,6 +97,37 @@ class SeedBuildTest(unittest.TestCase):
         self.assertEqual(["statement"], sources[code(4)])
         self.assertEqual(["statement"], sources[code(5)])
         self.assertEqual(["can"], sources[code(7)])
+
+    def test_cartons_cups_and_minis(self):
+        # Records as in the export (26.12.2026): what is neither bottle nor can gets no amount, not
+        # even from the maker's plastic bottles beside it.
+        def of(n, *parts, tags=(), label="", quantity="1 l", categories=("en:beverages",)):
+            return dict(drink(n, label), quantity=quantity, categories_tags=list(categories), packaging_tags=list(tags),
+                        packagings=[dict(zip(("shape", "material"), p.split("/"), strict=True)) for p in parts])
+        bottles = [of(n, "en:bottle/en:pet-1-polyethylene-terephthalate", label="Einweg") for n in (1, 2, 3)]
+        juice = ("en:beverages", "en:juices-and-nectars")
+        self.inputs(bottles + [
+            of(4, "en:brick/en:tetra-pak", "en:lid/en:plastic"),
+            of(5, "en:lid/en:plastic", "en:unknown/xx:elopak"),
+            of(6, "/en:plastic", "/en:paper", "/en:aluminium"),
+            of(7, "/en:sig", "/en:plastic", tags=["en:plastic", "de:sig-combibloc"], quantity="1.5 l"),
+            of(8, "en:pot/en:plastic", "en:lid/en:aluminium", tags=["en:plastic", "en:pot"], quantity="0.5 l"),
+            of(18, "en:drink-can/en:tetra-prisma-aseptic", tags=["en:tetra-pak"], quantity="330 ml"),
+            dict(of(19, tags=["fr:einwegglasflasche"], categories=juice), packaging="Einwegglasflasche"),
+            of(9, "/en:pp-5-polypropylene", "/en:aluminium", quantity="250 ml"),
+            of(10, "en:bottle/en:glass", tags=["de:einweg-flasche"], categories=juice),
+            of(11, "en:can/en:metal", "en:bottle/en:brown-glass", quantity="240 ml (12 x 20 ml)"),
+            of(12, "en:brick/en:tetra-pak", label="Einweg"),
+            # and what still is one:
+            of(13, "en:bottle/en:plastic", "en:label/en:paper"),
+            of(14, "/en:metal", "/en:aluminium", "/en:recyclable-metals", quantity="330 ml"),
+            of(15, "en:drink-can/en:aluminium", "en:sleeve/en:cardboard", quantity="330 ml", categories=juice),
+            of(16, "en:bottle/en:plastic", label="Einweg", categories=juice),
+            of(17, "en:can/en:aluminium", quantity="6 x 330 ml"),
+            of(20, "/en:pet-1-polyethylene-terephthalate", "/en:paper", label="Einweg")])
+        rows, sources = self.build()
+        self.assertEqual({code(n): ["25", "Drink"] for n in (1, 2, 3, 13, 14, 15, 16, 17, 20)}, rows)
+        self.assertEqual(["maker"], sources[code(13)])
 
     def test_distinct_codes(self):
         # Duplicate rows and spelling variants must not manufacture a quorum (C-020).

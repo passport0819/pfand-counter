@@ -76,6 +76,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     /** Null unless this build carries one, see ExtraSource. */
     private ExtraSource extra;
     private final Set<String> extraAsked = new HashSet<String>();
+    /** The extra source has not answered within EXTRA_WAIT_MS; not asked again until it does. */
+    private boolean extraStuck;
+    private static final int EXTRA_WAIT_MS = 6000;
     private final ExecutorService extraPool = Executors.newSingleThreadExecutor();
 
     private TextView totalView;
@@ -112,8 +115,13 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             new ActivityResultContracts.CreateDocument(LearnedBackup.MIME), this::saveLearnedTo);
     private final ActivityResultLauncher<String[]> backupLoad = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), this::loadLearnedFrom);
-    /** A file read while the screen was not in front yet: its preview opens in onResume. */
-    private java.util.Map<String, DepositRules.Rule> backupPending;
+    /**
+     * A file read while no screen was in front: its preview opens in the next onResume, whichever
+     * screen that is. The one that asked may have been rebuilt meanwhile (dark mode).
+     */
+    private static java.util.Map<String, DepositRules.Rule> backupPending;
+    /** The screen last in front; the current one when a rebuilt one's file arrives. */
+    private static java.lang.ref.WeakReference<MainActivity> front = new java.lang.ref.WeakReference<>(null);
     /**
      * The file picker for the history closed (the page itself closed when the picker came up):
      * onResume opens the history page again instead of leaving the user on the main screen.
@@ -124,6 +132,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             new ActivityResultContracts.CreateDocument("text/csv"), this::saveHistoryCsvTo);
     private final ActivityResultLauncher<String> historyPdf = registerForActivityResult(
             new ActivityResultContracts.CreateDocument("application/pdf"), this::saveHistoryPdfTo);
+
+    /** When another app (file picker, browser, share sheet) was last asked for (uptimeMillis). */
+    private long outsideAt;
 
     AlertDialog openDialog;
 
@@ -156,8 +167,12 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         // follow the wallpaper too (values-v34). On 12 and 13 they would recolour only the
         // Material parts and leave the rest green, so those keep the app's green (F-001, 19.11.2026).
         if (android.os.Build.VERSION.SDK_INT >= 34) DynamicColors.applyToActivityIfAvailable(this);
-        // The black design lies over the wallpaper colours: pure black instead of their dark grey.
-        if (isBlack(this)) getTheme().applyStyle(R.style.ThemeOverlay_Pfand_Black, true);
+        // The black design lies over the wallpaper colours: pure black instead of their dark grey. Only
+        // over the dark ones: on a light screen it would be dark letters on black (see designBack).
+        if (isBlack(this) && isNight(getResources().getConfiguration())) {
+            getTheme().applyStyle(R.style.ThemeOverlay_Pfand_Black, true);
+        }
+        designBack();
         setContentView(R.layout.main);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -174,18 +189,21 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             }
         });
         session = CountSession.load(store);
-        renameBuiltInLines();
+        // Used after the first frame (renameBuiltInLines), by the first count and the first look-up:
+        // made meanwhile.
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            nameVersion(app);
+            standIns(app);
+        }, "stand-ins").start();
         stats = Stats.load(store);
         savedTotal = stats.totalCents();
         history = History.load(store);
+        // The app ended in the middle of a reset or of its undo: the list is there, so that reset is
+        // over. Its leftover would come back later as "Undo reset", on top of what was counted since.
+        resetEnds = !session.isEmpty() && store.exists(UNDO_FILE);
         lookup = new ProductLookup();
         names = new SavedNames(store);
-        fixDoubledQuantities();
-        try {   // the User-Agent names the real version (F-029, 19.11.2026)
-            ProductLookup.version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException ignored) {
-            // keeps the version written in ProductLookup
-        }
         ProductLookup.setPhoneOnly(phoneOnly());
         extra = ExtraSource.Loader.load();
         addon = Addon.Loader.load();
@@ -310,11 +328,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         // The media volume, which the volume keys set in the app: the sounds are switched on by hand,
         // and on the notification volume a silenced phone swallowed them (the user's choice, 21.12.2026).
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        try {
-            tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 70);
-        } catch (RuntimeException ignored) {
-            tone = null; // some devices refuse a tone generator; the app works without the beep
-        }
+        sounds = soundsOn();
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
         refresh();
@@ -324,14 +338,25 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         if (state == null) takeShortcut(getIntent());
         listView.post(new Runnable() {   // after the first frame, the camera comes first
             @Override public void run() {
-                AppShortcuts.publish(MainActivity.this);
+                if (isDestroyed()) return;
+                boolean repaired = repairNames();
+                if (renameBuiltInLines() || repaired) refresh();
+                if (sounds) tone();
+                // Three requests to the system, while the camera is just opening: off this thread.
+                new Thread(() -> AppShortcuts.publish(MainActivity.this), "shortcuts").start();
             }
         });
-        if (state == null && !store.exists(HOWTO_FILE) && !store.exists("current.json")) {
+        // By content, not by a missing current.json: leaving the app once wrote that file, and a first
+        // start that ended at the notice before it lost the guide for good. Also in a screen that was
+        // rebuilt (dark mode) before the guide came up; showHowTo writes its file when it opens.
+        if (!store.exists(HOWTO_FILE) && session.isEmpty() && stats.isEmpty()) {
             howToPending = true; // shown once the camera question is out of the way, see onResume
-        } else if (state != null && state.getBoolean("reopen_settings")) {
+        }
+        if (state != null && state.getBoolean("reopen_settings")) {
+            reopenSettings = true; // until they are open: from Light to Black the screen is rebuilt twice
             openLater(new Runnable() {
                 @Override public void run() {
+                    reopenSettings = false;
                     showSettings();
                 }
             });
@@ -436,6 +461,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         StartTiming.resumed();
         resumed = true;
         leaving = false;
+        front = new java.lang.ref.WeakReference<>(this);
         if (backupPending != null) {
             final java.util.Map<String, DepositRules.Rule> file = backupPending;
             backupPending = null;
@@ -478,16 +504,38 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         resumed = false;
         leaving = true;
         if (checking != null) {
-            checking = null; // the late answer is dropped; the next scan asks afresh
-            checkTicket++;
-            resetHint.run();
+            dropCheck();
             scanner.setPaused(false);
         }
         saveCount(); // written only when it changed since the last save (F-029)
+        rules.saveIfNeeded();
+        names.saveIfNeeded();
         scanner.stop();
+        leftOpen = openDialog;
         if (openDialog != null && openDialog.isShowing()) openDialog.dismiss();
         openDialog = null;
+        // Left before Settings came back: a rebuild hours later (dark mode) must not open them.
+        if (!isChangingConfigurations()) reopenSettings = false;
         super.onPause();
+    }
+
+    /** The barcode being looked up is let go: its late answer is dropped, the next scan asks afresh. */
+    private void dropCheck() {
+        checking = null; // the late answer is dropped
+        checkTicket++;
+        resetHint.run();
+    }
+
+    /**
+     * The window that was open when the app was left. Its dismiss listener runs only later, and when
+     * the screen comes straight back (the Quick Settings tile over the app) after onResume: the page
+     * it leads back to then opened over the camera.
+     */
+    private DialogInterface leftOpen;
+
+    /** Closing `d` leads back to the page it came from, unless the app was left. */
+    private void backTo(DialogInterface d, Runnable page) {
+        if (d != leftOpen && !isFinishing() && !isDestroyed()) openLater(page);
     }
 
     /** Left before the crate window came: a later return from the recent apps must not open it. */
@@ -503,20 +551,20 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             deviceStore().delete(CAMERA_DENIED_FILE);
             cameraBack();
             scanner.start();
+        } else if (results.length == 0) {
+            cameraMissing(); // a second tap while the question is on its way: the real answer follows
         } else {
             boolean fromNotice = askedFromNotice;
             askedFromNotice = false;
-            if (results.length > 0) {
-                // A "No" this fast came from the system, not from a person: it showed no question.
-                boolean noQuestion = fromNotice
-                        && android.os.SystemClock.uptimeMillis() - cameraAskedAt < NO_QUESTION_MS;
-                // A second "Don't allow" is final: the system then shows no question any more
-                // (and no rationale). From then on only the phone's settings can allow it.
-                boolean noMoreQuestions = noQuestion || (cameraDenied() != null
-                        && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA));
-                deviceStore().write(CAMERA_DENIED_FILE, noMoreQuestions ? CAMERA_BLOCKED : "denied");
-                if (noQuestion) openAppSettings();
-            }
+            // A "No" this fast came from the system, not from a person: it showed no question.
+            boolean noQuestion = fromNotice
+                    && android.os.SystemClock.uptimeMillis() - cameraAskedAt < NO_QUESTION_MS;
+            // A second "Don't allow" is final: the system then shows no question any more
+            // (and no rationale). From then on only the phone's settings can allow it.
+            boolean noMoreQuestions = noQuestion || (cameraDenied() != null
+                    && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA));
+            deviceStore().write(CAMERA_DENIED_FILE, noMoreQuestions ? CAMERA_BLOCKED : "denied");
+            if (noQuestion) openAppSettings();
             cameraMissing(); // the first-start notes follow in onResume, which comes next
         }
     }
@@ -623,6 +671,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
 
     /** Set once the user has ticked that the app can make mistakes; until then the notice comes back. */
     private static final String DISCLAIMER_FILE = "mistakes.understood";
+    /** Ticked in this run: with full storage the file cannot say so, and the notice came back for ever. */
+    private static boolean understoodNow;
 
     /**
      * What a first start shows, one after the other and only once the camera question is answered
@@ -632,7 +682,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         openLater(new Runnable() {
             @Override public void run() {
                 if (openDialog != null && openDialog.isShowing()) return;
-                if (!store.exists(DISCLAIMER_FILE)) {
+                if (!understoodNow && !store.exists(DISCLAIMER_FILE)) {
                     showDisclaimer();
                 } else if (howToPending) {
                     howToPending = false;
@@ -663,6 +713,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 .setCancelable(false)
                 .setPositiveButton(R.string.disclaimer_ok, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
+                        understoodNow = true;
                         store.write(DISCLAIMER_FILE, "1");
                         firstStartNotesLater();
                     }
@@ -691,7 +742,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     /** A barcode from the camera (or the test way in, which stands in for it). */
     @Override public void onCode(String code) {
         // Read just as the app was left, or behind a window open or about to open: not counted unseen (F-005).
-        if (!mayShow() || windowOpen() || opening > 0 || crateAsked) {
+        // Nor while another barcode is being looked up (a window closed meanwhile starts the camera
+        // again): an unknown one took the first one's place, and that bottle was never asked about.
+        if (!mayShow() || windowOpen() || opening > 0 || crateAsked || checking != null) {
             scanner.forgetLastCode(); // the same bottle can be read again on return
             return;
         }
@@ -725,7 +778,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         // A name the user gave (or learned before) wins over whatever the online lookup says.
         if (rules.isLearned(code) && hasName(rule.name)) {
             // Still a use of its saved name, so the least recently used go first, not the ones
-            // scanned every week (19.11.2026, F-019); written at most every TOUCH_SAVE_MS.
+            // scanned every week (19.11.2026, F-019); written when the app is left.
             names.touch(code);
             add(code, rule.name, rule.cents, 1, rule.crate, origin, fromCamera);
             return;
@@ -753,24 +806,35 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         return name != null && !name.trim().isEmpty() && !isPlaceholder(name) && !isCrateStandIn(name);
     }
 
-    /** "Unknown product" and "Crate" in every language the app speaks; filled on first use. */
-    private static Set<String> placeholders, crateNames;
+    /** "Unknown product" and "Crate" in every language the app speaks; see standIns. */
+    private static volatile Set<String> placeholders, crateNames;
 
     private boolean isPlaceholder(String name) {
-        if (placeholders == null) placeholders = inEveryLanguage(R.string.unknown_product);
+        standIns(this);
         return name != null && placeholders.contains(name.trim());
     }
 
     private boolean isCrateStandIn(String name) {
-        if (crateNames == null) crateNames = inEveryLanguage(R.string.crate_name);
+        standIns(this);
         return name != null && crateNames.contains(name.trim());
     }
 
-    private Set<String> inEveryLanguage(int id) {
-        Set<String> all = new HashSet<String>();
-        all.add(getString(id));
-        for (String tag : LANGUAGES) all.add(inLanguage(this, tag).getString(id));
-        return all;
+    /** Fills both sets once per run, in one pass: each language needs resources of its own. Any thread. */
+    private static void standIns(Context ctx) {
+        if (crateNames != null) return;
+        synchronized (MainActivity.class) {
+            if (crateNames != null) return;
+            Set<String> unknown = new HashSet<String>(), crates = new HashSet<String>();
+            unknown.add(ctx.getString(R.string.unknown_product));
+            crates.add(ctx.getString(R.string.crate_name));
+            for (String tag : LANGUAGES) {
+                Context c = inLanguage(ctx, tag);
+                unknown.add(c.getString(R.string.unknown_product));
+                crates.add(c.getString(R.string.crate_name));
+            }
+            placeholders = unknown;
+            crateNames = crates; // last: whoever sees it sees both
+        }
     }
 
     /** What a line or learned entry without a name of its own is called today. */
@@ -872,6 +936,10 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
 
     /** Switches check only mode on or off; the banner shows it and one tap on it ends it. */
     private void setCheckOnly(boolean on) {
+        if (on && checking != null) {   // asked before the switch: it would still count
+            dropCheck();
+            if (!windowOpen()) scanner.setPaused(false);
+        }
         checkOnly = on;
         checkBanner.setVisibility(on ? View.VISIBLE : View.GONE);
         if (!on) Toast.makeText(this, R.string.check_off, Toast.LENGTH_SHORT).show();
@@ -921,7 +989,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
                         scanner.setPaused(false);
-                        scanner.forgetLastCode();
+                        scanner.counted(code); // still in view it opened this window again at once
                     }
                 });
         if (rule == null) {   // a look-up in the browser changes nothing in the app
@@ -964,7 +1032,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         if (openDialog != null && openDialog.isShowing()) return;
         if (code.equals(checking)) return;
         // "Only on this phone": the extra source is not asked either (18.11.2026).
-        if (extra != null && !ProductLookup.phoneOnly() && !extraAsked.contains(code) && !rules.mustAsk(code)) {
+        if (extra != null && !extraStuck && !ProductLookup.phoneOnly() && !extraAsked.contains(code)
+                && !rules.mustAsk(code)) {
             askExtraFirst(code, fromCamera);
             return;
         }
@@ -989,22 +1058,37 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         final Runnable giveUp = new Runnable() {
             @Override public void run() {
                 if (ticket != checkTicket || !code.equals(checking)) return;
-                checking = null;
-                resetHint.run(); // the camera notice stays up while the camera is not allowed
-                feedback(UNKNOWN);
-                askAboutNewCode(code, fromCamera);
+                // Mostly without an answer; one that comes while a window keeps the question waiting is used.
+                checked(ticket, () -> decide(code, lookup.cachedInfo(code), fromCamera));
             }
         };
         hintView.postDelayed(giveUp, CHECK_WAIT_MS);
+        rules.prepareMakerHint();
         lookup.lookupInfo(code, new ProductLookup.InfoCallback() {
             @Override public void onInfo(String forCode, ProductLookup.Info info) {
                 if (ticket != checkTicket || !code.equals(checking)) return; // gave up waiting, or the app was left
-                checking = null;
                 hintView.removeCallbacks(giveUp);
-                resetHint.run();
-                decide(code, info, fromCamera);
+                checked(ticket, () -> decide(code, info, fromCamera));
             }
         });
+    }
+
+    /**
+     * The check of `ticket` is over, `next` goes on from there: at once, or as soon as the window is
+     * closed that the user opened while "Checking" showed. The question used to be dropped behind
+     * it, and the bottle was missing without a word. Until then the check counts as running, so no
+     * other read comes in between; leaving the app ends it (dropCheck).
+     */
+    private void checked(final int ticket, final Runnable next) {
+        if (ticket != checkTicket) return;
+        if (windowOpen() || opening > 0) {
+            hintView.postDelayed(() -> checked(ticket, next), 200);
+            return;
+        }
+        checking = null;
+        checkTicket++;
+        resetHint.run(); // the camera notice stays up while the camera is not allowed
+        next.run();
     }
 
     /**
@@ -1020,39 +1104,60 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         hintView.removeCallbacks(resetHint);
         hintView.setText(R.string.checking);
         speak(getString(R.string.checking));
+        // Its own time limits do not cover everything (a name look-up without an answer has none):
+        // the camera must not wait for it longer than this.
+        final Runnable giveUp = new Runnable() {
+            @Override public void run() {
+                if (ticket != checkTicket || !code.equals(checking)) return;
+                extraStuck = true;
+                extraAsked.add(code);
+                checked(ticket, () -> checkThenAsk(code, fromCamera));
+            }
+        };
+        hintView.postDelayed(giveUp, EXTRA_WAIT_MS);
+        // Needed whatever the source says, for the name or for the question: asked at the same time.
+        // The answer waits in the cache, or whoever asks next joins the request (26.12.2026).
+        if (names.needsLookup(code)) lookup.lookup(code, (forCode, name) -> { });
         extraPool.execute(new Runnable() {
             @Override public void run() {
                 ExtraSource.Answer a = null;
+                final boolean asked = !ProductLookup.phoneOnly(); // may be on by now
                 try {
-                    a = extra.ask(code);
+                    if (asked) a = extra.ask(code);
                 } catch (Exception | StackOverflowError e) {
                     android.util.Log.w(Store.TAG, Store.failure("extra source failed", e));
                 }
                 final ExtraSource.Answer answer = a;
                 listView.post(new Runnable() {
                     @Override public void run() {
-                        extraAsked.add(code);
-                        if (ticket != checkTicket || !code.equals(checking)) return; // the app was left meanwhile
-                        checking = null;
+                        extraStuck = false;
+                        hintView.removeCallbacks(giveUp);
+                        boolean stale = ticket != checkTicket || !code.equals(checking);
+                        // An answer nobody waited for any more (the app was left) may be asked for again.
+                        if (asked && (!stale || answer == null)) extraAsked.add(code);
+                        if (stale) return;
                         if (answer != null && (answer.cents == DepositRules.REUSABLE_SMALL
                                 || answer.cents == DepositRules.REUSABLE || answer.cents == DepositRules.SINGLE_USE)) {
                             android.util.Log.i(Store.TAG, "extra source: " + answer.cents + " cents");
-                            resetHint.run();
+                            dropCheck();
+                            if (windowOpen() || opening > 0) countedBehind = code;
                             // A window opened meanwhile keeps the camera off until it closes (21.12.2026).
                             if (!windowOpen()) scanner.setPaused(false);
                             // A lesson from the extra source is undone like one from the question:
                             // the code stays in extraAsked, so the next scan asks the person (F-012, 19.11.2026).
                             LastCount.Learned was = lessonBefore(code);
-                            rules.learn(code, answer.cents, nameToLearn(answer.name), false,
-                                    DepositRules.ORIGIN_SOURCE);
-                            add(code, hasName(answer.name) ? answer.name : null, answer.cents, 1, false,
+                            // Learned with the name, which from then on wins: not over one the user typed.
+                            SavedNames.Entry own = names.get(code);
+                            String name = own != null && own.typed ? own.name : answer.name;
+                            rules.learn(code, answer.cents, nameToLearn(name), false, DepositRules.ORIGIN_SOURCE);
+                            add(code, hasName(name) ? name : null, answer.cents, 1, false,
                                     CountSession.LEARNED, fromCamera);
+                            scanner.counted(code); // it is known now: still in view it would count again at once
                             lessonWithCount(was);
                             fetchNameLater(code);
                         } else {
                             android.util.Log.i(Store.TAG, "extra source: no answer");
-                            resetHint.run(); // stays only when a window opened meanwhile keeps the next step from coming
-                            checkThenAsk(code, fromCamera);
+                            checked(ticket, () -> checkThenAsk(code, fromCamera));
                         }
                     }
                 });
@@ -1108,7 +1213,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
                         scanner.setPaused(false);
-                        scanner.forgetLastCode();
+                        scanner.counted(code); // still in view it opened this window again at once
                     }
                 })
                 .create();
@@ -1125,6 +1230,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         final TextView nameView = (TextView) content.findViewById(R.id.dlg_name);
         final EditText ownName = (EditText) content.findViewById(R.id.dlg_name_edit);
         final View ownNameBox = content.findViewById(R.id.dlg_name_box);
+        // Two buttons under two fingers, or a double tap: the first one counts.
+        final boolean[] tapped = {false};
+        final boolean[] answered = {false};
         ((TextView) content.findViewById(R.id.dlg_code)).setText(code);
         wireBarcodeLinks(content, code);
         // Taught before under a name of the user's own: offer it again for correcting.
@@ -1169,10 +1277,20 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
                         scanner.setPaused(false);
-                        scanner.forgetLastCode();
+                        // Answered: the bottle still in front of the lens is that count, not a new one.
+                        if (answered[0]) scanner.counted(code);
+                        else scanner.forgetLastCode();
                     }
                 })
                 .create();
+        // Only what the user could see and changed is a name of the user's own: the field is hidden
+        // while a saved name stands above it, and holds the learned name for correcting.
+        final java.util.function.Supplier<String> ownText = () -> {
+            if (ownNameBox.getVisibility() != View.VISIBLE) return "";
+            String typed = SavedNames.cutName(ownName.getText().toString());
+            if (!typed.isEmpty() && (before == null || !typed.equals(before.name))) names.remember(code, typed, true);
+            return typed;
+        };
 
         View.OnClickListener choose = new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -1180,11 +1298,13 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                         : v.getId() == R.id.dlg_15 ? DepositRules.REUSABLE
                         : v.getId() == R.id.dlg_25 ? DepositRules.SINGLE_USE
                         : DepositRules.NONE;
+                if (tapped[0]) return;
+                tapped[0] = true;
+                answered[0] = true;
                 String name = nameView.getText().toString();
-                String typed = ownName.getText().toString().trim();
+                String typed = ownText.get();
                 if (!typed.isEmpty()) {
                     name = typed;
-                    names.remember(code, typed, true);
                 } else if (name.equals(getString(R.string.looking_up)) || name.equals(getString(R.string.no_name))) {
                     name = getString(R.string.unknown_product);
                 }
@@ -1211,11 +1331,13 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         crateChoice.setEnabled(crateCents > 0);
         crateChoice.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                if (tapped[0]) return;
+                tapped[0] = true;
+                answered[0] = true;
                 String name = nameView.getText().toString();
-                String typed = ownName.getText().toString().trim();
+                String typed = ownText.get();
                 if (!typed.isEmpty()) {
                     name = typed;
-                    names.remember(code, typed, true);
                 } else if (name.equals(getString(R.string.looking_up)) || name.equals(getString(R.string.no_name))) {
                     name = null; // add() shows "Crate" in today's language; the lookup may still name it
                 }
@@ -1243,11 +1365,14 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             use.setVisibility(View.VISIBLE);
             use.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
+                    if (tapped[0]) return;
+                    tapped[0] = true;
                     if (openDialog != null) openDialog.dismiss();
                     openLater(new Runnable() {
                         @Override public void run() {
                             // The neighbour of a typed barcode was chosen by hand as well (18.11.2026).
                             countCode(near, fromCamera);
+                            scanner.counted(near);
                         }
                     });
                 }
@@ -1272,6 +1397,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         });
         content.findViewById(R.id.dlg_help).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                scrollToTop(choices); // the questions take their place
                 choices.setVisibility(View.GONE);
                 guideHost.setVisibility(View.VISIBLE);
                 // A recognised dairy jar skips "what is it made of" (showJar sets the tag).
@@ -1290,6 +1416,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 @Override public void onInfo(String forCode, ProductLookup.Info info) {
                     if (isDestroyed()) return;
                     String name = names.rememberAnswer(code, info == null ? null : info.name);
+                    // Answered before the name came: the row and the learned entry still get it. Before
+                    // the look at the window, which is open for a moment longer after the tap on a button.
+                    if (name != null) nameArrived(code, name);
                     if (openDialog != dialog) return;
                     if (name != null) {
                         nameView.setText(name);
@@ -1301,10 +1430,15 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     addon.onProductInfo(dialog, content, code, info);
                 }
             });
-        } else {
+        } else if (known != null) { // with a saved name alone nothing was looked up
             showHints(content, code, known);
             addon.onProductInfo(dialog, content, code, known);
         }
+    }
+
+    /** The name to show for an online answer (null: without one): the saved name of the user's own goes first. */
+    String nameFor(String code, String answer) {
+        return names.rememberAnswer(code, answer);
     }
 
     /** "Copy barcode" and "Open on Open Food Facts" in the unknown-barcode window (FEAT-004). */
@@ -1437,7 +1571,29 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     }
 
     private static boolean isBlack(Context ctx) {
-        return String.valueOf(THEME_BLACK).equals(String.valueOf(new Store(ctx).read(THEME_FILE)).trim());
+        return savedTheme(ctx) == THEME_BLACK;
+    }
+
+    /** The design picked in Settings (index in THEME_MODES); 0, the system's, while there is none. */
+    private static int savedTheme(Context ctx) {
+        try {
+            int i = Integer.parseInt(String.valueOf(new Store(ctx).read(THEME_FILE)).trim());
+            return i >= 0 && i < THEME_MODES.length ? i : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /**
+     * From Android 12 on the system keeps the design, but a restored backup and an upgrade from an
+     * older Android bring only theme.txt: when the screen shows the other design, the saved one is
+     * handed to the system again, which then rebuilds the screen.
+     */
+    private void designBack() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return;
+        int i = savedTheme(this);
+        boolean dark = THEME_MODES[i] == UiModeManager.MODE_NIGHT_YES;
+        if (i > 0 && dark != isNight(getResources().getConfiguration())) setNightMode(this, i);
     }
 
     /**
@@ -1523,16 +1679,22 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         mapNote.setPadding(0, pad / 4, 0, 0);
         wrap.addView(mapNote);
 
-        final MaterialSwitch sounds = new MaterialSwitch(this);
-        sounds.setText(R.string.sound_switch);
-        sounds.setTextSize(16);
-        sounds.setChecked(soundsOn());
-        sounds.setPadding(0, pad / 2, 0, 0);
-        wrap.addView(sounds, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        final MaterialSwitch soundSwitch = new MaterialSwitch(this);
+        soundSwitch.setText(R.string.sound_switch);
+        soundSwitch.setTextSize(16);
+        soundSwitch.setChecked(sounds);
+        soundSwitch.setPadding(0, pad / 2, 0, 0);
+        wrap.addView(soundSwitch, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        sounds.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+        soundSwitch.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
-                store.write(SOUND_FILE, on ? "1" : "0");
+                saveFailShown = false; // as the switches below (C-003)
+                if (!store.write(SOUND_FILE, on ? "1" : "0")) {
+                    b.setChecked(!on);
+                    return;
+                }
+                sounds = on;
+                if (on) tone();
             }
         });
         TextView soundNote = new TextView(this);
@@ -1592,25 +1754,20 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         wrap.addView(historyNote);
 
         wrap.addView(heading(R.string.settings_theme));
-        int themeNow = 0;
-        try {
-            themeNow = Integer.parseInt(String.valueOf(store.read(THEME_FILE)).trim());
-        } catch (NumberFormatException ignored) {
-            // no choice yet: the system's
-        }
-        final LinearLayout themes = themeRow(this, themeNow >= 0 && themeNow < THEME_MODES.length ? themeNow : 0, new ThemePicked() {
-            @Override public void picked(int i) {
+        final LinearLayout themes = themeRow(this, savedTheme(this), new ThemePicked() {
+            @Override public boolean picked(int i) {
                 boolean wasBlack = isBlack(MainActivity.this);
-                store.write(THEME_FILE, String.valueOf(i));
-                // Settings open again only after a rebuild: a tap that changes nothing on screen
-                // (Light while the phone is light) left the flag set for a later one (F-029, 19.11.2026).
+                saveFailShown = false;
+                if (!store.write(THEME_FILE, String.valueOf(i))) return false;
+                // Settings open again after a rebuild. Whether one comes cannot be told here (from
+                // Android 12 on even Resources.getSystem() shows the app's design, not the phone's), so
+                // the flag is always set; closing the window by hand clears it (F-029, W F-007).
+                reopenSettings = true;
                 boolean nightNow = isNight(getResources().getConfiguration());
                 boolean nightThen = THEME_MODES[i] == UiModeManager.MODE_NIGHT_YES
                         || (THEME_MODES[i] == UiModeManager.MODE_NIGHT_AUTO
                             && isNight(android.content.res.Resources.getSystem().getConfiguration()))
                         || i == THEME_BLACK;
-                boolean rebuilt = nightNow != nightThen || wasBlack != (i == THEME_BLACK);
-                reopenSettings = rebuilt;
                 setNightMode(MainActivity.this, i);
                 // Dark and black are both night to the system, so it rebuilds nothing between them.
                 // Where the night mode changes too, the system's own rebuild is merged with this one.
@@ -1618,6 +1775,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 // there is left out (F-002, 19.11.2026).
                 if (wasBlack != (i == THEME_BLACK)
                         && (android.os.Build.VERSION.SDK_INT >= 31 || nightNow == nightThen)) recreate();
+                return true;
             }
         });
         wrap.addView(themes);
@@ -1651,8 +1809,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         wrap.addView(langBox);
 
         // Everything but English and German came from a machine translation.
-        String shown = getResources().getConfiguration().getLocales().get(0).getLanguage();
-        if (!shown.equals("en") && !shown.equals("de")) {
+        String shown = shownLanguage();
+        if (!shown.startsWith("en") && !shown.startsWith("de")) {
             TextView note = new TextView(this);
             note.setText(R.string.machine_translated);
             note.setTextColor(getColor(R.color.text_dim));
@@ -1871,7 +2029,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             body.setText(card[2]);
             body.setTextColor(getColor(R.color.text_dim));
             body.setTextSize(13);
-            android.text.util.Linkify.addLinks(body, android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.EMAIL_ADDRESSES);
+            addLinks(body);
             words.addView(body);
             row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1884,7 +2042,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         rules.setTextColor(getColor(R.color.accent));
         rules.setTextSize(13);
         rules.setPadding(0, (int) (4 * density), 0, (int) (8 * density));
-        android.text.util.Linkify.addLinks(rules, android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.EMAIL_ADDRESSES);
+        addLinks(rules);
         wrap.addView(rules);
 
         ScrollView scroll = new ScrollView(this);
@@ -1897,12 +2055,27 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
                         scanner.setPaused(false);
-                        if (back != null) openLater(back);
+                        if (back != null) backTo(d, back);
                     }
                 })
                 .create();
         openDialog = dialog;
         dialog.show();
+    }
+
+    /**
+     * Addresses in `text` become links. Linkify takes "PRIVACY.md" for one too (.md is Moldova) and
+     * makes it http://PRIVACY.md; every address of the app's own is written with https://.
+     */
+    private static void addLinks(TextView text) {
+        android.text.util.Linkify.addLinks(text,
+                android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.EMAIL_ADDRESSES);
+        if (!(text.getText() instanceof android.text.Spannable)) return;
+        android.text.Spannable linked = (android.text.Spannable) text.getText();
+        for (android.text.style.URLSpan link
+                : linked.getSpans(0, linked.length(), android.text.style.URLSpan.class)) {
+            if (link.getURL().startsWith("http://")) linked.removeSpan(link);
+        }
     }
 
     /**
@@ -2097,7 +2270,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     }
 
     private void launchHistoryFile(ActivityResultLauncher<String> picker, String ending) {
-        if (pageCheck != null) return;
+        if (pageCheck != null || tappedAgain()) return;
         try {
             picker.launch("pfand-counter-returns-" + java.time.LocalDate.now() + ending);
         } catch (android.content.ActivityNotFoundException e) {
@@ -2188,9 +2361,11 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         final List<String> codes = new ArrayList<String>();
         final List<DepositRules.Rule> learnedRules = new ArrayList<DepositRules.Rule>();
         for (Map.Entry<String, DepositRules.Rule> e : rules.learnedList().entrySet()) {
-            codes.add(0, e.getKey());
-            learnedRules.add(0, e.getValue());
+            codes.add(e.getKey());
+            learnedRules.add(e.getValue());
         }
+        Collections.reverse(codes);
+        Collections.reverse(learnedRules);
         String[] rows = new String[codes.size()];
         // Read aloud without the 13 digits, which stay on screen: name, amount and, as in the saved
         // names, whether the user typed the name (F-030, 19.11.2026).
@@ -2283,7 +2458,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onClick(DialogInterface d, int which) {
                         int cents = values[which];
                         boolean crate = which == 3;
-                        rules.learn(code, cents, nameToLearn(r.name), crate, DepositRules.ORIGIN_TAPPED);
+                        // The name as it is now: it may have arrived while these windows were open.
+                        DepositRules.Rule now = rules.isLearned(code) ? rules.lookup(code) : r;
+                        rules.learn(code, cents, nameToLearn(now.name), crate, DepositRules.ORIGIN_TAPPED);
                         lastCount.forget(); // the list changed: "Undo last" must not reach past it
                         linesFollow(code, cents, crate, false);
                         saveCount();
@@ -2317,13 +2494,15 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         boolean changed = false;
         for (CountSession.Line l : new ArrayList<CountSession.Line>(session.lines())) {
             if (!CountSession.sameCode(l.code, code)) continue;
-            if (onlyChanged && l.cents == cents && l.crate == crate) continue;
+            boolean same = cents != DepositRules.NONE && l.cents == cents && l.crate == crate;
+            if (onlyChanged && same) continue;
             changed = true;
-            countStats(l.bookings(), l.crate, l.cents, -1);
+            // The same again books nothing: pieces without a month would move to another one.
+            if (!same) countStats(l.bookings(), l.crate, l.cents, -1);
             if (cents == DepositRules.NONE) {
                 session.remove(l);
             } else {
-                countStats(l.bookings(), crate, cents, 1);
+                if (!same) countStats(l.bookings(), crate, cents, 1);
                 if (!hasName(l.name)) l.name = standIn(crate);
                 if (!session.setDeposit(l, cents, crate, MainActivity.this::hasName,
                         CountSession.LEARNED)) quantityLimit();
@@ -2397,7 +2576,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                                 if (which == 0) {
                                     openLater(new Runnable() {
                                         @Override public void run() {
-                                            renameCode(code, r.name, backToList);
+                                            // The name as it is now: it may have arrived meanwhile.
+                                            DepositRules.Rule now = rules.isLearned(code) ? rules.lookup(code) : r;
+                                            renameCode(code, now.name, backToList);
                                         }
                                     });
                                 } else if (which == 1) {
@@ -2674,6 +2855,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 } catch (Exception e) {
                     android.util.Log.w(Store.TAG, Store.failure("cannot read the backup file", e));
                     why = -1;
+                } catch (OutOfMemoryError e) { // another app's file of many small parts; its tree is gone again
+                    why = LearnedBackup.TOO_BIG;
                 }
                 final java.util.Map<String, DepositRules.Rule> got = file;
                 final int problem = why;
@@ -2687,7 +2870,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                         // Stand-ins ("Unknown product") are not names, as when the app learns one.
                         java.util.Map<String, DepositRules.Rule> clean =
                                 LearnedBackup.renamed(got, MainActivity.this::nameToLearn);
-                        if (mayShow()) previewWhenFree(clean);
+                        MainActivity screen = isDestroyed() ? front.get() : MainActivity.this;
+                        if (screen != null && screen.mayShow()) screen.previewWhenFree(clean);
                         else backupPending = clean;
                     }
                 });
@@ -2877,7 +3061,6 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         final EditText search = new com.google.android.material.textfield.TextInputEditText(this);
         search.setSingleLine(true);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_FILTER);
-        search.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         search.setText(query);
         final TextView empty = new TextView(this);
         empty.setTextColor(getColor(R.color.text_dim));
@@ -2885,6 +3068,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         final ListView list = new ListView(this);
         list.setDivider(null);
         final List<SavedNames.Entry> shown = new ArrayList<SavedNames.Entry>();
+        final java.text.DateFormat days = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM);
         final BaseAdapter rows = new BaseAdapter() {
             @Override public int getCount() {
                 return shown.size();
@@ -2899,7 +3083,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             }
 
             @Override public View getView(int position, View convertView, ViewGroup parent) {
-                return nameRow(convertView, shown.get(position));
+                return nameRow(convertView, shown.get(position), days);
             }
         };
         list.setAdapter(rows);
@@ -2972,7 +3156,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     }
 
     /** One saved name: the name, then barcode, day of last use, and "named by you" if typed. */
-    private View nameRow(View convertView, SavedNames.Entry e) {
+    private View nameRow(View convertView, SavedNames.Entry e, java.text.DateFormat days) {
         LinearLayout row = convertView instanceof LinearLayout ? (LinearLayout) convertView : null;
         float density = getResources().getDisplayMetrics().density;
         if (row == null) {
@@ -2995,7 +3179,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             row.addView(name);
             row.addView(sub);
         }
-        String day = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(e.used));
+        String day = days.format(new java.util.Date(e.used));
         String sub = e.code + " · " + day + (e.typed ? " · " + getString(R.string.names_typed) : "");
         ((TextView) row.findViewById(R.id.row_name)).setText(e.name);
         ((TextView) row.findViewById(R.id.row_sub)).setText(sub);
@@ -3042,7 +3226,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
                         scanner.setPaused(false);
-                        if (!chose[0] && !isFinishing() && !isDestroyed()) openLater(backToList);
+                        if (!chose[0]) backTo(d, backToList);
                     }
                 })
                 .create();
@@ -3071,7 +3255,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
                         scanner.setPaused(false);
-                        if (!isFinishing() && !isDestroyed()) openLater(new Runnable() {
+                        backTo(d, new Runnable() {
                             @Override public void run() {
                                 showNames(query);
                             }
@@ -3281,8 +3465,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         words.add(getString(R.string.settings_language));
         words.add(wordIn(Locale.GERMAN));
         words.add(wordIn(Locale.ENGLISH));
-        Locale phone = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0);
-        words.add(wordIn(phone));
+        // Not Resources.getSystem(): from Android 13 on it carries the app's own language too.
+        LocaleListCompat phone = androidx.core.app.LocaleManagerCompat.getSystemLocales(this);
+        if (!phone.isEmpty()) words.add(wordIn(phone.get(0)));
         return android.text.TextUtils.join(" · ", words);
     }
 
@@ -3305,6 +3490,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         super.onSaveInstanceState(out);
         out.putBoolean("reopen_settings", reopenSettings);
     }
+
+    /** The barcode the extra source counted behind the window that is open now, or null. */
+    private String countedBehind;
 
     /** Follow-up windows asked for and not open yet; a window that comes on its own lets them go first. */
     private int opening;
@@ -3543,7 +3731,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
                         scanner.setPaused(false);
-                        scanner.forgetLastCode();
+                        scanner.counted(code); // still in view it opened this window again at once
                     }
                 })
                 .create();
@@ -3572,13 +3760,17 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         });
     }
 
-    /** The list lines of `code` take `name`; a learned entry without a name of its own too. */
+    /**
+     * The list lines of `code` take `name`; a learned entry without a name of its own too, also when
+     * the line had the name before (from the saved names) or is gone. With a name of its own nothing changes.
+     */
     private void nameArrived(String code, String name) {
-        if (session.renameCode(code, name)) {
-            if (rules.isLearned(code)) {
-                DepositRules.Rule r = rules.lookup(code);
-                if (r != null && !hasName(r.name)) rules.learn(code, r.cents, nameToLearn(name), r.crate);
-            }
+        DepositRules.Rule r = rules.isLearned(code) ? rules.lookup(code) : null;
+        if (r != null && hasName(r.name)) return; // taught with a name: that one stays, on the row too
+        boolean row = session.renameCode(code, name);
+        // Not while "Undo last" waits to take a lesson back (lessonAfterSave): it must find it unchanged.
+        if (r != null && hasName(name) && lessonAfterSave == null) rules.learn(code, r.cents, nameToLearn(name), r.crate);
+        if (row) {
             saveCount();
             refresh();
         }
@@ -3611,8 +3803,11 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     }
                 })
                 .create();
+        final boolean[] answered = {false};
         DepositGuide guide = new DepositGuide(this, host, new DepositGuide.Listener() {
             @Override public void onChosen(int cents) {
+                if (answered[0]) return; // a second tap before the window is gone: one bottle
+                answered[0] = true;
                 if (cents == DepositRules.NONE) {
                     Toast.makeText(MainActivity.this, R.string.no_deposit_toast, Toast.LENGTH_SHORT).show();
                 } else {
@@ -3624,9 +3819,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 dialog.dismiss();
             }
         });
+        guide.start();
         openDialog = dialog;
         dialog.show();
-        guide.start();
     }
 
     private void addByHand(int cents) {
@@ -3691,9 +3886,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 dialog.dismiss();
             }
         });
+        picker.show(sampleError); // before the window is shown, or its field gets no keyboard (see showCrates)
         openDialog = dialog;
         dialog.show();
-        picker.show(sampleError);
     }
 
     /**
@@ -3701,7 +3896,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      * the language they were counted in. After a language change they get the new language's name,
      * unless the user renamed them: a name none of the app's languages would give is left alone.
      */
-    private void renameBuiltInLines() {
+    private boolean renameBuiltInLines() {
         List<Context> languages = null;
         boolean changed = false;
         for (CountSession.Line l : session.lines()) {
@@ -3722,7 +3917,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             }
             for (Context c : languages) {
                 Locale locale = c.getResources().getConfiguration().getLocales().get(0);
-                if (String.valueOf(l.name).equals(builtInName(c, l.code, locale))) {
+                if (sameWords(l.name, builtInName(c, l.code, locale))) {
                     l.name = now;
                     changed = true;
                     break;
@@ -3730,17 +3925,34 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             }
         }
         if (changed) saveCount();
+        return changed;
+    }
+
+    /** Equal apart from how numbers are written: a phone's region says "0,5 l" where the language alone says "0.5 l". */
+    static boolean sameWords(String a, String b) {
+        return a != null && b != null && plainNumbers(a).equals(plainNumbers(b));
+    }
+
+    private static String plainNumbers(String s) {
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isDigit(c)) b.append((char) ('0' + Character.digit(c, 10)));
+            else b.append(c == '.' || c == '\u066B' ? ',' : c); // U+066B: the Arabic decimal mark
+        }
+        return b.toString();
     }
 
     /**
-     * Once, after the update that fixed it (F-013, decided 19.11.2026): saved names the
-     * lookup built with the size twice ("…, 1,5 l, 1,5 l") lose the second; lines on the list and
-     * learned entries follow only where they carry exactly such a name. Names the user typed stay.
-     * Finds nothing the next time, so it simply runs at every start.
+     * Once, after the update that fixed it (F-013, decided 19.11.2026): saved names the lookup
+     * built with the size twice ("…, 1,5 l, 1,5 l") lose the second, and "&quot;" becomes the
+     * quotation mark (SavedNames.repairNames); lines on the list and learned entries follow only
+     * where they carry exactly such a name. Names the user typed stay. Finds nothing the next time,
+     * so it simply runs at every start. True when the list changed.
      */
-    private void fixDoubledQuantities() {
-        Map<String, String[]> fixed = names.fixDoubledQuantities();
-        if (fixed.isEmpty()) return;
+    private boolean repairNames() {
+        Map<String, String[]> fixed = names.repairNames();
+        if (fixed.isEmpty()) return false;
         boolean listChanged = false;
         for (Map.Entry<String, String[]> e : fixed.entrySet()) {
             String code = e.getKey(), old = e.getValue()[0], now = e.getValue()[1];
@@ -3749,7 +3961,17 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             if (r != null && old.equals(r.name)) rules.learn(code, r.cents, nameToLearn(now), r.crate);
         }
         if (listChanged) saveCount();
-        android.util.Log.i(Store.TAG, "names with the size twice repaired: " + fixed.size());
+        android.util.Log.i(Store.TAG, "names repaired: " + fixed.size());
+        return listChanged;
+    }
+
+    /** The User-Agent of the look-ups names the real version (F-029, 19.11.2026). */
+    private static void nameVersion(Context ctx) {
+        try {
+            ProductLookup.version = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
+            // keeps the version written in ProductLookup
+        }
     }
 
     /** The name the app gives a line of `code` in the language of `c`; null for a barcode or an own crate. */
@@ -3810,19 +4032,19 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         if (what == null) what = qty > 1 ? qty + " × " + shown : shown;
         lastCount.done(session, what, named);
         resetEnds = true;
+        feedback(COUNTED, noticeCents, noticeCrate); // first: a slow phone writes the files for a while
         saveCount();
         refresh();
         listView.setSelection(oldestFirst ? adapter.getCount() - 1 : 0);
         listView.removeCallbacks(fadeJustCounted);
         listView.postDelayed(fadeJustCounted, 2500);
-        feedback(COUNTED, noticeCents, noticeCrate);
         showScanned(what, noticeCents);
         speak(getString(R.string.say_counted, what, money(noticeCents), money(session.totalCents())));
     }
 
     /** A barcode is a string of digits; the buttons' lines are "manual-…", "crate", "pack:…". */
     private static boolean isBarcode(String code) {
-        return code.matches("\\d+");
+        return CountSession.isNumber(code);
     }
 
     // Keep each edit in its original month and input category (C-011).
@@ -3848,8 +4070,12 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         if (!writeCount()) return false;
         if (resetEnds) {
             resetEnds = false;
-            store.delete(UNDO_FILE);
-            history.finishReset(store);
+            // Taken back before it ever reached the disk: nothing was counted since the reset, and the
+            // cleared list can still come back.
+            if (!session.isEmpty()) {
+                store.delete(UNDO_FILE);
+                history.finishReset(store);
+            }
         }
         Runnable lesson = lessonAfterSave;
         lessonAfterSave = null;
@@ -3903,7 +4129,10 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             @Override public void onFullCrate(CrateSheet.Pack pack, int bottleCents, int crateCents) {
                 String month = Stats.month(System.currentTimeMillis());
                 if (rowFull("pack:" + pack.key, bottleCents, pack.bottles, false)
-                        || (crateCents > 0 && rowFull("crate", crateCents, 1, true))) return;
+                        || (crateCents > 0 && rowFull("crate", crateCents, 1, true))) {
+                    dialog.dismiss(); // as after an empty crate: its buttons take one tap only
+                    return;
+                }
                 lastCount.start(); // crate and bottles are one count, taken back together
                 if (crateCents > 0) {
                     session.add("crate", getString(R.string.crate_name), crateCents, 1,
@@ -3919,9 +4148,11 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 dialog.dismiss();
             }
         });
+        // Filled first: a window without a text field when it is shown never gets the keyboard, not
+        // even for fields added later (AppCompat's AlertController; 25.12.2026).
+        sheet.showMain();
         openDialog = dialog;
         dialog.show();
-        sheet.showMain();
     }
 
     /**
@@ -3965,6 +4196,22 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         return v != null && v.trim().equals("1");
     }
 
+    /** soundsOn() as read at the start or set in Settings since: no file is read for every count. */
+    private boolean sounds;
+    private boolean toneRefused;
+
+    /** Made only when sounds are on; null where the phone refuses it, the app works without the beep. */
+    private ToneGenerator tone() {
+        if (tone == null && !toneRefused && !isDestroyed()) {
+            try {
+                tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 70);
+            } catch (RuntimeException e) {
+                toneRefused = true;
+            }
+        }
+        return tone;
+    }
+
     /** Vibration always; the three sounds only when soundsOn(). */
     private void feedback(int kind) {
         feedback(kind, 0, false);
@@ -3975,7 +4222,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      * 8, 15 and 25 ct, the plain beep for crates and other amounts.
      */
     private void feedback(int kind, int cents, boolean crate) {
-        if (tone != null && soundsOn()) {
+        if (sounds && tone() != null) {
             try {
                 if (kind == NO_DEPOSIT) tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 250);
                 else if (kind == UNKNOWN) tone.startTone(ToneGenerator.TONE_PROP_BEEP, 400);
@@ -4029,7 +4276,23 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         return hasName ? name + "\n" + code : code;
     }
 
+    /** What each button's picture and words were made from last, see picture(). */
+    private final Map<TextView, String> pictured = new HashMap<TextView, String>();
+
+    /** withIcon() for a button set at every refresh: made anew only when icon, words or letter size changed. */
+    private void picture(TextView v, int icon, String label) {
+        String now = icon + " " + v.getTextSize() + " " + label;
+        if (now.equals(pictured.put(v, now))) v.setContentDescription(label);
+        else withIcon(v, icon, label);
+    }
+
     private void refresh() {
+        refreshHead();
+        adapter.notifyDataSetChanged();
+    }
+
+    /** Everything around the list: total, counts and buttons. */
+    private void refreshHead() {
         totalView.setText(money(session.totalCents()));
         String breakdown = session.breakdown(getString(R.string.crate_tag));
         breakdownView.setText(breakdown);
@@ -4037,10 +4300,10 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         countView.setText(countText());
         shareButton.setVisibility(session.isEmpty() ? View.GONE : View.VISIBLE);
         sortButton.setVisibility(session.lines().size() < 2 ? View.GONE : View.VISIBLE);
-        withIcon(sortButton, R.drawable.ic_b_sort, getString(oldestFirst ? R.string.sort_oldest : R.string.sort_newest));
+        picture(sortButton, R.drawable.ic_b_sort, getString(oldestFirst ? R.string.sort_oldest : R.string.sort_newest));
         // Red text while it clears the list; the plain button colour while it only brings a cleared list back.
         boolean undo = session.isEmpty() && store.exists(UNDO_FILE);
-        withIcon(resetButton, undo ? R.drawable.ic_b_undo : R.drawable.ic_b_trash,
+        picture(resetButton, undo ? R.drawable.ic_b_undo : R.drawable.ic_b_trash,
                 getString(undo ? R.string.btn_undo_reset : R.string.btn_reset));
         if (resetPlain == null) resetPlain = resetButton.getTextColors();
         if (undo) resetButton.setTextColor(resetPlain);
@@ -4049,11 +4312,10 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         // "Undo reset"), and usable only while the last count is the last change (18.11.2026).
         padRow(findViewById(android.R.id.content), !session.isEmpty());
         boolean canUndo = lastCount.available(session);
-        withIcon(undoButton, R.drawable.ic_b_undo, getString(R.string.btn_undo_last));
+        picture(undoButton, R.drawable.ic_b_undo, getString(R.string.btn_undo_last));
         undoButton.setEnabled(canUndo);
         dimIcon(undoButton, !canUndo);
         if (canUndo) undoButton.setContentDescription(getString(R.string.btn_undo_last) + ": " + lastCount.label(session));
-        adapter.notifyDataSetChanged();
     }
 
     /**
@@ -4157,6 +4419,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      */
     private void typeCode(String sample) {
         if (openDialog != null && openDialog.isShowing()) return;
+        if (opening == 0) countedBehind = null; // not while the last typed one is still on its way
         final EditText field = new com.google.android.material.textfield.TextInputEditText(this);
         field.setSingleLine(true);
         // Keep the numeric keyboard without its lossy key listener. Validate the entire
@@ -4168,7 +4431,6 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             String normalized = ProductCode.normalizeInput(input);
             return input.equals(normalized) ? null : normalized;
         }});
-        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         final com.google.android.material.textfield.TextInputLayout box = boxed(this, field, R.string.type_code_field);
         android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
@@ -4215,16 +4477,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 final String code = ProductCode.typed(digits);
                 sent[0] = true;
                 dialog.dismiss();
-                if (pageCheck != null) return;
-                // After the window is gone, as a camera read would come: the new-barcode
-                // question would not open over this one. Typed, so "by hand" in the statistics,
-                // for this count alone (F-010); not when the app was left meanwhile (F-005).
-                listView.postDelayed(new Runnable() {
-                    @Override public void run() {
-                        if (!mayShow()) return;
-                        countCode(code, false);
-                    }
-                }, 150);
+                if (pageCheck == null) countTyped(code);
             }
         };
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
@@ -4252,6 +4505,38 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         field.requestFocus();
     }
 
+    /**
+     * Once its window is gone, as a camera read would come: the new-barcode question would not open
+     * over that one. Typed, so "by hand" in the statistics, for this count alone (F-010); not when
+     * the app was left meanwhile (F-005). `opening` keeps waiting windows and camera reads from
+     * getting in between. A barcode that opens a window of its own waits for one the user opened in
+     * that moment, and for a check still running: it used to take that bottle's place.
+     */
+    private void countTyped(final String code) {
+        opening++;
+        listView.postDelayed(new Runnable() {
+            private boolean waiting;
+
+            @Override public void run() {
+                String behind = null;
+                if (!waiting) {
+                    opening--;
+                    behind = countedBehind; // of the window this one was typed in, not of a later one
+                    countedBehind = null;
+                }
+                waiting = true;
+                if (!mayShow()) return;
+                // The bottle being checked was typed as well: its question is on its way, one count.
+                if (CountSession.sameCode(code, checking)) return;
+                if (CountSession.sameCode(code, behind)) return; // the extra source counted it while it was typed
+                DepositRules.Rule rule = rules.lookup(code);
+                boolean asks = checkOnly || rule == null || rule.cents == DepositRules.NONE;
+                if (asks && (windowOpen() || opening > 0 || checking != null)) listView.postDelayed(this, 200);
+                else countCode(code, false);
+            }
+        }, 150);
+    }
+
     /** "12 items · 2 crates": bottles and crates apart, since a crate is no bottle. */
     private String countText() {
         long items = session.itemCount(), crates = session.crateCount();
@@ -4276,7 +4561,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             actions.add(4);
         }
         // A hand-added line ("manual-8") has no barcode to copy or look up (FEAT-004).
-        final boolean hasBarcode = line.code.matches("[0-9]{8,14}");
+        final boolean hasBarcode = SavedNames.isCode(line.code);
         if (hasBarcode) {
             labels.add(getString(R.string.copy_barcode));
             actions.add(6);
@@ -4366,12 +4651,12 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         final EditText field = new com.google.android.material.textfield.TextInputEditText(this);
         field.setSingleLine(true);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         // "Crate" is offered for editing; "Unknown product" is not, it only stands in for a name.
         if (current != null && !current.trim().isEmpty() && !isPlaceholder(current)) {
             field.setText(current);
             field.setSelection(field.length());
         }
+        final boolean nameless = field.length() == 0;
         android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         wrap.setPadding(pad, pad / 2, pad, 0);
@@ -4382,7 +4667,9 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                 .setView(wrap)
                 .setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
-                        String typed = field.getText().toString().trim();
+                        String typed = SavedNames.cutName(field.getText().toString()); // as it is kept
+                        // Empty as it was: a name that arrived while the window was open stays.
+                        if (typed.isEmpty() && nameless) return;
                         lastCount.forget(); // an edit of the list ends what "Undo last" may take back
                         saveFailShown = false;
                         if (typed.isEmpty() && names.get(code) != null && !names.remove(code)) return;
@@ -4408,7 +4695,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                         scanner.setPaused(false);
                         scanner.forgetLastCode();
                         // Back to the page it came from also after Cancel or a tap outside (18.11.2026).
-                        if (after != null && !isFinishing() && !isDestroyed()) openLater(after);
+                        if (after != null) backTo(d, after);
                     }
                 })
                 .create();
@@ -4476,7 +4763,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             // A damaged undo.json is recovered from its backup like the list itself (Store.load).
             CountSession kept = store.load(UNDO_FILE, CountSession::parse);
             if (kept == null) {
-                refresh(); // a damaged undo.json without backup is gone now: no "Undo reset" any more
+                store.delete(UNDO_FILE); // damaged with its backup too: no "Undo reset" any more
+                refresh();
                 Toast.makeText(this, R.string.already_empty, Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -4500,7 +4788,10 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         CountSession empty = new CountSession();
         if (!store.write(UNDO_FILE, session.toJson().toString())) return;
         resetEnds = false; // undo.json now belongs to this reset
-        if (!empty.save(store)) return;
+        if (!empty.save(store)) {
+            store.delete(UNDO_FILE); // nothing was cleared, so there is nothing to bring back later
+            return;
+        }
         lastCount.forget();
         // One entry per finished list, only while "Keep a history" is on (default off, FEAT-006).
         boolean historyFile = historyOn() || !history.isEmpty() || history.pending != 0;
@@ -4615,7 +4906,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         intro.setText(getString(R.string.lic_intro) + "\n\n" + getString(R.string.lic_originals));
         intro.setTextColor(getColor(R.color.text));
         intro.setTextSize(15);
-        android.text.util.Linkify.addLinks(intro, android.text.util.Linkify.WEB_URLS);
+        addLinks(intro);
         wrap.addView(intro);
         for (int raw : new int[]{R.raw.license_apache2, R.raw.license_gpl3}) {
             TextView text = new TextView(this);
@@ -4637,7 +4928,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
                     @Override public void onDismiss(DialogInterface d) {
                         if (openDialog == d) openDialog = null;
                         scanner.setPaused(false);
-                        openLater(backToAbout);
+                        backTo(d, backToAbout);
                     }
                 })
                 .create();
@@ -4663,7 +4954,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
 
     /** Told which design was tapped (0 system, 1 light, 2 dark, 3 black). */
     interface ThemePicked {
-        void picked(int index);
+        /** False when the choice could not be saved: the one before stays marked. */
+        boolean picked(int index);
     }
 
     /**
@@ -4675,6 +4967,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         int[] themeNames = {R.string.theme_system, R.string.theme_light, R.string.theme_dark, R.string.theme_black};
         final com.google.android.material.button.MaterialButton[] all =
                 new com.google.android.material.button.MaterialButton[themeNames.length];
+        final int[] chosen = {now};
         for (int i = 0; i < all.length; i++) {
             final int index = i;
             final com.google.android.material.button.MaterialButton b = dialogButton(ctx, false);
@@ -4683,8 +4976,8 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             b.setCheckable(true); // read out as checked or not checked
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    markTheme(ctx, all, index);
-                    if (listener != null) listener.picked(index);
+                    if (listener == null || listener.picked(index)) chosen[0] = index;
+                    markTheme(ctx, all, chosen[0]);
                 }
             });
             all[i] = b;
@@ -4815,8 +5108,26 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         return b;
     }
 
-    /** A text field with its label in a Material outline. The label goes on the box, not the field. */
+    /** A page swapped inside a scrolling window starts at its top, also when it lies further down in it. */
+    static void scrollToTop(View page) {
+        if (!page.isLaidOut()) return;
+        int top = 0;
+        for (View v = page; v.getParent() instanceof View; v = (View) v.getParent()) {
+            top += v.getTop();
+            if (v.getParent() instanceof ScrollView) {
+                View scroll = (View) v.getParent();
+                if (scroll.getScrollY() > top) scroll.scrollTo(0, top);
+                return;
+            }
+        }
+    }
+
+    /**
+     * A text field with its label in a Material outline. The label goes on the box, not the field.
+     * None of the app's fields is a login or an address: the phone's autofill service stays out.
+     */
     static com.google.android.material.textfield.TextInputLayout boxed(Context ctx, EditText field, int label) {
+        field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         com.google.android.material.textfield.TextInputLayout box = new com.google.android.material.textfield.TextInputLayout(
                 ctx, null, com.google.android.material.R.attr.textInputOutlinedStyle);
         if (label != 0) box.setHint(label);
@@ -4828,12 +5139,18 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     /** Where the source code lives; the issue pages answer only once the repository is public. */
     static final String REPO_URL = "https://github.com/passport0819/pfand-counter";
 
+    /** The language the texts are in: English on a phone set to one the app does not speak. */
+    private String shownLanguage() {
+        Locale first = getResources().getConfiguration().getLocales().get(0);
+        return java.util.Arrays.asList(LANGUAGES).contains(first.getLanguage()) ? first.toLanguageTag() : "en";
+    }
+
     /**
      * Opens a new issue on GitHub with the shown language filled in. Nothing is sent by the app:
      * the browser shows the form, and the user decides whether to send it.
      */
     private void reportTranslation() {
-        String lang = getResources().getConfiguration().getLocales().get(0).toLanguageTag();
+        String lang = shownLanguage();
         String body = "Language: " + lang + "\n\nWhere in the app:\n\nWhat it says:\n\nWhat it should say:\n";
         android.net.Uri uri = android.net.Uri.parse(REPO_URL + "/issues/new").buildUpon()
                 .appendQueryParameter("title", "Translation mistake (" + lang + ")")
@@ -4842,8 +5159,17 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
         openOutside(new Intent(Intent.ACTION_VIEW, uri), R.string.no_browser);
     }
 
+    /** The second tap of a double tap, before the other app covers this one: it opened everything twice. */
+    private boolean tappedAgain() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - outsideAt < 1000) return true;
+        outsideAt = now;
+        return false;
+    }
+
     /** Hands an address to another app (browser, map); says so plainly if there is none. */
     private void openOutside(Intent intent, int missing) {
+        if (tappedAgain()) return;
         try {
             startActivity(intent);
         } catch (android.content.ActivityNotFoundException e) {
@@ -4913,6 +5239,7 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
      * where it goes.
      */
     private void shareCount() {
+        if (tappedAgain()) return;
         StringBuilder text = new StringBuilder()
                 .append(getString(R.string.share_intro)).append("\n\n")
                 .append(getString(R.string.total_label)).append(": ").append(money(session.totalCents()))
@@ -4976,9 +5303,16 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
 
     // --- list --------------------------------------------------------------
 
-    private void afterQuantityChange() {
+    /**
+     * `rowGone`: the last piece of a row was taken off. Otherwise the same rows show new numbers in
+     * place: laying the list out anew takes every row off it for a moment, and a quick next tap
+     * already under way on a "+" or "−" was lost with that (25.12.2026).
+     */
+    private void afterQuantityChange(boolean rowGone) {
         saveCount();
-        refresh();
+        refreshHead();
+        if (rowGone) adapter.notifyDataSetChanged();
+        else for (int i = 0; i < listView.getChildCount(); i++) show((Row) listView.getChildAt(i).getTag());
         buzz();
     }
 
@@ -4990,9 +5324,100 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
     private final Runnable fadeJustCounted = new Runnable() {
         @Override public void run() {
             justCounted = null;
-            adapter.notifyDataSetChanged();
+            // Only the colours of the rows on screen: laying the list out again would end a tap that
+            // is under way on a row's "+" or "−".
+            for (int i = 0; i < listView.getChildCount(); i++) light((Row) listView.getChildAt(i).getTag());
         }
     };
+
+    /** A row's views, looked up once, and the line it shows now. */
+    private final class Row {
+        final View view;
+        final TextView qty, name, sub, value;
+        final View minus, plus;
+        CountSession.Line line;
+
+        Row(View view) {
+            this.view = view;
+            qty = view.findViewById(R.id.row_qty);
+            name = view.findViewById(R.id.row_name);
+            sub = view.findViewById(R.id.row_sub);
+            value = view.findViewById(R.id.row_value);
+            minus = view.findViewById(R.id.row_minus);
+            plus = view.findViewById(R.id.row_plus);
+            plus.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    onePlus(line);
+                }
+            });
+            minus.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    oneMinus(line);
+                }
+            });
+        }
+    }
+
+    private void onePlus(CountSession.Line edited) {
+        if (!session.lines().contains(edited)) return; // a tap from before "−" took the row away
+        CountSession.Booking more = edited.plus(Stats.month(System.currentTimeMillis()), stats.generation);
+        if (more == null) {
+            quantityLimit();
+            return;
+        }
+        lastCount.forget();
+        countStats(Collections.singletonList(more), edited.crate, edited.cents, 1);
+        justCounted = edited;
+        listView.removeCallbacks(fadeJustCounted);
+        listView.postDelayed(fadeJustCounted, 2500);
+        afterQuantityChange(false);
+    }
+
+    private void oneMinus(CountSession.Line edited) {
+        lastCount.forget();
+        countStats(edited.take(1), edited.crate, edited.cents, -1);
+        boolean gone = edited.qty <= 0;
+        if (gone) session.remove(edited);
+        afterQuantityChange(gone);
+    }
+
+    /** The line the last scan went to lights up for a moment: did that bottle register? */
+    private void light(Row r) {
+        boolean lit = r.line == justCounted;
+        r.view.setBackgroundColor(lit ? getColor(R.color.accent_dim) : android.graphics.Color.TRANSPARENT);
+        // On the lit row its texts take the colour made for that background (F-029, 19.11.2026).
+        int onLit = getColor(R.color.on_accent_dim);
+        r.qty.setTextColor(lit ? onLit : getColor(R.color.accent));
+        r.name.setTextColor(lit ? onLit : getColor(R.color.text));
+        r.sub.setTextColor(lit ? onLit : getColor(R.color.text_dim));
+        r.value.setTextColor(lit ? onLit : getColor(R.color.text));
+    }
+
+    /** Puts the row's line on the screen: colours, texts and what TalkBack says. */
+    private void show(Row r) {
+        light(r);
+        CountSession.Line line = r.line;
+        r.qty.setText(line.qty + "x");
+        r.name.setText(line.name);
+        String each = money(line.cents) + " " + getString(R.string.each);
+        String sub;
+        if (line.origin == null) {     // a line saved before 18.11.2026: as it was shown then
+            String origin = isBarcode(line.code) ? line.code : getString(R.string.added_by_hand);
+            if (line.crate) origin += " · " + getString(R.string.crate_name);
+            sub = origin + " · " + each;
+        } else {
+            // Amount and its origin first: a narrow row cuts off the long barcode, not them.
+            sub = each + " · " + originText(line.origin, false);
+            if (line.crate && !CountSession.CRATE.equals(line.origin)) sub += " · " + getString(R.string.crate_name);
+            if (isBarcode(line.code)) sub += " · " + line.code;
+        }
+        r.sub.setText(sub);
+        r.value.setText(money(line.value()));
+        r.view.setContentDescription(line.qty + " × " + line.name + ", " + each
+                + (line.origin == null ? "" : ", " + originText(line.origin, true)) + ", " + money(line.value()));
+        r.minus.setContentDescription(getString(R.string.qty_minus) + ": " + line.name);
+        r.plus.setContentDescription(getString(R.string.qty_plus) + ": " + line.name);
+    }
 
     /** The session keeps the last-scanned line first; the other order only reverses the view. */
     private CountSession.Line lineAt(int position) {
@@ -5035,62 +5460,11 @@ public class MainActivity extends AppCompatActivity implements BarcodeScanner.Li
             View row = convertView;
             if (row == null) {
                 row = LayoutInflater.from(MainActivity.this).inflate(R.layout.row, parent, false);
+                row.setTag(new Row(row));
             }
-            CountSession.Line line = lineAt(position);
-            // The line the last scan went to lights up for a moment: did that bottle register?
-            boolean lit = line == justCounted;
-            row.setBackgroundColor(lit ? getColor(R.color.accent_dim) : android.graphics.Color.TRANSPARENT);
-            // On the lit row its texts take the colour made for that background (F-029, 19.11.2026).
-            int onLit = getColor(R.color.on_accent_dim);
-            ((TextView) row.findViewById(R.id.row_qty)).setTextColor(lit ? onLit : getColor(R.color.accent));
-            ((TextView) row.findViewById(R.id.row_name)).setTextColor(lit ? onLit : getColor(R.color.text));
-            ((TextView) row.findViewById(R.id.row_sub)).setTextColor(lit ? onLit : getColor(R.color.text_dim));
-            ((TextView) row.findViewById(R.id.row_value)).setTextColor(lit ? onLit : getColor(R.color.text));
-            ((TextView) row.findViewById(R.id.row_qty)).setText(line.qty + "x");
-            ((TextView) row.findViewById(R.id.row_name)).setText(line.name);
-            String each = money(line.cents) + " " + getString(R.string.each);
-            String sub;
-            if (line.origin == null) {     // a line saved before 18.11.2026: as it was shown then
-                String origin = isBarcode(line.code) ? line.code : getString(R.string.added_by_hand);
-                if (line.crate) origin += " · " + getString(R.string.crate_name);
-                sub = origin + " · " + each;
-            } else {
-                // Amount and its origin first: a narrow row cuts off the long barcode, not them.
-                sub = each + " · " + originText(line.origin, false);
-                if (line.crate && !CountSession.CRATE.equals(line.origin)) sub += " · " + getString(R.string.crate_name);
-                if (isBarcode(line.code)) sub += " · " + line.code;
-            }
-            ((TextView) row.findViewById(R.id.row_sub)).setText(sub);
-            ((TextView) row.findViewById(R.id.row_value)).setText(money(line.value()));
-            row.setContentDescription(line.qty + " × " + line.name + ", " + each
-                    + (line.origin == null ? "" : ", " + originText(line.origin, true)) + ", " + money(line.value()));
-            row.findViewById(R.id.row_minus).setContentDescription(getString(R.string.qty_minus) + ": " + line.name);
-            row.findViewById(R.id.row_plus).setContentDescription(getString(R.string.qty_plus) + ": " + line.name);
-
-            final CountSession.Line edited = line;
-            row.findViewById(R.id.row_plus).setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    CountSession.Booking more = edited.plus(Stats.month(System.currentTimeMillis()), stats.generation);
-                    if (more == null) {
-                        quantityLimit();
-                        return;
-                    }
-                    lastCount.forget();
-                    countStats(Collections.singletonList(more), edited.crate, edited.cents, 1);
-                    justCounted = edited;
-                    listView.removeCallbacks(fadeJustCounted);
-                    listView.postDelayed(fadeJustCounted, 2500);
-                    afterQuantityChange();
-                }
-            });
-            row.findViewById(R.id.row_minus).setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    lastCount.forget();
-                    countStats(edited.take(1), edited.crate, edited.cents, -1);
-                    if (edited.qty <= 0) session.remove(edited);
-                    afterQuantityChange();
-                }
-            });
+            Row r = (Row) row.getTag();
+            r.line = lineAt(position);
+            show(r);
             return row;
         }
     }

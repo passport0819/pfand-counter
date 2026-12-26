@@ -371,8 +371,8 @@
     <string name="backup_counts">في الملف: %1$d\nجديدة: %2$d\nمطابقة لما لديك: %3$d\nمبلغ مختلف: %4$d</string>
     <!-- Show what takes precedence over the built-in list (C-004). -->
     <string name="backup_impact">رموز جديدة بقيمة تأمين مختلفة عن القائمة المرفقة: %1$d\nصفوف ستتغيّر في القائمة الحالية: %2$d\nصفوف ستُحذف: %3$d</string>
-    <string name="backup_override">%1$s: %2$s ← %3$s</string>
-    <string name="backup_example">%1$s: لديك %2$s، في الملف %3$s</string>
+    <string name="backup_override">\u200F\u2068%1$s\u2069: %2$s ← %3$s</string>
+    <string name="backup_example">\u200F\u2068%1$s\u2069: لديك %2$s، في الملف %3$s</string>
     <string name="backup_nothing_new">كل ما في الملف مُتعلَّم من قبل.</string>
     <string name="backup_add_new">إضافة الجديدة فقط</string>
     <string name="backup_add_all">اعتماد كل ما في الملف</string>

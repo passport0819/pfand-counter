@@ -1,0 +1,5 @@
+• Đã sửa: trên Android 8 và 9, ứng dụng tự đóng ngay khi vừa mở.
+• Bàn phím lại mở ra khi bạn nhập số tiền cho két hoặc thêm nhiều chai cùng lúc.
+• Chai không còn bị đếm hai lần hay bị mất khi đang kiểm tra mã vạch hoặc khi một cửa sổ đang mở.
+• Camera tự hoạt động lại sau sự cố.
+• Đã sửa danh sách: 44 sản phẩm không có tiền cọc, chủ yếu là hộp giấy và cốc, không còn bị tính 0,25 €.

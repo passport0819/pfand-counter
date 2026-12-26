@@ -1,0 +1,5 @@
+• Behoben: Unter Android 8 und 9 schloss sich die App gleich beim Öffnen.
+• Die Tastatur öffnet sich wieder, wenn du einen Kastenbetrag eintippst oder mehrere Flaschen auf einmal hinzufügst.
+• Flaschen zählen nicht mehr doppelt und gehen nicht mehr verloren, während ein Barcode nachgeschlagen wird oder ein Fenster offen ist.
+• Die Kamera kommt nach einer Störung von selbst zurück.
+• Liste berichtigt: 44 Produkte ohne Pfand, meist Kartons und Becher, zählen nicht mehr mit 0,25 €.

@@ -20,10 +20,11 @@ wallpaper; older versions show the app's own green.
   as reusable ("Mehrweg", "Pfand") gets €0.15 suggested; plastic cups and single-use jars do not.
 - For drinks it cannot decide, a short guide asks you about the container and learns your
   answer for that barcode.
-- QR codes and other non-product codes are ignored.
+- QR codes without a product number and other non-product codes are ignored; a GS1 QR or Data
+  Matrix code that carries one counts like the barcode.
 - If a barcode is unknown but at least three barcodes of the same maker in the list share one
-  deposit, that amount is suggested (never counted until you tap it). Cartons, pouches, syrups,
-  and wine or spirits in glass get no such suggestion.
+  deposit (two for yogurt, cream or milk in glass), that amount is suggested (never counted until
+  you tap it). Cartons, pouches, syrups, and wine or spirits in glass get no such suggestion.
 - Crates: the crate deposit, full crates with their bottles in one tap, and your own crate sizes.
 - A statistics page; the app itself sends it to no server.
 - An optional return history (Settings, "Keep a history", off by default): date, total, items and crates of every reset list, on the phone only; Statistics › Return history deletes it and saves it as CSV or PDF.
@@ -74,7 +75,8 @@ passed with `-PbuildTools=<version>`, e.g. `-PbuildTools=37.0.0`; path in `ANDRO
 `local.properties` line `sdk.dir=…`). The wrapper downloads Gradle 9.8.0 and checks it against the
 SHA-256 in `gradle/wrapper/gradle-wrapper.properties`. Every library it fetches (ZXing from Maven
 Central; AndroidX AppCompat and Material Components from Google's Maven repository) is pinned by
-SHA-256 in `gradle/verification-metadata.xml`, and the build stops if one differs.
+SHA-256 in `gradle/verification-metadata.xml`, and the build stops if one differs. Of the build tool
+aapt2 only the Linux version is pinned: on macOS or Windows add the checksum of yours first.
 
 Without a key the APK stays unsigned. A local build signs it with `keys/debug.keystore` when that
 file exists; the folder is not part of the repository.
@@ -115,8 +117,8 @@ if you e-mail them yourself ("Contribute to the list"). No ads, no analytics, no
 ## Licenses
 
 - Code: GNU General Public License v3.0, see [LICENSE](LICENSE).
-- ZXing, AndroidX AppCompat and Material Components for Android (fetched by Gradle, bundled into the
-  APK): Apache License 2.0.
+- ZXing, AndroidX AppCompat, Material Components for Android and the Kotlin standard library they
+  bring along (fetched by Gradle, bundled into the APK): Apache License 2.0.
 - Settings gear icon (`res/drawable/ic_b_settings.xml`): `ic_settings` from Material Design Icons 3.0.1,
   Apache License 2.0.
 - Product names and packaging data: © Open Food Facts, Open Beauty Facts and Open Products Facts

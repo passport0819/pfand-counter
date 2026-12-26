@@ -1,0 +1,5 @@
+• Naprawiono: na Androidzie 8 i 9 aplikacja zamykała się zaraz po otwarciu.
+• Klawiatura znów się otwiera przy wpisywaniu kwoty za skrzynkę i dodawaniu kilku butelek naraz.
+• Butelki nie są już liczone podwójnie ani gubione podczas sprawdzania kodu lub przy otwartym oknie.
+• Kamera sama wraca po usterce.
+• Poprawiono listę: 44 produkty bez kaucji, głównie kartony i kubki, nie liczą się już po 0,25 €.

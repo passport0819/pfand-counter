@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:fitsSystemWindows="true"
-    android:background="@color/bg">
+    android:background="?attr/pfandBg">
 
     <FrameLayout
         android:id="@+id/camera_box"
@@ -121,7 +121,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="@color/surface"
+        android:background="?attr/pfandSurface"
         android:padding="12dp">
 
         <LinearLayout
@@ -202,9 +202,9 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1.2"
-        android:divider="@color/surface_high"
+        android:divider="?attr/pfandSurfaceHigh"
         android:dividerHeight="1dp"
-        android:background="@color/bg" />
+        android:background="?attr/pfandBg" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -213,7 +213,7 @@
         android:baselineAligned="false"
         android:paddingStart="5dp"
         android:paddingEnd="5dp"
-        android:background="@color/surface">
+        android:background="?attr/pfandSurface">
 
         <Button android:id="@+id/add8"  style="@style/PadButton" android:text="@string/btn_8" />
         <Button android:id="@+id/add15" style="@style/PadButton" android:text="@string/btn_15" />
@@ -229,7 +229,7 @@
         android:paddingStart="5dp"
         android:paddingEnd="5dp"
         android:paddingBottom="8dp"
-        android:background="@color/surface">
+        android:background="?attr/pfandSurface">
 
         <Button
             android:id="@+id/guide"

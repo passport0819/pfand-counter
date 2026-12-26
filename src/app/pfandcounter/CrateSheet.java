@@ -3,6 +3,7 @@ package app.pfandcounter;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -107,6 +108,8 @@ final class CrateSheet {
     private static final int MAX_CENTS = 5000;
     private static final int MAX_BOTTLES = 60;
     private static final int MAX_NAME = 40;
+    /** The second tap of a double tap comes sooner than this; it does not answer a question just asked. */
+    private static final long DOUBLE_TAP_MS = 400;
     private static final int[] BOTTLE_VALUES = {DepositRules.REUSABLE_SMALL, DepositRules.REUSABLE,
             DepositRules.SINGLE_USE};
 
@@ -178,10 +181,17 @@ final class CrateSheet {
         return p;
     }
 
+    /** Every page starts at its top, wherever the one before was scrolled to. */
+    private void newPage() {
+        host.removeAllViews();
+        MainActivity.scrollToTop(host);
+    }
+
     // --- the main panel -----------------------------------------------------
 
     void showMain() {
-        host.removeAllViews();
+        crateValid = true; // the page shows the last valid amount, whatever was typed before
+        newPage();
         host.addView(heading(R.string.c_value));
         final RadioGroup values = new RadioGroup(context);
         final RadioButton usual = radio(context.getString(R.string.c_value_usual, MainActivity.money(DepositRules.CRATE)));
@@ -251,8 +261,7 @@ final class CrateSheet {
 
         rows = new LinearLayout(context);
         rows.setOrientation(LinearLayout.VERTICAL);
-        host.addView(rows, full(4));
-        fillRows();
+        host.addView(rows, full(4)); // filled by updateLabels below
 
         Button add = button(false);
         add.setText(R.string.c_own_add);
@@ -282,8 +291,10 @@ final class CrateSheet {
     }
 
     private void setCrate(int cents) {
-        crateValid = cents >= 0 && cents <= MAX_CENTS;
-        if (crateValid) {
+        boolean valid = cents >= 0 && cents <= MAX_CENTS;
+        if (valid == crateValid && (!valid || cents == crateCents)) return; // "1" and "1," are the same
+        crateValid = valid;
+        if (valid && cents != crateCents) {
             crateCents = cents;
             store.write(CRATE_FILE, String.valueOf(cents));
         }
@@ -338,8 +349,10 @@ final class CrateSheet {
                 @Override public void onClick(View v) {
                     if (counted) return;
                     counted = true;
-                    favs.used(p.key);
-                    saveFavourites();
+                    if (!p.key.equals(favs.last)) {
+                        favs.used(p.key);
+                        saveFavourites();
+                    }
                     listener.onFullCrate(p, bottle, crate);
                 }
             });
@@ -372,12 +385,13 @@ final class CrateSheet {
                 remove.setOnClickListener(new View.OnClickListener() {
                     // First tap asks, second tap deletes: no window over the window.
                     @Override public void onClick(View v) {
+                        long now = SystemClock.uptimeMillis();
                         if (remove.getTag() == null) {
-                            remove.setTag(Boolean.TRUE);
+                            remove.setTag(now);
                             remove.setText(R.string.c_own_delete);
                             remove.setBackgroundTintList(ColorStateList.valueOf(context.getColor(R.color.bad_dim)));
                             remove.setTextColor(context.getColor(R.color.text));
-                        } else {
+                        } else if (now - (Long) remove.getTag() >= DOUBLE_TAP_MS) {
                             int at = own.indexOf(p);
                             own.remove(p);
                             // Deleted on purpose: a recovery from the backup must not bring it back (F-029).
@@ -406,7 +420,7 @@ final class CrateSheet {
     // --- own packs ----------------------------------------------------------
 
     void showForm() {
-        host.removeAllViews();
+        newPage();
         host.addView(title(R.string.c_own_title));
         final EditText name = new TextInputEditText(context);
         name.setSingleLine(true);
@@ -437,8 +451,10 @@ final class CrateSheet {
 
         Button save = button(true);
         save.setText(R.string.save);
+        final boolean[] saved = {false};
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                if (saved[0]) return; // a second tap already on its way: one crate
                 String n = name.getText().toString().trim();
                 int bottles;
                 try {
@@ -458,6 +474,7 @@ final class CrateSheet {
                     own.remove(added);
                     return;
                 }
+                saved[0] = true;
                 showMain();
             }
         });
@@ -521,7 +538,7 @@ final class CrateSheet {
      * question is whether it splits in two. Then what the sources say about the bottles in it.
      */
     void showHelp() {
-        host.removeAllViews();
+        newPage();
         host.addView(title(R.string.c_h_title));
         host.addView(dim(R.string.c_h_intro));
         TextView q = title(R.string.c_h_q);
@@ -551,7 +568,7 @@ final class CrateSheet {
     }
 
     private void showAnswer(final int cents, int why) {
-        host.removeAllViews();
+        newPage();
         TextView amount = new TextView(context);
         amount.setText(MainActivity.money(cents));
         amount.setTextSize(40);

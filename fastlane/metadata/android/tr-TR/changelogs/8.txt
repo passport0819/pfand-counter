@@ -1,0 +1,5 @@
+• Düzeltildi: Android 8 ve 9'da uygulama açılır açılmaz kapanıyordu.
+• Kasa tutarı yazarken veya birden fazla şişe eklerken klavye yeniden açılıyor.
+• Bir barkod kontrol edilirken veya bir pencere açıkken şişeler artık iki kez sayılmıyor ve kaybolmuyor.
+• Kamera bir arızadan sonra kendiliğinden geri geliyor.
+• Liste düzeltildi: çoğu karton kutu ve bardak olan, depozitosuz 44 ürün artık 0,25 € sayılmıyor.

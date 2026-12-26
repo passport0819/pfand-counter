@@ -43,9 +43,13 @@ final class AppShortcuts {
         return asked == null ? now : CHECK.equals(asked);
     }
 
-    /** Sets or refreshes the three; labels follow the app's language (ctx is the screen). */
+    /**
+     * Sets or refreshes the three; labels follow the app's language. Any thread, one after the other:
+     * a screen that a rebuild has replaced meanwhile leaves them to the new one.
+     */
     @android.annotation.SuppressLint("ReportShortcutUsage") // nothing is ranked by use
-    static void publish(Context ctx) {
+    static synchronized void publish(android.app.Activity ctx) {
+        if (ctx.isDestroyed()) return;
         try {
             ShortcutManager manager = ctx.getSystemService(ShortcutManager.class);
             if (manager == null) return;

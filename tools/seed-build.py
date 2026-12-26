@@ -119,6 +119,35 @@ SAYS_NO_DEPOSIT = re.compile(
 SAYS_POUCH = re.compile(r"trinkp[äa]c?k|trinkpa(ck|ket)|saftp[äa]c?k|trinkt[üu]te|standbodenbeutel|"
                         r"stand.?up.?pouch|schlauchbeutel|pouch", re.I)
 
+# Nor does a drink carton, and a pot or a cup with a lid is neither bottle nor can. The export often
+# names only their parts: the plastic spout and the aluminium in the wall made a carton pass for one
+# of its maker's plastic bottles or for a can, a coffee cup with a foil lid too. Found 26.12.2026:
+# an oat drink in a brick was counted at 0,25.
+CARTON = re.compile(r"brick|tetra|elo.?pak|combibloc|pure.?pak", re.I)
+CUP = re.compile(r"(?<![a-z])(?:pot|cup|becher)s?(?![a-z])", re.I)
+PAPER = re.compile(r"paper|cardboard|karton|pappe", re.I)
+BOTTLE_WORD = re.compile(r"bottle|flasche|(?<![a-z])pet(?![a-z])", re.I)
+# Exempt in glass, whatever the glass: a "single-use" on it means no deposit.
+EXEMPT_IN_GLASS = {"en:wines", "en:spirits", "en:liqueurs", "en:distilled-beverages", "en:hard-liquors",
+                   "en:juices-and-nectars", "en:fruit-juices", "en:fruit-nectars"}
+# "240 ml (12 x 20 ml)": deposit starts at 0.1 l for each piece, not for the pack.
+PIECES = re.compile(r"(?<![0-9.])[0-9]+\s*[x×]\s*((?:[0-9]+(?:\.[0-9]+)?)\s*(?:ml|cl|l))(?![a-zäöüß0-9_])")
+
+def is_carton_or_cup(product):
+    shapes, materials = parts(product)
+    words = " ".join(sorted(shapes | materials)) + " " + flatten(product.get("packaging_tags"))
+    if shapes & BOTTLE_SHAPES or (shapes | materials) & GLASS:
+        return False
+    if shapes & CAN_SHAPES:     # a carton called a can: only where nothing in it is metal
+        return bool(CARTON.search(words)) and not materials & CAN_MATERIALS
+    return bool(CARTON.search(words) or CUP.search(words)
+                or PAPER.search(words) and not BOTTLE_WORD.search(words))
+
+def is_pack_of_minis(product):
+    pieces = PIECES.search((product.get("quantity") or "").lower().replace(",", "."))
+    volume = litres(pieces.group(1)) if pieces else None
+    return volume is not None and volume < 0.1
+
 def flatten(value):
     """labels_tags is a list, packaging_text a string, packaging sometimes nested."""
     if value is None:
@@ -141,7 +170,8 @@ def stated_deposit(product, volume, categories, name=None):
     text = " ".join(flatten(product.get(k)) for k in PACKAGING_FIELDS + ("product_name",))
     # Even noisy label text can veto a guess. Keep the stricter amount rule below (C-019).
     label = flatten(product.get("ingredients_text"))
-    if SAYS_NO_DEPOSIT.search(text) or SAYS_POUCH.search(text) or SAYS_NO_DEPOSIT.search(label):
+    if SAYS_NO_DEPOSIT.search(text) or SAYS_POUCH.search(text) or SAYS_NO_DEPOSIT.search(label) \
+            or is_carton_or_cup(product) or is_pack_of_minis(product):
         return EXCLUDED
     # Strip the whole negative phrase before looking for a positive statement (C-019).
     reusable = SAYS_REUSABLE.search(SAYS_SINGLE_USE.sub(" ", text))
@@ -151,7 +181,8 @@ def stated_deposit(product, volume, categories, name=None):
     if not reusable and not single:
         return None
     if single:
-        return 25
+        glass = is_glass_bottle(product) or NAMES_GLASS_BOTTLE.search(flatten(product.get("packaging_tags")))
+        return EXCLUDED if glass and EXEMPT_IN_GLASS & set(categories or []) else 25
     # Found on 22.09.2026 by measuring a model against this very function: the stated path
     # skipped the swing-top check that the derived rules have, and shipped a swing-top beer
     # at 0.08. A stated "Mehrweg" settles THAT it is reusable, not for how much — a swing-top
@@ -208,6 +239,8 @@ def parts(product):
 # was its aluminium cap went out as a 0.25 can.
 NAMES_GLASS_BOTTLE = re.compile(r"flasche-glas|glas-?flasche|glass-bottle", re.I)
 
+NOT_METAL = re.compile(r"plastic|poly|(?<![a-z])(?:hdpe|ldpe|pet|pp|ps|pe)(?![a-z])|paper|cardboard|brick|tetra|composite", re.I)
+
 def is_can(product):
     shapes, materials = parts(product)
     if shapes & CAN_SHAPES:
@@ -218,6 +251,10 @@ def is_can(product):
     # Glass plus metal and no shape is a bottle with its crown cap, not a can. Measured 28.09.2026:
     # 4 beers of 0.33-0.5 l went out at 0.25 this way; all four are pooled 0.08 bottles.
     if materials & GLASS or NAMES_GLASS_BOTTLE.search(flatten(product.get("packaging_tags"))):
+        return False
+    # Metal beside plastic or paper is the lid of a cup or the wall of a carton (26.12.2026: 13 of them
+    # were listed at 0.25). Real cans name nothing but metal.
+    if NOT_METAL.search(" ".join(materials)):
         return False
     for part in product.get("packagings") or []:
         if part.get("material") in CAN_MATERIALS and part.get("food_contact"):
@@ -244,8 +281,27 @@ def is_glass_bottle(product):
         return False
     return bool(materials & GLASS) and (not shapes or bool(shapes & BOTTLE_SHAPES))
 
+ENTITY = re.compile(r"&(quot|apos|amp|lt|gt|nbsp|#[0-9]{1,6});")
+SIGNS = {"quot": '"', "apos": "'", "amp": "&", "lt": "<", "gt": ">", "nbsp": " "}
+
+def plain(text):
+    """
+    Open Food Facts keeps some signs as in a web page: a quotation mark as "&quot;". Here they are
+    the signs again, each once ("&amp;quot;" is "&quot;"). As plain() in ProductName.java.
+    """
+    def sign(match):
+        word = match.group(1)
+        if not word.startswith("#"):
+            return SIGNS[word]
+        number = int(word[1:])
+        return " " if number < 32 or 0xD800 <= number <= 0xDFFF else chr(number)
+    return ENTITY.sub(sign, text)
+
 def text_of(field):
     """The Parquet export carries names as a list of {lang, text}; the CSV export as plain text."""
+    return plain(raw_text_of(field))
+
+def raw_text_of(field):
     if isinstance(field, str):
         return field.strip()
     if isinstance(field, list):
@@ -353,8 +409,8 @@ def hand_entries():
                 parts = line.rstrip("\n").split("\t")
                 if line.startswith("#") or len(parts) < 2:
                     continue
-                if parts[1] == "?" or (len(parts) >= 3 and re.fullmatch(r"-?\d+", parts[1].strip())):
-                    entries[parts[0]] = (parts[1].strip(), parts[2] if len(parts) >= 3 else "")
+                if parts[1].strip() == "?" or (len(parts) >= 3 and re.fullmatch(r"-?\d+", parts[1].strip())):
+                    entries[parts[0].strip()] = (parts[1].strip(), parts[2] if len(parts) >= 3 else "")
     return entries
 
 

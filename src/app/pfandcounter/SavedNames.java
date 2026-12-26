@@ -30,12 +30,6 @@ class SavedNames {
      * (Store.write), so a change stays quick. The page lists them all and still scrolls easily.
      */
     static final int MAX = 1000;
-    /**
-     * Uses alone are saved at most this often: the order only needs to be about right, and saving
-     * on every scan would rewrite the whole file once a second at the machine. Any other change
-     * saves them along.
-     */
-    static final long TOUCH_SAVE_MS = 12L * 60 * 60 * 1000;
     /** Longer is not a product name; an online name is at most 60 (ProductLookup.compose). */
     static final int MAX_NAME = 200;
 
@@ -59,8 +53,8 @@ class SavedNames {
     private final LinkedHashMap<String, Entry> entries = new LinkedHashMap<String, Entry>();
     /** Tests only: the clock. */
     long now = -1;
-    /** When the file was last written (now()); 0 before the first write of this run. */
-    private long savedAt;
+    /** Something here is not in the file: a use, or a name whose write failed. See saveIfNeeded(). */
+    private boolean unsaved;
 
     SavedNames(Store store) {
         this.store = store;
@@ -74,7 +68,7 @@ class SavedNames {
 
     /** A barcode as ProductLookup asks for it: 8 to 14 digits. Only those are kept. */
     static boolean isCode(String code) {
-        return code != null && code.matches("[0-9]{8,14}");
+        return CountSession.digits(code, 8, 14);
     }
 
     /**
@@ -153,11 +147,14 @@ class SavedNames {
             Log.w(Store.TAG, Store.failure("cannot build " + FILE, e));
             return false;
         }
-        // Only a write that happened counts (19.11.2026, F-019): after a failed one the next use
-        // tries again instead of waiting TOUCH_SAVE_MS.
         boolean ok = store.write(FILE, o.toString());
-        if (ok) savedAt = now();
+        unsaved = !ok;
         return ok;
+    }
+
+    /** When the app is left: the uses since the last write, and what did not reach the disk then. */
+    boolean saveIfNeeded() {
+        return !unsaved || save();
     }
 
     /** The key `code` is kept under: itself, or its 12/13-digit other form (CountSession.sameCode). */
@@ -196,14 +193,26 @@ class SavedNames {
     }
 
     /**
+     * Trimmed and at most MAX_NAME long; never null (F-006, 19.11.2026). Control
+     * characters, direction overrides and line or paragraph separators become spaces (28.11.2026): no product name needs
+     * them, and JSON writes each as six bytes, which would let MAX_LEARNED names outgrow
+     * Store.MAX_BYTES (CodeRabbit on 1.3, findings 2 and 4).
+     */
+    static String cutName(String name) {
+        String n = name == null ? "" : ProductName.oneLine(name).trim();
+        return ProductName.cut(n, MAX_NAME).trim();
+    }
+
+    /**
      * Keeps `name` for `code`, as used now. An online name (typed false) never replaces one the
      * user typed; that one is only marked as used. False when nothing was kept, also when the
      * list is full of typed names and this online one would be the first to go (trim).
      */
     boolean remember(String code, String name, boolean typed) {
         if (!isCode(code) || name == null || name.trim().isEmpty()) return false;
-        String clean = name.trim();
-        if (clean.length() > MAX_NAME) clean = clean.substring(0, MAX_NAME);
+        // As the learned entries keep it: two spellings of one name would miss each other (dropNames).
+        String clean = cutName(name);
+        if (clean.isEmpty()) return false;
         String key = keyOf(code);
         Entry was = key == null ? null : entries.get(key);
         if (was != null && was.typed && !typed) {
@@ -222,14 +231,18 @@ class SavedNames {
         return entries.containsKey(kept);
     }
 
-    /** Marks `code` as used now; written only when the file was last written TOUCH_SAVE_MS ago. */
+    /**
+     * Marks `code` as used now. Not written at once, a scan does not wait for that: saveIfNeeded()
+     * does it for all of them. Before 25.12.2026 only the first use in twelve hours was written, so
+     * a name scanned every week could still go as one not used for long (F-019).
+     */
     void touch(String code) {
         String key = keyOf(code);
         if (key == null) return;
         Entry was = entries.remove(key);
         Entry fresh = new Entry(key, was.name, was.typed, now());
         entries.put(key, fresh);
-        if (savedAt == 0 || fresh.used - savedAt >= TOUCH_SAVE_MS) save();
+        unsaved = true;
     }
 
     /** Deleted on purpose: the backup copy goes too, so a recovery cannot bring it back. */
@@ -262,17 +275,19 @@ class SavedNames {
 
     /**
      * Names an older version fetched with their size twice ("…, 1,5 l, 1,5 l", F-013) lose the
-     * second one, once, with order and last use kept; typed names stay as the user wrote them.
+     * second one, "&quot;" becomes the quotation mark it stands for, and signs that turn the
+     * direction of what follows go (25.12.2026), with order
+     * and last use kept; typed names stay as the user wrote them.
      * Returns barcode → {old name, new name} for each one changed, so the list and the learned
      * entries can follow; saved only when something changed. Running it again finds nothing
-     * (ProductName.undoubled), so no marker is needed (decided 19.11.2026).
+     * (ProductName.repaired), so no marker is needed (decided 19.11.2026).
      */
-    Map<String, String[]> fixDoubledQuantities() {
+    Map<String, String[]> repairNames() {
         Map<String, String[]> fixed = new LinkedHashMap<String, String[]>();
         for (Map.Entry<String, Entry> e : entries.entrySet()) {
             Entry was = e.getValue();
             if (was.typed) continue;
-            String better = ProductName.undoubled(was.name);
+            String better = ProductName.repaired(was.name);
             if (better == null || better.trim().isEmpty()) continue;
             e.setValue(new Entry(was.code, better, false, was.used));
             fixed.put(was.code, new String[]{was.name, better});

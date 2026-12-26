@@ -35,6 +35,10 @@ public class DecodeTest {
         frame(decoder, null, "https://id.gs1.org/01/04000000000006",
                 "QR_CODE -> 4000000000006", "GS1 Digital Link QR alone");
 
+        turnedRows();
+        eitherWay(decoder);
+        closedUp();
+
         System.out.println(failures == 0 ? "ALL TESTS PASSED" : failures + " TEST(S) FAILED");
         if (failures > 0) System.exit(1);
     }
@@ -69,8 +73,7 @@ public class DecodeTest {
             BitMatrix m = new MultiFormatWriter().encode(qr, BarcodeFormat.QR_CODE, 300, 300);
             drawUpright(plane, stride, width, height, m, 210, 700);
         }
-        byte[] rotated = new byte[width * height];
-        Result read = decoder.readFrame(plane, stride, width, height, rotated);
+        Result read = decoder.readFrame(plane, stride, width, height);
         String actual;
         if (read == null) {
             actual = null;
@@ -80,6 +83,53 @@ public class DecodeTest {
                     : read.getBarcodeFormat() + " -> " + product;
         }
         report("frame: " + what, expected, actual);
+    }
+
+    /** Fetched row by row, the picture is the same as turned in one piece (25.12.2026). */
+    private static void turnedRows() {
+        int width = 97, height = 61, stride = 128;
+        byte[] plane = new byte[stride * height];
+        new Random(3).nextBytes(plane);
+        byte[] whole = new byte[width * height];
+        Decoder.rotate90(plane, stride, width, height, whole);
+        Decoder.Turned turned = new Decoder.Turned(plane, stride, width, height);
+        boolean same = turned.getWidth() == height && turned.getHeight() == width;
+        byte[] row = null;
+        for (int y = 0; y < width; y++) {
+            row = turned.getRow(y, row);
+            for (int x = 0; x < height; x++) same &= row[x] == whole[y * height + x];
+        }
+        report("turned row by row", "same", same && java.util.Arrays.equals(whole, turned.getMatrix()) ? "same" : "differs");
+    }
+
+    /** Frames with the bottle upright and lying in turn: the way the last one lay must not matter. */
+    private static void eitherWay(Decoder decoder) throws Exception {
+        for (int round = 0; round < 2; round++) {
+            byte[] upright = renderWithStride("4000000000006", BarcodeFormat.EAN_13, 480, 720, 512);
+            byte[] lying = renderWithStride("4000000000013", BarcodeFormat.EAN_13, 720, 480, 768);
+            for (int again = 0; again < 2; again++) {
+                Result r = decoder.readFrame(upright, 512, 480, 720);
+                report("upright frame " + round + again, "4000000000006", r == null ? null : r.getText());
+            }
+            for (int again = 0; again < 2; again++) {
+                Result r = decoder.readFrame(lying, 768, 720, 480);
+                report("lying frame " + round + again, "4000000000013", r == null ? null : r.getText());
+            }
+        }
+    }
+
+    /** Rows with a rest at their end move together without losing a pixel. */
+    private static void closedUp() {
+        int width = 90, height = 40, stride = 128;
+        byte[] plane = new byte[stride * height];
+        new Random(5).nextBytes(plane);
+        byte[] moved = plane.clone();
+        Decoder.closeUp(moved, stride, width, height);
+        boolean same = true;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) same &= moved[y * width + x] == plane[y * stride + x];
+        }
+        report("rows closed up", "same", same ? "same" : "differs");
     }
 
     /** Draws into the landscape buffer what appears upright at (ux, uy) on a portrait screen. */

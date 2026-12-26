@@ -1,0 +1,5 @@
+• Corregido: en Android 8 y 9 la app se cerraba nada más abrirla.
+• El teclado vuelve a abrirse al escribir el importe de una caja o al añadir varias botellas a la vez.
+• Las botellas ya no se cuentan dos veces ni se pierden mientras se consulta un código o hay una ventana abierta.
+• La cámara vuelve por sí sola después de un fallo.
+• Lista corregida: 44 productos sin depósito, sobre todo cartones y vasos, ya no cuentan 0,25 €.

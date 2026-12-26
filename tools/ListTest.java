@@ -184,6 +184,29 @@ public class ListTest {
         check(stats.totalCents() == 25 && sum(stats) == 25);
         check(stats.adjust(row.bookings(), false, 8, -1) && sum(stats) == 25);
 
+        // A list from before bookings were kept takes its pieces for scanned ones. Typed or not, scanned
+        // and by hand together stay the number of bottles, also when a piece is not in here at all.
+        stats = Stats.parse("{\"scanned\":0,\"hand\":3,\"bottles\":{\"25\":3},\"months\":{\"2026-11\":75}}", skipped);
+        row = CountSession.parse("[{\"code\":\"" + code + "\",\"c\":25,\"q\":3}]", skipped).lines().get(0);
+        check(stats.adjust(row.take(1), false, 25, -1) && stats.scanned == 0 && stats.byHand == 2);
+        check(stats.adjust(row.take(2), false, 25, -1) && stats.scanned == 0 && stats.byHand == 0 && stats.isEmpty());
+        stats = Stats.parse("{\"scanned\":5,\"bottles\":{\"8\":5},\"months\":{\"2026-11\":40}}", skipped);
+        stats.count(true, false, 25, -5, "2026-11");
+        check(stats.scanned == 5 && stats.bottleCount() == 5 && sum(stats) == 40);
+
+        stats = Stats.parse("{\"scanned\":2,\"hand\":0,\"bottles\":{\"25\":2},\"months\":{\"2026-11\":50}}", skipped);
+        stats.count(false, false, 25, -1, "2026-11");
+        check(stats.scanned == 1 && stats.byHand == 0 && stats.bottleCount() == 1);
+
+        // Numbers no use ever reaches are damage: left out, the others load, nothing overflows.
+        Store.Skipped huge = new Store.Skipped("test");
+        stats = Stats.parse("{\"scanned\":9223372036854775807,\"hand\":9223372036854775807,\"bottles\":{\"25\":9223372036854775807,\"15\":5},"
+                + "\"crates\":{\"9000000000\":1},\"months\":{\"2026-10\":9223372036854775807,\"2026-11\":75}}", huge);
+        check(huge.count == 5 && stats.totalCents() == 75 && sum(stats) == 75 && stats.scanned == 0 && stats.byHand == 0);
+        stats.count(true, false, 25, 1, "2026-11");
+        stats.count(false, false, 25, 1, "2026-11");
+        check(stats.totalCents() == 125 && sum(stats) == 125 && stats.scanned == 1 && stats.byHand == 1);
+
         // A button's row keeps the name the user gave it; a barcode still takes a better one.
         list = new CountSession();
         list.add("manual-25", "Button", 25, 1, false, CountSession.HAND).name = "Mine";

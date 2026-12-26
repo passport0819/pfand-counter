@@ -71,6 +71,15 @@ final class DrinkCheck {
     private static final Set<String> CHEESE_PARENTS = new HashSet<String>(Arrays.asList(
             "en:dairies", "en:fermented-foods", "en:fermented-milk-products"));
 
+    /** German compounds in tags nobody translated ("de:milchmixgetränke"), as one word of a tag. */
+    private static final Pattern DRINK_COMPOUND = Pattern.compile("[a-zäöü]getr(ä|a|ae)nke?$");
+    /**
+     * A meal to drink stands among the meals, without a drink category, but its bottle carries
+     * deposit; as a powder or a bar it is none (25.12.2026: about 30 more products are asked about).
+     */
+    private static final Pattern DRINK_MEAL = Pattern.compile("meal-replacement|(?<![a-zäöü])trink(mahl|nahrung)");
+    private static final Pattern DRY_MEAL = Pattern.compile("powder|pulver|bars|riegel|snacks");
+
     static boolean isClearlyNotADrink(List<String> tags) {
         if (tags == null || tags.isEmpty()) return false;
         boolean food = false;
@@ -78,25 +87,30 @@ final class DrinkCheck {
             if (FOOD_GROUPS.contains(tag)) food = true;
         }
         if (!food) return false;
-        boolean cheese = tags.contains("en:cheeses");
+        boolean cheese = tags.contains("en:cheeses"), meal = false, dry = false;
         for (String tag : tags) {
             if (UMBRELLA.matcher(tag).find()) continue;
             if (cheese && CHEESE_PARENTS.contains(tag)) continue;
-            for (String word : tag.toLowerCase(Locale.ROOT).split("[:\\-_]")) {
-                if (DRINK_WORDS.contains(word)) return false;
-            }
+            String low = tag.toLowerCase(Locale.ROOT);
+            if (saysDrink(low)) return false;
+            meal |= DRINK_MEAL.matcher(low).find();
+            dry |= DRY_MEAL.matcher(low).find();
         }
-        return true;
+        return !meal || dry;
+    }
+
+    private static boolean saysDrink(String lowerTag) {
+        for (String word : lowerTag.split("[:\\-_]")) {
+            if (DRINK_WORDS.contains(word) || DRINK_COMPOUND.matcher(word).find()) return true;
+        }
+        return false;
     }
 
     /** True when any category (umbrella tags aside) carries a drink word. */
     static boolean hasDrinkHint(List<String> tags) {
         if (tags == null) return false;
         for (String tag : tags) {
-            if (UMBRELLA.matcher(tag).find()) continue;
-            for (String word : tag.toLowerCase(Locale.ROOT).split("[:\\-_]")) {
-                if (DRINK_WORDS.contains(word)) return true;
-            }
+            if (!UMBRELLA.matcher(tag).find() && saysDrink(tag.toLowerCase(Locale.ROOT))) return true;
         }
         return false;
     }

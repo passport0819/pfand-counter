@@ -185,34 +185,13 @@ class DepositRules {
                 // entry wins, under its own key. The file changes only with the next save.
                 String other = otherForm(code);
                 if (other != null) into.remove(other);
-                into.put(code, new Rule(cents, cutName(e.optString("n", "")), true,
+                into.put(code, new Rule(cents, SavedNames.cutName(e.optString("n", "")), true,
                         "crate".equals(e.optString("k", "")), originOf(e.optString("o", ""))));
             } catch (JSONException | RuntimeException e) {
                 skipped.entry();
             }
         }
         return into;
-    }
-
-    /**
-     * Trimmed and at most SavedNames.MAX_NAME long; never null (F-006, 19.11.2026). Control
-     * characters and line or paragraph separators become spaces (28.11.2026): no product name needs
-     * them, and JSON writes each as six bytes, which would let MAX_LEARNED names outgrow
-     * Store.MAX_BYTES (CodeRabbit on 1.3, findings 2 and 4).
-     */
-    static String cutName(String name) {
-        String n = name == null ? "" : name;
-        StringBuilder b = null;
-        for (int i = 0; i < n.length(); i++) {
-            char c = n.charAt(i);
-            if (Character.isISOControl(c) || c == '\u2028' || c == '\u2029') {
-                if (b == null) b = new StringBuilder(n);
-                b.setCharAt(i, ' ');
-            }
-        }
-        if (b != null) n = b.toString();
-        n = n.trim();
-        return n.length() > SavedNames.MAX_NAME ? n.substring(0, SavedNames.MAX_NAME).trim() : n;
     }
 
     private boolean save() {
@@ -230,7 +209,20 @@ class DepositRules {
             Log.w(Store.TAG, Store.failure("cannot build rules.json", e));
             return false;
         }
-        return store.write(FILE, o.toString());
+        boolean ok = store.write(FILE, o.toString());
+        unsaved = !ok;
+        return ok;
+    }
+
+    /** Something taught did not reach the disk (storage full). */
+    private boolean unsaved;
+
+    /**
+     * When the app is left: a lesson whose write failed is tried again, as the list is. A failed
+     * deletion or import was taken back at once, so this never completes one in silence.
+     */
+    synchronized boolean saveIfNeeded() {
+        return !unsaved || save();
     }
 
     /**
@@ -281,6 +273,30 @@ class DepositRules {
     }
 
     private Map<String, int[]> makerIndex;
+    private boolean makerIndexComing;
+
+    /**
+     * Builds the index makerHint() needs off the main thread, while an unknown barcode is looked up;
+     * the window that asks about it used to wait for this the first time.
+     */
+    void prepareMakerHint() {
+        synchronized (this) {
+            if (makerIndex != null || makerIndexComing) return;
+            makerIndexComing = true;
+        }
+        new Thread(() -> {
+            Map<String, int[]> index = makerIndexOf(shippedList());
+            synchronized (DepositRules.this) {
+                if (makerIndex == null) makerIndex = index;
+            }
+        }, "maker-index").start();
+    }
+
+    private static Map<String, int[]> makerIndexOf(Map<String, Rule> list) {
+        Map<String, Integer> cents = new HashMap<String, Integer>();
+        for (Map.Entry<String, Rule> e : list.entrySet()) cents.put(e.getKey(), e.getValue().cents);
+        return MakerHint.index(cents);
+    }
 
     /**
      * What other barcodes of the same maker in the shipped list suggest for an unknown one
@@ -289,11 +305,7 @@ class DepositRules {
      */
     synchronized int[] makerHint(String code, ProductLookup.Info info) {
         if (info == null || info.source != ProductLookup.Source.FOOD) return null;
-        if (makerIndex == null) {
-            Map<String, Integer> cents = new HashMap<String, Integer>();
-            for (Map.Entry<String, Rule> e : shippedList().entrySet()) cents.put(e.getKey(), e.getValue().cents);
-            makerIndex = MakerHint.index(cents);
-        }
+        if (makerIndex == null) makerIndex = makerIndexOf(shippedList());
         return MakerHint.hint(code, makerIndex, info.productName, info.quantity, info.categories,
                 info.packaging, info.labels);
     }
@@ -330,7 +342,7 @@ class DepositRules {
             return false;
         }
         if (key != null) learned.remove(key);   // to the end: the order is that of the last lesson
-        learned.put(key != null ? key : code, new Rule(cents, cutName(name), true, crate, origin));
+        learned.put(key != null ? key : code, new Rule(cents, SavedNames.cutName(name), true, crate, origin));
         save();
         return true;
     }
@@ -363,7 +375,7 @@ class DepositRules {
             String key = learnedKey(e.getKey());
             Rule r = key == null ? null : learned.get(key);
             if (r == null || r.name == null || e.getValue() == null) continue;
-            if (!r.name.trim().equals(e.getValue().trim())) continue;
+            if (!SavedNames.cutName(r.name).equals(SavedNames.cutName(e.getValue()))) continue;
             learned.put(key, new Rule(r.cents, blank, true, r.crate, r.origin));
             changed++;
         }
@@ -396,7 +408,7 @@ class DepositRules {
             String other = otherForm(key);
             if (!target.containsKey(key) && other != null && target.containsKey(other)) key = other;
             if (!target.containsKey(key) && target.size() >= MAX_LEARNED) continue;
-            Rule rule = new Rule(r.cents, cutName(r.name), true, r.crate, r.origin);
+            Rule rule = new Rule(r.cents, SavedNames.cutName(r.name), true, r.crate, r.origin);
             target.put(key, rule);
             accepted.put(key, rule);
         }

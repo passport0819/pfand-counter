@@ -179,7 +179,7 @@ final class LearnedBackup {
             if (other != null) into.remove(other);
             into.remove(key);   // a repeated code: the later one, at its own place
             into.put(key, new DepositRules.Rule((int) c,
-                    DepositRules.cutName(name instanceof String ? (String) name : ""), true,
+                    SavedNames.cutName(name instanceof String ? (String) name : ""), true,
                     Boolean.TRUE.equals(crate), DepositRules.originOf(e.optString("origin", ""))));
         }
         return into;

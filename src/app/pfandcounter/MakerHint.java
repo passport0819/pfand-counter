@@ -11,9 +11,10 @@ import java.util.regex.Pattern;
 
 /**
  * An unknown barcode whose manufacturer number (GS1 company prefix) it shares with at least
- * MIN_SIBLINGS barcodes of the shipped list, all with the same deposit, gets that deposit suggested:
- * a ring on the button, never counted on its own. Word for word the same rule as the one in the
- * private list-building and measuring tools (checked against each other there, 27.09.2026).
+ * MIN_SIBLINGS barcodes of the shipped list (dairy in glass: DAIRY_MIN_SIBLINGS), all with the same
+ * deposit, gets that deposit suggested: a ring on the button, never counted on its own. Word for
+ * word the same rule as the one in the private list-building and measuring tools (checked against
+ * each other there, 27.09.2026).
  *
  * The list only holds deposit products, so a maker's siblings say nothing about what it sells
  * without deposit (a dairy's plastic cups, a juicer's cartons, a winery's glass bottles, a coffee
@@ -108,6 +109,14 @@ final class MakerHint {
     private static final Set<String> NOT_READY_WORDS = new HashSet<String>(Arrays.asList(
             "coffees", "teas", "supplements", "powders", "instant", "capsules", "beans", "ground",
             "vinegars"));
+    /**
+     * The same said in the name, for products filed under "beverages" alone. Measured 25.12.2026 on
+     * the German products outside the private list: 69 of these got a hint, every one wrong, and no
+     * listed deposit product has such a word. "Beutel" stands alone: a juicer's name begins with it.
+     */
+    private static final Pattern DRY_NAME = Pattern.compile("teebeutel|(?<![a-zäöüß])beutel(?![a-zäöüß])"
+            + "|bohnen?(?![a-zäöüß])|(?<![a-z])beans?(?![a-z])|gemahlen|löslich|(?<![a-z])(kaffee)?pads?(?![a-z])"
+            + "|kapseln?(?![a-zäöüß])|(?<![a-z])capsules?(?![a-z])|instant|pulver|powder");
 
     /** Per prefix: {cents of the first sibling, siblings, 1 when all agree}. */
     static Map<String, int[]> index(Map<String, Integer> shipped) {
@@ -232,9 +241,11 @@ final class MakerHint {
             for (String end : WINE_OR_SPIRIT_ENDINGS) {
                 if (t.endsWith(end)) wine = true;
             }
-            if (wine && !CAN_OR_PLASTIC.matcher(pack).find()) return "wine or spirit";
+            // Glass decides, also with a screw cap of aluminium or a plastic cork (25.12.2026).
+            if (wine && (GLASS.matcher(pack).find() || !CAN_OR_PLASTIC.matcher(pack).find())) return "wine or spirit";
         }
         if (!isReadyDrink(categories)) return "categories do not say ready drink";
+        if (name != null && DRY_NAME.matcher(name.toLowerCase(Locale.ROOT)).find()) return "name says dry goods";
         return null;
     }
 

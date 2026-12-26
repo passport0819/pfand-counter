@@ -9,8 +9,8 @@ import android.util.Log;
 
 /**
  * Measures the way to a usable camera picture and writes it to the log as one line, e.g.
- * "start timing (cold): create 40, created 90, resume 93, start 94, surface 132, open 142,
- * opened 175, configured 238, frame 340, exposed 520, focused 610". A cold start counts from the
+ * "start timing (cold): create 40, created 90, resume 93, start 94, open 104, surface 132,
+ * opened 137, configured 200, frame 302, exposed 480, focused 570". A cold start counts from the
  * moment the system began the process; a later start (back from another app) counts from onResume,
  * or from scanner start when the camera starts without one (after the permission question). "frame" is the first camera picture on the screen, "exposed" the first with settled
  * brightness, "focused" the first sharp one. The line is written once both have settled, or
